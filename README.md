@@ -16,4 +16,9 @@ main.js runs the game loop and menus. physics.js advances the bike at 120 Hz. wo
 
 [Production plan](PLAN.md) · [Solo asset queue](modeling.csv) · [Current art references](art/downhill)
 
-Use Blender/fit.py in the Blender Scripting workspace for the grip and axle guides. Blender/Build-Props.ps1 launches a fresh Blender process for the prop generator. The generator resets the active scene, so use that background launcher. Blender 5.3.1 generated the editable scene and five game props under Blender/Generated. The town and cockpit use procedural geometry. Edit route.js for course layout.
+Use Blender/fit.py in the Blender Scripting workspace for the grip and axle guides. Blender/Build-Props.ps1 launches a fresh Blender process for the prop generator. The generator resets the active scene, so use that background launcher. Blender 5.3.1 generated the editable scene and five game props under Blender/Generated. The town, sleeves, display, hoses and visible head tube use procedural geometry. The gloves, fingers, riser, levers, crown, lowers and front wheel come from Enduro.glb. Edit route.js for course layout.
+
+
+## Enduro assets
+
+Open Blender/Generated/Enduro.blend for the full bike. Save manual edits separately. Running Blender in background with --factory-startup -P Blender/bike.py rebuilds both the scene and GLB from bike.py and hands.py. The ten named front assembly meshes use vertex colours in the GLB. The rear wheel and chassis stay in Blender. Keep the named pivots intact when modifying geometry. The cockpit camera shortens the apparent fork length for tyre visibility. The physics wheelbase is independent of that projection.

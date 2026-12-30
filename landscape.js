@@ -169,8 +169,13 @@ export function landscape(world,renderer,sun){
   sun.shadow.normalBias=.022
   sun.shadow.bias=-.00012
   world.add(sun.target)
-  world.background=new T.Color(0x86bee4)
+  world.background=new T.Color(0x9dc8e1)
   world.fog=new T.FogExp2(0xffeed5,.023)
+  const skylight=world.children.find(light=>light.isHemisphereLight)
+  // Soft light bouncing from the valley reaches shaded timber and stone.
+  const bounce=new T.DirectionalLight(0xb9dafa,.59)
+  bounce.position.set(9,10,7)
+  world.add(bounce)
   const texture=new T.TextureLoader().load(mountains)
   texture.colorSpace=T.SRGBColorSpace
   texture.wrapS=T.MirroredRepeatWrapping
@@ -186,11 +191,24 @@ export function landscape(world,renderer,sun){
   return (p,track,d)=>{
     sky.position.set(p.x,p.y-34,p.z)
     if(lastTrack===track && Math.abs(lastShadow-d)<1.25) return
+    const temple=track==='temple'
+    if (lastTrack!==track) {
+      sun.color.setHex(temple ? 0xffce92 : 0xffe1b9)
+      sun.intensity=temple?3.72:3.46
+      if (skylight) {
+        skylight.color.setHex(temple ? 0xd8e4ff : 0xe1f1ff)
+        skylight.groundColor.setHex(temple ? 0xe2b59a : 0xe6bc96)
+        skylight.intensity=temple?1.37:1.46
+      }
+      world.fog.color.setHex(temple ? 0xf5d9c5 : 0xebebde)
+      world.fog.density=temple?.0205:.0178
+    }
     lastTrack=track
     lastShadow=d
     renderer.shadowMap.needsUpdate=true
     const x=p.x+Math.sin(p.yaw)*9,z=p.z-Math.cos(p.yaw)*9
     sun.target.position.set(x,p.y-2,z)
-    sun.position.set(x-17,p.y+32,z-13)
+    // A fixed world-space light direction keeps shadows stable on switchbacks.
+    sun.position.set(x-(temple?20:13),p.y+(temple?26:31),z-(temple?15:19))
   }
 }

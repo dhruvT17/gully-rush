@@ -1,8 +1,8 @@
 Phase,Model,Approach,Status,Target metres,Reference,Notes,Export
-1,handlebars,Blender,Replace placeholder,0.78 wide,art/downhill/bike.png,Stem pivot. Parent levers and cables separately. Screen named Display.,handlebars.glb
-1,hands,Blender,Replace placeholder,0.18 long,art/downhill/bike.png,Fit at both jig grip centres. Left and right wrist pivots. Index fingers follow levers.,hands.glb
-1,fork,Blender,Replace placeholder,0.18 travel,art/downhill/bike.png,Steering pivot at clamp. Separate crown and sliders. Check axle alignment at rest.,fork.glb
-1,front_wheel,Blender,Replace placeholder,0.74 diameter,art/downhill/bike.png,Spin about local X. Centre axle on jig. Rotor on rider left.,front_wheel.glb
+1,handlebars,Blender,In game,0.78 wide,art/downhill/bike.png,Stem pivot. Parent levers and cables separately. Screen named Display.,Enduro.glb
+1,hands,Blender,In game,0.18 long,art/downhill/bike.png,Fit at both jig grip centres. Left and right wrist pivots. Index fingers follow levers.,Enduro.glb
+1,fork,Blender,In game,0.18 travel,art/downhill/bike.png,Steering pivot at clamp. Separate crown and sliders. Check axle alignment at rest.,Enduro.glb
+1,front_wheel,Blender,In game,0.74 diameter,art/downhill/bike.png,Spin about local X. Centre axle on jig. Rotor on rider left.,Enduro.glb
 1,dog,Blender,Replace placeholder,0.55 shoulder,art/downhill/wildlife.png,Idle and Run loops in place,dog.glb
 1,crate,Blender generator,In game,0.8 x 0.6,art/downhill/hazards.png,Polish slats,crate.glb
 1,tiffin,Blender generator,In game,0.30 high,art/downhill/bike.png,Rear carrier mount. Orange keeper strap and steel latches,tiffin.glb
@@ -47,6 +47,6 @@ Later,hairpin,Three.js modules,Open,4 wide,art/downhill/streets.png,180 degree b
 Later,cow,Blender,Open,1.4 shoulder,art/downhill/wildlife.png,Street extra,cow.glb
 Later,cricket_kids,Blender,Open,1.4 high,art/downhill/wildlife.png,Background group,cricket_kids.glb
 Later,full_rider,Blender,Open,1.7 high,art/downhill/wildlife.png,Chase view,full_rider.glb
-Later,bike_frame,Blender,Open,1.2 wheelbase,art/downhill/bike.png,Use the coil shock from large side view. Rear carrier fits 0.19 m diameter tiffin.,bike_frame.glb
+Later,bike_frame,Blender,Editable full bike only,1.2 wheelbase,art/downhill/bike.png,Use the coil shock from large side view. Rear carrier fits 0.19 m diameter tiffin.,Enduro.blend
 Later,lamp,Three.js modules,Open,3 high,art/downhill/scenery.png,Night Delivery emissive bulb,lamp.glb
 Later,wet_stone,Material and mesh,Open,6 tile,art/downhill/scenery.png,Monsoon roughness map and puddle decals,wet_stone.glb

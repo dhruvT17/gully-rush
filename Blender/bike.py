@@ -1,0 +1,190 @@
+"""Generate full bike in metres, and export only parts visible in first person."""
+import bpy,math,runpy
+from mathutils import Vector
+from pathlib import Path
+from math import sin,cos,pi
+root=Path(__file__).resolve().parent
+out=root/'Generated'
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene=bpy.context.scene
+scene.render.fps=60
+def v(x,y,z):return Vector((x,-z,y))*.5
+def mat(name,h,metal=0):
+ m=bpy.data.materials.new(name)
+ m.diffuse_color=tuple((int(h[i:i+2],16)/255)**2.2 for i in (0,2,4))+(1,)
+ m.metallic=metal
+ m.roughness=.36 if metal else .66
+ return m
+ink=mat('Graphite','232936',.25)
+black=mat('Vulcanised rubber','151820')
+tread=mat('Knobs','34363c')
+gold=mat('Kashima','e39839',.5)
+blue=mat('Compression dial','258bf4',.4)
+silver=mat('Brushed alloy','c5cdd2',.6)
+jade=mat('Lagoon enamel','00b1ad',.28)
+red=mat('Vermilion','ff5015')
+white=mat('Bone','fff2cc')
+def start():
+ global points,faces,colors
+ points=[];faces=[];colors=[]
+def ring(a,b,r,m,n=12,r2=None):
+ a=v(*a);b=v(*b);d=(b-a).normalized()
+ u=d.orthogonal().normalized();w=d.cross(u)
+ base=len(points)
+ for p,radius in [(a,r),(b,r if r2 is None else r2)]:
+  for i in range(n):
+   t=i*2*pi/n
+   points.append(p+(u*cos(t)+w*sin(t))*radius*.5)
+ for i in range(n):
+  j=(i+1)%n
+  faces.append([base+i,base+j,base+n+j,base+n+i])
+ faces.extend([list(range(base,base+n))[::-1],list(range(base+n,base+2*n))])
+ colors.extend([m]*(n+2))
+def tube(m,r,*path,n=10):
+ for a,b in zip(path,path[1:]):ring(a,b,r,m,n)
+def block(p,size,m,angle=0):
+ x,y,z=p;a,b,c=[i/2 for i in size]
+ i=len(points)
+ for k in [-c,c]:
+  for h,j in [(-a,-b),(a,-b),(a,b),(-a,b)]:
+   points.append(v(x+h,y+j*cos(angle)-k*sin(angle),z+k*cos(angle)+j*sin(angle)))
+ for f in [(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]:
+  faces.append([i+j for j in f]);colors.append(m)
+def complete(name,loc=(0,0,0)):
+ mesh=bpy.data.meshes.new(name);mesh.from_pydata(points,[],faces)
+ obj=bpy.data.objects.new(name,mesh);scene.collection.objects.link(obj)
+ obj.location=v(*loc)
+ mats=list(dict.fromkeys(colors))
+ for m in mats:mesh.materials.append(m)
+ for poly,m in zip(mesh.polygons,colors):poly.material_index=mats.index(m)
+ mesh.update();start()
+ return obj
+start()
+# 780 mm riser bar with lock rings, hydraulic reservoirs and fasteners
+for s in (-1,1):
+ tube(ink,.032,(0,0,0),(.15*s,0,0),(.29*s,.035,0),(.5*s,.035,.013),(.78*s,.035,.02),n=20)
+ for a,b,r,m in [(0,.13,.039,ink),(.34,.36,.034,gold),(.393,.465,.049,ink),(.47,.49,.039,silver),(.5,.78,.045,black),(.499,.522,.049,red),(.77,.79,.049,jade)]:
+  ring((a*s,.035,.013),(b*s,.035,.013),r,m,24)
+ for k in range(25):
+  x=(.526+k*.0097)*s
+  ring((x,.035,.013),(x+.003*s,.035,.013),.046,tread,16)
+ block((.425*s,.038,-.025),(.12,.079,.108),ink)
+ block((.425*s,.08,-.032),(.105,.008,.075),tread)
+ for x in [.394,.45,.51]:
+  ring((x*s,.035,.052),(x*s,.035,.071),.009,silver,8)
+  ring((x*s,.035,.071),(x*s,.035,.073),.005,black,6)
+ for k in range(5):
+  x=(.21+.012*k)*s
+  ring((x,.035*(abs(x)-.15)/.14,0),(x+.004*s,.035*(abs(x)+.004-.15)/.14,0),.0345,jade if k<3 else white)
+ tube(ink,.023,(.419*s,.04,-.04),(.419*s,-.012,-.042))
+block((0,-.035,.002),(.152,.122,.109),ink)
+for s in [-1,1]:
+ for y in [-.066,.001]:
+  ring((s*.055,y,.05),(s*.055,y,.07),.012,silver,12)
+  ring((s*.055,y,.07),(s*.055,y,.071),.007,black,6)
+complete('Riser')
+for s in [-1,1]:
+ tube(ink,.014,(0,0,0),(s*.035,-.035,0),(s*.112,-.052,.012),(s*.165,-.044,.016),(s*.185,-.022,.012))
+ ring((0,0,-.014),(0,0,.02),.02,gold)
+ complete('Lever'+('L' if s<0 else 'R'),(.419*s,-.012,-.042))
+# Double crown and adjustable damper caps
+for s in [-1,1]:
+ x=s*.143
+ ring((x,-.128,-.096),(x,-.94,-.49),.039,gold,20)
+ for y in [-.165,-.38]:
+  z=-.096+(y+.128)*.485
+  ring((x,y+.04,z+.019),(x,y-.04,z-.019),.055,ink,20)
+  tube(ink,.041,(x,y,z),(0,y,z+.041))
+ for y,r,m in [(-.13,.046,black),(-.112,.037,blue if s>0 else red),(-.098,.022,silver),(-.092,.012,ink)]:
+  z=-.096+(y+.128)*.485
+  ring((x,y,z),(x,y+.012,z+.006),r,m,12)
+complete('Crown')
+for s in [-1,1]:
+ x=s*.143
+ ring((x,-.696,-.372),(x,-1.34,-.69),.061,ink,16,.046)
+ for i in range(4):
+  y=-.72-i*.034;z=-.372+(y+.696)*.494
+  ring((x,y,z),(x,y-.02,z-.01),.063,jade if i else black)
+tube(ink,.035,(-.143,-.76,-.51),(-.09,-.57,-.63),(.09,-.57,-.63),(.143,-.76,-.51))
+complete('Lowers')
+# Staggered shoulder knobs, bead stripes, rim, crossed spokes, disc and hub
+def hoop(radius,width,height,m,x=0):
+ for i in range(80):
+  t=i*pi/40
+  block((x,radius*cos(t),radius*sin(t)),(width,height,(radius+height/2)*.079),m,t)
+hoop(.652,.117,.092,black)
+hoop(.588,.067,.04,ink)
+for s in (-1,1):
+ hoop(.646,.004,.009,gold,.059*s)
+ for i in range(16):
+  t=i*pi/8+s*.07
+  ring((s*.071,0,0),(s*.018,.575*cos(t),.575*sin(t)),.0028,silver,5)
+for i in range(64):
+ t=i*pi/32
+ for s in (-1,1):
+  a=t+.021*s
+  block((s*.02,.703*cos(a),.703*sin(a)),(.034,.019,.028),tread,a)
+  a+=.04
+  block((s*.055,.691*cos(a),.691*sin(a)),(.022,.026,.041),tread,a)
+ring((-.147,0,0),(.147,0,0),.043,ink,20)
+hoop(.18,.007,.036,silver,-.09)
+for i in range(6):
+ t=i*pi/3
+ ring((-.09,0,0),(-.09,.18*cos(t),.18*sin(t)),.009,silver,6)
+wheel=complete('Wheel',(0,-1.34,-.69))
+rear=wheel.copy();scene.collection.objects.link(rear);rear.name='Rear';rear.location=v(0,-1.34,1.79)
+# Linkage frame and drivetrain
+bb=(0,-1.39,.91);head=(0,-.42,-.11);seat=(0,-.6,1.21)
+tube(jade,.083,bb,(0,-1.22,.51),head,(0,-.13,.022),n=16)
+tube(jade,.06,(0,-.24,-.03),seat,bb)
+tube(ink,.036,seat,(0,-.37,1.28))
+block((0,-.344,1.29),(.23,.081,.45),black,-.12)
+for s in [-1,1]:
+ tube(jade,.034,(s*.064,-1.32,.87),(s*.132,-1.34,1.79),(s*.07,-.88,1.11))
+ ring((s*.1,-1.39,.91),(s*.138,-1.39,.91+.32*s),.022,ink)
+ block((s*.22,-1.39,.91+.32*s),(.187,.037,.17),red)
+ if s>0:
+  for y in [-1.24,-1.54]:tube(black,.009,(.132,y,.91),(.132,-1.34+(y+1.39)*.68,1.79))
+ring((-.115,-1.39,.91),(.115,-1.39,.91),.078,ink)
+ring((.119,-1.39,.91),(.13,-1.39,.91),.155,ink,32)
+for i in range(9):ring((.05+i*.009,-1.34,1.79),(.056+i*.009,-1.34,1.79),.198-i*.016,silver,24)
+tube(ink,.046,(0,-.56,.43),(0,-.91,1.1))
+for i in range(12):
+ y=-.58-.023*i;z=.469+.044*i
+ ring((0,y,z),(0,y-.01,z+.019),.074,red)
+complete('Chassis')
+hand=runpy.run_path(str(root/'hands.py'))['hand']
+for s in [-1,1]:
+ old=set(scene.objects)
+ hand(s)
+ new=set(scene.objects)-old
+ for prefix in ['Palm','Index']:
+  parts=[o for o in new if o.name.startswith(prefix)]
+  bpy.ops.object.select_all(action='DESELECT')
+  for o in parts:o.select_set(True)
+  bpy.context.view_layer.objects.active=parts[0]
+  new=new.difference(parts)
+  bpy.ops.object.join()
+  o=bpy.context.object;o.name=prefix+('L' if s<0 else 'R')
+  pivot=v(-s*.075,.052,.004) if prefix=='Index' else Vector()
+  for pt in o.data.vertices:pt.co=pt.co*.5-pivot
+  o.location=v(s*.68,.035,.045)+pivot
+for area in bpy.context.screen.areas:
+ if area.type=='VIEW_3D':
+  sp=area.spaces.active;sp.shading.color_type='MATERIAL';sp.shading.show_cavity=True;sp.overlay.show_overlays=False
+  sp.region_3d.view_location=(0,-.28,-.49);sp.region_3d.view_distance=2.05
+  sp.region_3d.view_rotation=Vector((-4,1,-1)).to_track_quat('-Z','Y')
+bpy.ops.object.select_all(action='DESELECT')
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'Enduro.blend'))
+# Bake per-face colours on the export copy only.
+for o in list(scene.objects):
+ if o.name in ('Chassis','Rear'):continue
+ o.select_set(True)
+ mesh=o.data
+ attr=mesh.color_attributes.new(name='Color',type='BYTE_COLOR',domain='CORNER')
+ for poly in mesh.polygons:
+  col=mesh.materials[poly.material_index].diffuse_color
+  for i in poly.loop_indices:attr.data[i].color=col
+ mesh.materials.clear()
+bpy.ops.export_scene.gltf(filepath=str(out/'Enduro.glb'),use_selection=True,export_format='GLB',export_vertex_color='ACTIVE',export_materials='NONE',export_yup=True)
+

@@ -96,7 +96,10 @@ export function buildTown(world, route) {
   const cream = 0xffedcd, walnut = 0x693522, oak = 0xa8562e, brass = 0xf5ac35
   const glass = 0x1c363c, red = 0xc64224, lapis = 0x1c6971
   const cloth = [0x286395, 0xf4c33e, 0xcf3923, 0x268356, 0xffedd0]
-  const walls = [0xffebc7, 0xf4b54b, 0x9cccb9, 0xe98562, 0xf9d99b, 0xffefdd]
+  const temple = route.id==='temple'
+  const walls = temple
+    ? [0xffe8c0,0xf2cc91,0xc97d55,0xfff1da,0xe79b55,0xffe5ba]
+    : [0xffebc7,0xf4b54b,0x9cccb9,0xe98562,0xf9d99b,0xffefdd,0x80bcc5]
   const roof = [0x9b4832,0x456472,0x854032,0x796d62]
   const parcel = 6.4
   let section = 0
@@ -147,9 +150,10 @@ export function buildTown(world, route) {
     const half = span*.5
     const depth = 3.85
     const shop = span>4.7 && (route.id==='temple' ? id%5===0 : id%3!==1)
-    const upper = id%6!==4
-    const height = upper ? 5.72 + .17*(id%3) : 3.23
-    const trim = [lapis,walnut,0x256b63,0x743426][id%4]
+    const upper = id%6!==4 && id%9!==2
+    const tall = upper && id%5===0
+    const height = (upper ? 5.84 : 3.23) + .17*(id%3) + (tall ? 2.35 : 0)
+    const trim = temple ? [0x942f1d,walnut,0x673029][id%3] : [lapis,walnut,0x256b63,0x743426][id%4]
     const plaster = walls[id%walls.length]
     const paint = roof[(id+1)%roof.length]
     const pt = (out,y,z)=>coordinate(origin,side,out,y,z)
@@ -159,6 +163,15 @@ export function buildTown(world, route) {
     part(1.65,-.10,0,4.91,.21,span+.08,0xe6c298)
     part(depth/2,height/2,0,depth,height,span,plaster,lime)
     part(depth/2,.24,0,depth+.02,.48,span+.04,red,lime)
+    const band = temple ? 0x9d3522 : trim
+    part(depth/2,.51,0,depth+.035,.052,span+.058,cream)
+    part(depth/2,height-.32,0,depth+.032,.28,span+.06,band)
+    part(depth/2,height-.18,0,depth+.065,.054,span+.094,brass)
+    if (tall) {
+      part(depth/2,5.78,0,depth+.16,.19,span+.17,walnut,timber)
+      for (const z of [-span*.24,span*.24]) window(6.91,z,1.18)
+      for (const end of [-1,1]) part(1.9,6.91,end*(half+.02),1.15,1.32,.08,trim,timber)
+    }
     for (const end of [-1,1]) {
       part(-.04,height/2,end*(half-.08),.16,height,.15,walnut,timber)
       // Side-wall window faces the arriving rider at the end of a row.
@@ -168,6 +181,15 @@ export function buildTown(world, route) {
       part(1.93,level,end*(half+.15),.07,1.23,.04,oak)
       part(1.93,level+.25,end*(half+.15),1.15,.085,.04,oak)
       part(1.93,level-.79,end*(half+.12),1.48,.115,.26,walnut)
+      if (upper) {
+        // Deep reveal and paired shutters on exposed end walls.
+        part(1.93,1.64,end*(half+.03),1.23,1.41,.095,trim,timber)
+        part(1.93,1.64,end*(half+.10),1.01,1.21,.08,glass)
+        part(1.93,1.64,end*(half+.15),.065,1.22,.04,oak)
+        part(1.93,1.87,end*(half+.15),1.08,.06,.04,oak)
+        part(1.93,.88,end*(half+.1),1.42,.1,.32,oak)
+        for(const x of [1.12,2.74]) part(x,1.64,end*(half+.08),.35,1.33,.10,trim,timber)
+      }
     }
     function window(level,z,size) {
       if(size>.85 && id%3!==0){
@@ -189,7 +211,10 @@ export function buildTown(world, route) {
       part(-.16,level+.79,z,.32,.105,size+.11,oak)
     }
     if (upper) {
-      for (let k=-1;k<=1;k++)window(4.32,k*span*.313,Math.min(1.12,span*.252))
+      const windows=id%3===0?2:3
+      for (let k=0;k<windows;k++) window(4.32,span*((k+.5)/windows-.5),Math.min(1.27,span*.235))
+    }
+    if (upper && id%4!==2) {
       part(-.39,2.94,0,.94,.19,span+.06,walnut,timber)
       part(-.82,3.83,0,.13,.12,span,oak)
       part(-.82,3.16,0,.09,.09,span,oak)
@@ -197,6 +222,7 @@ export function buildTown(world, route) {
         part(-.81,4.29,end*(half-.11),.12,2.66,.14,walnut,timber)
         part(-.43,3.83,end*(half-.11),.81,.11,.15,oak)
         beam(pt(-.79,5.1,end*(half-.11)),pt(-.79,5.63,end*(half-.64)),.115,oak)
+        beam(pt(-.75,2.86,end*(half-.25)),pt(-.06,2.27,end*(half-.25)),.105,walnut)
       }
       const panels=Math.round(span/.79)
       for(let i=0;i<panels;i++) {
@@ -211,6 +237,9 @@ export function buildTown(world, route) {
         part(-.925,3.41,-.38,.04,.96,.83,red)
         for (const y of [3.11,3.19,3.66])part(-.95,y,-.38,.028,.04,.84,cream)
       }
+    } else if (upper) {
+      part(-.25,3.3,0,.51,.19,span+.05,oak,timber)
+      for(const z of [-span*.26,span*.26]) planter(pt(-.26,3.4,z),0xf53e73)
     }
     if (shop) {
       part(-.08,1.35,0,.19,2.53,span-.48,0x38221c)
@@ -220,19 +249,25 @@ export function buildTown(world, route) {
       for(let k=-2;k<=2;k++){
         const z=k*(span-.96)/5
         part(-.69,.44,z,.063,.83,.084,walnut)
-        if(id%3) {
+        if(id%7===2) {
+          // Folded textile stacks and a woven hanging behind the counter.
+          const dye=cloth[(k+2+id)%cloth.length]
+          part(-.23,1.93,z,.1,.85,.78,dye)
+          for(const h of [1.62,1.68,2.24]) part(-.295,h,z,.04,.026,.76,cream)
+          for(let n=0;n<4;n++) part(-.39,1+n*.105,z,.44,.094,.76,cloth[(k+2+n)%cloth.length])
+        } else if(id%3) {
           part(-.36,1.045,z,.67,.17,.87,oak,timber)
           for(let n=0;n<6;n++)form(crown,pt(-.26-(n%2)*.24,1.18+random()*.08,z+(Math.floor(n/2)-1)*.226),.26,.26,.26,[0xe9441a,0xffaf00,0x93ac25][(k+2)%3])
         } else {
           form(vessel,pt(-.39,1.16,z),.36,.39,.36,k%2?brass:0xae7450)
           form(vessel,pt(-.39,1.38,z),.38,.075,.38,walnut)
         }
-        form(vessel,pt(-.25,1.94,z),.23,.33,.23,brass)
+        if(id%7!==2) form(vessel,pt(-.25,1.94,z),.23,.33,.23,brass)
       }
       const bands = 13
       for(let k=0;k<bands;k++){
         const z=(k-6)*span/bands
-        const fabric = k%2 ? cream : (id%3 ? red : 0xe99c16)
+        const fabric = k%2 ? cream : [0xe99c16,red,lapis,0xb52c3e][id%4]
         part(-.49,2.58,z,1.07,.058,span/bands+.003,fabric,matte,.32)
         part(-1,2.21,z,.054,.265,span/bands+.003,fabric)
         form(crown,pt(-1,2.1,z),.06,.22,span/bands*1.14,fabric)
@@ -241,6 +276,23 @@ export function buildTown(world, route) {
       part(-.07,1.22,0,.21,2.44,1.55,walnut,timber)
       part(-.18,1.14,0,.12,2.28,1.31,trim,timber)
       part(-.25,1.14,0,.047,2.25,.046,oak)
+      for (const y of [.45,1.67]) {
+        for (const z of [-.32,.32]) {
+          part(-.266,y,z,.064,.63,.47,walnut,timber)
+          part(-.306,y,z,.046,.55,.4,trim,timber)
+        }
+      }
+      if (temple || id%3===1) {
+        part(-.25,2.44,0,.57,.14,1.81,trim,timber)
+        for(let j=-7;j<=7;j++) {
+          const level=2.17+.19*(j/7)**2
+          form(crown,pt(-.36,level,j*.099),.127,.133,.138,j%3?0xf3980b:0xffce23)
+        }
+        for(const z of [-.84,.84]) {
+          part(-.19,2,z,.076,.44,.035,walnut)
+          form(vessel,pt(-.19,1.74,z),.137,.16,.137,brass)
+        }
+      }
       for(const end of [-1,1]){
         form(crown,pt(-.33,1.1,end*.12),.11,.12,.11,brass)
         window(1.61,end*span*.328,Math.min(.98,span*.224))
@@ -253,12 +305,33 @@ export function buildTown(world, route) {
       form(crown,pt(-.105,2.624,0),.052,.126,.126,brass)
     }
     planter(pt(-.58,0,-half+.36),id%2?0xe23663:0xf3a214)
-    // Sheet-metal overhang, raised ribs, timber fascia and roof tank.
-    const pitch=.145
-    part(1.5,height+.13,0,5.08,.16,span+.44,paint,matte,pitch)
-    part(-1,height-.22,0,.11,.18,span+.52,walnut)
-    for(let k=-5;k<=5;k++)part(1.5,height+.23,k*(span+.35)/10,5.07,.045,.042,0x9d816a,matte,pitch)
-    if(id%3===2){
+    // Terrace houses, twin sloping eaves and single-pitch tin roofs.
+    if(id%5===2) {
+      part(1.6,height+.02,0,4.95,.23,span+.35,0xd9be91)
+      part(-.63,height+.38,0,.17,.59,span+.18,plaster,lime)
+      part(-.63,height+.72,0,.22,.09,span+.23,trim)
+      for(const end of [-1,1]) {
+        part(1.65,height+.38,end*half,4.47,.59,.18,plaster,lime)
+        part(1.65,height+.72,end*half,4.58,.09,.23,trim)
+      }
+    } else if (id%3===0 || temple) {
+      for (const sign of [-1,1]) {
+        const center=1.45+sign*1.23
+        part(center,height+.36,0,2.69,.15,span+.47,paint,matte,-sign*.336)
+        for(let k=-4;k<=4;k++) part(center,height+.445,k*span/8,2.7,.027,.055,0xc28d6b,matte,-sign*.336)
+      }
+      for(const end of [-1,1]) {
+        for(let k=0;k<5;k++)part(1.45,height+.07+k*.14,end*half,4-.78*k,.15,.085,walnut)
+      }
+      part(1.45,height+.84,0,.2,.17,span+.58,paint)
+      part(-1.02,height-.085,0,.12,.18,span+.49,walnut)
+    } else {
+      const pitch=.145
+      part(1.5,height+.13,0,5.08,.16,span+.44,paint,matte,pitch)
+      part(-1,height-.22,0,.11,.18,span+.52,walnut)
+      for(let k=-5;k<=5;k++)part(1.5,height+.23,k*(span+.35)/10,5.07,.045,.042,0x9d816a,matte,pitch)
+    }
+    if(id%5===2){
       part(1.91,height+.45,0,1.56,.42,1.55,0x9b8474)
       form(vessel,pt(1.9,height+1.15,0),1.24,1.01,1.24,0x2d3438)
       form(vessel,pt(1.9,height+1.67,0),1.26,.09,1.26,0x172024)

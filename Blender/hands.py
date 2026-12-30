@@ -1,0 +1,99 @@
+"""Procedural cycling gloves. Geometry is relative to the grip centre."""
+def hand(s):
+    import bpy
+    from math import sin, cos, tau
+    from mathutils import Vector
+
+    def mat(name, rgb, roughness):
+        key = "DH glove " + name
+        material = bpy.data.materials.get(key)
+        if material is None:
+            material = bpy.data.materials.new(key)
+            color = tuple((c/255)**2.2 for c in bytes.fromhex(rgb)) + (1,)
+            material.diffuse_color = color
+            material.use_nodes = True
+            shader = material.node_tree.nodes.get("Principled BSDF")
+            shader.inputs["Base Color"].default_value = color
+            shader.inputs["Roughness"].default_value = roughness
+        return material
+
+    nylon = mat("nylon", "262429", .88)
+    suede = mat("suede", "17171c", .85)
+    guard = mat("knuckle", "50535b", .49)
+    thread = mat("piping", "a6a4a0", .75)
+    orange = mat("saffron", "ff6915", .68)
+
+    # Dimensions in thousandths of the cockpit's local unit.
+    def sweep(name, rows, material, sides=10, exponent=1):
+        centres = [Vector(r[:3]) for r in rows]
+        vertices = []
+        faces = []
+        normal = Vector((1,0,0))
+        def shaped(t):
+            return abs(t)**exponent * (-1 if t<0 else 1)
+        for i, centre in enumerate(centres):
+            tangent = (centres[min(i+1,len(rows)-1)] - centres[max(i-1,0)]).normalized()
+            if abs(normal.dot(tangent)) > .97:
+                normal = Vector((0,0,1))
+            normal = (normal - tangent*normal.dot(tangent)).normalized()
+            radial = tangent.cross(normal)
+            a,b = rows[i][3:]
+            for k in range(sides):
+                angle = tau*k/sides
+                point = centre + normal*(shaped(cos(angle))*a) + radial*(shaped(sin(angle))*b)
+                vertices.append((point.x*s*.001,-point.z*.001,point.y*.001))
+                if i:
+                    u,v = i*sides+k, i*sides+(k+1)%sides
+                    faces.append((u-sides,v-sides,v,u))
+        faces += [tuple(reversed(range(sides))), tuple(range(len(vertices)-sides,len(vertices)))]
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata(vertices,[],faces if s==1 else [f[::-1] for f in faces])
+        mesh.update()
+        for face in mesh.polygons:
+            face.use_smooth = len(face.vertices)==4
+        mesh.materials.append(material)
+        obj = bpy.data.objects.new(name,mesh)
+        bpy.context.collection.objects.link(obj)
+        return obj
+
+    sweep("Palm shell",[(43,-21,101,66,55),(28,-8,78,85,72),(10,9,54,100,71),
+                        (1,24,32,105,62),(-2,39,8,98,42),(-4,45,-9,86,25)],nylon,16,.85)
+    sweep("Palm cuff",[(23,-6,62,85,76),(26,-9,72,88,79),(36,-16,87,86,78),
+                       (42,-21,95,84,75)],suede,16)
+    sweep("Palm rolled hem",[(38,-17,88,86,77),(40,-19,92,88,79),(42,-21,96,83,76)],guard,16)
+    sweep("Palm thumb", [(-30,-4,66,47,42),(-59,-25,44,46,41),(-78,-41,16,36,35),
+                         (-86,-57,-14,29,31),(-83,-68,-39,25,27),
+                         (-63,-68,-60,21,23),(-51,-60,-65,9,12)],suede,12)
+    sweep("Palm thumb seam",[(-42,12,97,2,2),(-70,-5,76,2,2),(-93,-22,48,2,2),
+                             (-104,-34,22,2,2),(-108,-44,-4,1,1)],guard,6)
+    for i in range(4):
+        prefix = "Index" if i == 0 else "Palm"
+        x = [-75,-25,23,67][i]
+        y = [77,82,76,66][i]
+        radius = [23,24,23,20][i]
+        # The index reaches past the grip and hooks over the lever.
+        tip = [(-79,2,-115,21,21),(-83,-40,-118,20,21),(-89,-77,-105,18,19),
+               (-90,-90,-85,14,16),(-90,-92,-75,7,8)] if i==0 else [
+               (x,-2,-99,radius-2,22),(x,-35,-91,radius-3,21),
+               (x,-55,-71,17,19),(x,-58,-47,14,16),(x,-56,-37,9,9)]
+        sweep(prefix+" digit",[(x,41,54,radius,21),(x,y-5,26,radius+2,26),
+              (x,y,0,radius,24),(x,y-7,-45,radius,22),
+              (x,42,-82,radius-1,22)] + tip,nylon if i%2 else suede,12,.85)
+        sweep(prefix+" armour",[(x,y+20,-12,radius-7,5),(x,y+25,-5,radius-2,10),
+              (x,y+23,20,radius-2,12),(x,y+15,36,radius-4,11),
+              (x,y+3,43,radius-8,5)],guard,12,.55)
+        for k in (0,1):
+            sweep(prefix+" rib",[(x,y+20-k*4,-22-k*12,radius-5,3),
+                  (x,y+19-k*4,-27-k*12,radius-5,3)],guard,8,.6)
+    sweep("Palm padded back",[(0,69,49,79,13),(2,62,68,84,17),
+          (8,45,88,76,14),(17,29,100,60,7)],suede,16,.7)
+    # Raised woven badge on the cuff, with twin seam lines
+    sweep("Palm tab", [(-32,48,109,8,4),(-26,47,113,16,6),
+          (35,29,135,16,6),(41,26,135,10,4)],guard,12,.52)
+    for k in range(3):
+        x=k*17-14
+        sweep("Palm tab embroidery",[(x-3,55-k*5,117+k*6,4,2),
+            (x+6,40-k*5,130+k*6,4,2)],orange,8,.6)
+    for side in (-1,1):
+        sweep("Palm seam",[(side*62,80,47,2,2),(side*60,74,72,2,2),
+            (side*55+9,57,102,2,2),(side*42+17,34,125,1,1)],thread,6)

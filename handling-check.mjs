@@ -63,3 +63,33 @@ for(let i=0;i<180;i++){
 }
 assert.ok(high>.6 && jump.grounded)
 console.log('Brake dive, skid, hop and landing passed')
+
+assert.ok(braking.front.compression > braking.rear.compression)
+assert.ok(skid.rear.spin < skid.front.spin * 0.15)
+assert.ok(skid.rear.rotation < skid.front.rotation)
+const corner = sample({turn:1})
+// Grip loss first carries the rear wide. After speed bleeds off the skid
+// can pivot through a tighter angle than an unbraked turn.
+assert.ok(skid.x < corner.x)
+for (let i = 0; i < 24; i++) {
+  step(skid, {turn:1, skid:true}, 1/120)
+  step(corner, {turn:1}, 1/120)
+}
+assert.ok(skid.heading > corner.heading + 0.05)
+for (let i = 0; i < 120; i++) step(skid, {turn:0}, 1/120)
+assert.ok(Math.abs(skid.slip) < 0.02 && skid.skid < 0.01)
+
+const course = routes[1]
+const start = course.stairs[0].start
+const descending = newRide(course, start - 1)
+let firstFront, firstRear
+for (let i = 0; i < 120; i++) {
+  step(descending, {turn:0}, 1/120)
+  if (descending.front.bump) firstFront ??= descending.d
+  if (descending.rear.bump) firstRear ??= descending.d
+}
+assert.ok(firstRear - firstFront > 0.95 && firstRear - firstFront < 1.2)
+respawn(descending)
+assert.equal(descending.rear.compression, 0)
+assert.equal(descending.front.compression, 0)
+console.log('Axle timing, rear lock, skid recovery and suspension reset passed')

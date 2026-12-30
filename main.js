@@ -22,7 +22,7 @@ resize()
 const sun=new T.DirectionalLight(0xffe2b6,3.15)
 world.add(sun,new T.HemisphereLight(0xf8faff,0xe0bba2,1.56))
 const lightScene=landscape(world,renderer,sun)
-const draw=cockpit(renderer)
+let draw
 let blur=true
 const scenes=new Map()
 let route=routes[0], hazards=[], ready=false
@@ -288,7 +288,7 @@ function instructions(){
 }
 let previousTime=performance.now()
 panel.textContent='Loading the hill…'
-loadArt().then(()=>{
+Promise.all([loadArt(),cockpit(renderer)]).then(([,renderRide])=>{ draw=renderRide
   selectCourse(route)
   ready=true
   title()
@@ -328,7 +328,7 @@ renderer.setAnimationLoop(now=>{
   cam.fov=73+Math.max(0,v-7)*.82
   cam.updateProjectionMatrix()
   const yaw=ride.heading*.55+p.yaw*.08+next.yaw*.37+ride.slip*.24
-  const pitch=Math.atan((next.y-p.y)/ahead)-.178-.027*ride.brake+.035*ride.lift
+  const pitch=Math.atan((next.y-p.y)/ahead)-.178-.014*ride.brake+.32*ride.pitch+.035*ride.lift
   cam.rotation.set(pitch,-yaw,-roll+crash*.085,'YXZ')
   for(const h of hazards){
     if(h.dog && h.model.visible && Math.abs(d-h.d)<46) animateDog(h.model,elapsed,h.cleared)
@@ -337,3 +337,4 @@ renderer.setAnimationLoop(now=>{
   lightScene(p,route.id,d)
   draw(world,cam,profile.shake?ride:{...ride,shake:0},dt,blur && mode==="ride")
 })
+
