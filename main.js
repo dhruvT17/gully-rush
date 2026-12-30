@@ -23,6 +23,7 @@ const sun=new T.DirectionalLight(0xffe2b6,3.15)
 world.add(sun,new T.HemisphereLight(0xf8faff,0xe0bba2,1.56))
 const lightScene=landscape(world,renderer,sun)
 const draw=cockpit(renderer)
+let blur=true
 const scenes=new Map()
 let route=routes[0], hazards=[], ready=false
 const guide=document.getElementById('guide')
@@ -130,7 +131,7 @@ function start(){
 function pause(){
   show('paused','<h2>Paused</h2><p>Q lifts the front wheel. Hold E to duck. Use H to clear a dog ahead.</p>'+
     button('resume','Resume')+button('lean','Lean '+(profile.lean?'on':'off'),'secondary')+
-    button('shake','Stair shake '+(profile.shake?'on':'off'),'secondary')+button('title','Exit ride','secondary'))
+    button('blur','Speed blur '+(blur?'on':'off'),'secondary')+button('shake','Stair shake '+(profile.shake?'on':'off'),'secondary')+button('title','Exit ride','secondary'))
 }
 function finish(success){
   const duration = elapsed + penalty
@@ -148,6 +149,7 @@ function finish(success){
 }
 const actions={start,shop,title,
   switchRoute:()=>{selectCourse(route===routes[0]?routes[1]:routes[0]);title()},
+  blur:()=>{blur=!blur;pause()},
   shake:()=>{profile.shake=!profile.shake;saved=save(profile);pause()},
   resume:()=>show('ride'),lean:()=>{
   profile.lean=!profile.lean
@@ -325,13 +327,13 @@ renderer.setAnimationLoop(now=>{
   cam.position.set(p.x,altitude+1.46-compression*.63-ride.duck*.44+shock-crash*.25,p.z)
   cam.fov=73+Math.max(0,v-7)*.82
   cam.updateProjectionMatrix()
-  const yaw=ride.heading*.48+p.yaw*.2+next.yaw*.32+ride.slip*.24
-  const pitch=Math.atan((next.y-p.y)/ahead)-.158-.027*ride.brake+.035*ride.lift
+  const yaw=ride.heading*.55+p.yaw*.08+next.yaw*.37+ride.slip*.24
+  const pitch=Math.atan((next.y-p.y)/ahead)-.178-.027*ride.brake+.035*ride.lift
   cam.rotation.set(pitch,-yaw,-roll+crash*.085,'YXZ')
   for(const h of hazards){
     if(h.dog && h.model.visible && Math.abs(d-h.d)<46) animateDog(h.model,elapsed,h.cleared)
   }
   sound.update(ride,mode==='ride',input.brake||ride.skid>.3,input.pedal)
   lightScene(p,route.id,d)
-  draw(world,cam,profile.shake?ride:{...ride,shake:0},dt)
+  draw(world,cam,profile.shake?ride:{...ride,shake:0},dt,blur && mode==="ride")
 })

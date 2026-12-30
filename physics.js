@@ -5,7 +5,7 @@ const wheelbase=1.20
 const damp=(val,target,rate,dt)=>val+(target-val)*(1-Math.exp(-rate*dt))
 export function newRide(route=routes[0],d=0) {
   return {
-    route,d,x:0,v:7.5,heading:route.at(d).yaw,steering:0,bar:0,lean:0,
+    route,d,x:0,v:7.5,inputTurn:0,heading:route.at(d).yaw,steering:0,bar:0,lean:0,
     slip:0,skid:0,brake:0,lift:0,duck:0,pedal:0,shake:0,bump:0,
     y:0,vy:0,hop:0,grounded:true,takeoff:'',landing:0,
     compression:0,compressionVelocity:0,grace:0
@@ -16,7 +16,8 @@ export function respawn(r){
 }
 
 function turnBike(r,input,road,dt){
-  const steer=input.turn
+  r.inputTurn=damp(r.inputTurn??0,input.turn,input.turn===0?23:17,dt)
+  const steer=r.inputTurn
   const levels=input.levels || {}
   // Keyboard assist follows the bend tangent, never the lane centre.
   // At speed the rider has to brake or supply extra steering before the apex.

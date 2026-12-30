@@ -89,6 +89,7 @@ function sleeveMesh(side, rings) {
 
 function glove(bar, side, fabric) {
   const hand = group(bar,side*.68,.035,.045)
+  hand.scale.set(.96,.93,.96)
   const mitt = batch(hand,fabric)
   const wrist = group(hand,side*.028,-.011,.065)
   const sleeve = batch(wrist,fabric)
@@ -107,6 +108,7 @@ function glove(bar, side, fabric) {
     const end = i ? -.058 : -.141
     digit.tube(rubber,.023,[[x,h-.053,.065],[x,h,.019],[x,h-.018,z-.064],
                              [x,h-.062,z-.104],[x,end,z-.082],[x,end-.004,z-.05]],15)
+    for(const t of [-1,1]) digit.block(guard,[x,h-.01+t*.004,-.045+t*.01],[.042,.008,.005],0,[.24,0,0])
     digit.block(guard,[x,h-.005,.026],[.039,.029,.058],.011,[-.36,0,-side*.05])
     digit.block(charcoal,[x,h+.007,.031],[.032,.009,.044],.004,[-.36,0,-side*.05])
   }
@@ -204,10 +206,14 @@ function computer(bar, assembly) {
 }
 
 function frontWheel(fork, material) {
-  const wheel = group(fork,0,-.45,-.61)
+  const wheel = group(fork,0,-.406,-.69)
+  wheel.scale.set(1.17,1,1)
   const parts=batch(wheel,material)
   parts.add(new T.TorusGeometry(.625,.049,12,64),rubber,null,[0,halfPi,0])
   parts.add(new T.TorusGeometry(.57,.015,8,48),guard,null,[0,halfPi,0])
+  for(const side of [-1,1]){
+    parts.add(new T.TorusGeometry(.616,.004,5,64),copper,[side*.048,0,0],[0,halfPi,0])
+  }
   for (let i=0;i<64;i++) {
     const angle = i*tau/64
     const y=Math.cos(angle), z=Math.sin(angle)
@@ -266,9 +272,28 @@ export function cockpit(renderer) {
   const showSpeed=computer(bar,assembly)
   assembly.finish()
   bike.finish()
+  const target=new T.WebGLRenderTarget(1,1,{samples:2})
+  const screen=new T.Scene(), ortho=new T.OrthographicCamera(-1,1,1,-1,0,2)
+  const uniforms={road:{value:target.texture},amount:{value:0},bend:{value:0}}
+  screen.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+    uniforms,depthTest:false,depthWrite:false,
+    vertexShader:`varying vec2 st;
+    void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader:`varying vec2 st;
+    uniform sampler2D road;
+    uniform float amount,bend;
+    void main(){
+      vec2 r=st-vec2(.5,.58);
+      vec2 delta=(r+vec2(bend,0.))*smoothstep(.18,.61,length(r))*amount;
+      vec3 c=texture2D(road,st).rgb*.4;
+      for(int i=1;i<=4;i++) c+=texture2D(road,st-delta*(float(i)*.25)).rgb*.15;
+      gl_FragColor=vec4(c,1.);
+      #include <colorspace_fragment>
+    }`
+  })))
   let effort=0
   renderer.autoClear=false
-  return (world,view,ride,dt) => {
+  return (world,view,ride,dt,blur) => {
     const {v,d,steering,lean,slip,brake,lift,duck,compression,skid,shake,pedal}=ride
     if (camera.aspect!==view.aspect || camera.fov===40) {
       camera.aspect=view.aspect
@@ -283,19 +308,30 @@ export function cockpit(renderer) {
     const slide=Math.sin(d*8)*skid*.005
     frame.position.set(.037*slip+slide,(-.615+.17*lift+.07*duck)/width+bob+.025*airborne,duck*.072)
     frame.rotation.set(.09*lift-.03*brake,-slip*.32,-.10*lean+.012*cadence)
-    bar.rotation.set(.025*airborne,-.16*steering+.18*slip,-.025*steering+slide)
+    bar.rotation.set(.025*airborne,-.69*ride.bar-.065*steering+.22*slip,-.025*steering+slide)
     fork.position.y=compression*.58+lift*.052
     wheel.rotation.x=-d/.37
     for (const {side,lever,wrist,finger} of hands) {
       const squeeze=Math.max(brake,side>0 ? skid : 0)
       lever.rotation.z=side*.197*squeeze
       finger.rotation.x=-.24*squeeze
-      wrist.rotation.set(.21*compression+.1*duck,side*.025*lift+.13*steering,
+      wrist.rotation.set(.21*compression+.1*duck,side*.025*lift+.24*steering-.16*slip,
                          side*.08*airborne+.05*lean+cadence*.025)
     }
     showSpeed(v)
+    const strength=blur ? T.MathUtils.smoothstep(v,9,16)*.019 : 0
+    if(strength){
+      target.setSize(renderer.domElement.width,renderer.domElement.height)
+      renderer.setRenderTarget(target)
+    }
     renderer.clear()
     renderer.render(world,view)
+    if(strength){
+      uniforms.amount.value=strength
+      uniforms.bend.value=lean*.27
+      renderer.setRenderTarget(null)
+      renderer.render(screen,ortho)
+    }
     renderer.clearDepth()
     renderer.render(scene,camera)
   }

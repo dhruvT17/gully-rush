@@ -143,6 +143,17 @@ export function buildTown(world, route) {
       part(1.93,level-.79,end*(half+.12),1.48,.115,.26,walnut)
     }
     function window(level,z,size) {
+      if(size>.85 && id%3!==0){
+        for(const sign of [-1,1]){
+          const edge=z+sign*(size*.5+.11)
+          part(-.11,level,edge,.095,1.32,.21,trim,timber)
+          for(const h of [-.49,0,.49])part(-.17,level+h,edge,.035,.052,.215,oak)
+        }
+      }
+      if(level>3 && id%3===0){
+        part(-.31,level-.64,z,.24,.21,size*.76,red)
+        for(let j=-2;j<=2;j++)part(-.31,level-.49+.04*Math.cos(j+id),z+j*.13,.18,.15,.145,j%2?0x527742:0x809443)
+      }
       part(-.08,level,z,.15,1.49,size,trim,timber)
       part(-.16,level,z,.04,1.25,size-.19,glass)
       part(-.20,level+.39,z,.048,.065,size-.13,oak)
