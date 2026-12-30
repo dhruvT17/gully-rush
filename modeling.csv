@@ -1,0 +1,52 @@
+Team,Owner,Phase,Model,Target metres,Reference,Notes,Status
+A,,1,handlebars,0.78 wide,bike,Black riser bar with hydraulic levers cables and speed display,Open
+A,,1,hands,0.18 long,bike,Padded black gloves and orange sleeves,Open
+A,,1,front_wheel,0.74 diameter,bike,Axle pivot. Tread silhouette visible above bars. Separate rotor,Open
+A,,1,tiffin,0.30 high,bike,Rear carrier mount. Orange keeper strap and steel latches,GLB draft
+B,,1,straight,6 x 6,streets,Entry centre origin,Open
+B,,1,slope,6 x 6,streets,0.57 nominal drop. Allow variable grade 1.6 to 17.4 percent,Open
+B,,1,ramp,5.6 x 3,streets,0.55 rise above road. Separate flat wedge and visible planks,Open
+B,,2,stairs,4 x 4,streets,10 steps dropping 0.16 each with smooth collider,Open
+B,,2,turn_90,4 wide,streets,4 centre radius and mirrored variant,Open
+B,,3,roof,6 x 6,streets,Leave 3 wide riding strip,Open
+B,,3,gap,2 across,streets,Two roof edges with empty middle,Open
+B,,Later,hairpin,4 wide,streets,180 degree bend for Monsoon,Open
+C,,1,house_teal,5 x 6,homes,External stair,Open
+C,,1,house_saffron,5 x 6,homes,Roof terrace,Open
+C,,1,house_coral,5 x 6,homes,Gabled roof,Open
+C,,1,house_mint,5 x 6,homes,Side extension,Open
+C,,1,shop_chai,5 wide,homes,Yellow awning,Open
+C,,1,shop_fruit,5 wide,homes,Red awning,Open
+C,,1,wall,2 long,streets,Tileable ends,Open
+C,,1,door,1 x 2.1,market,Threshold pivot,Open
+C,,1,balcony,3 x 1,market,Rear anchor,Open
+C,,1,finish_doorway,3 high,market,Marigolds and teal door,Open
+D,,1,cart,2 x 1.2,hazards,Separate wheels and box collision,Open
+D,,1,scooter,1.8 long,hazards,Box collider,Open
+D,,1,crate,0.8 x 0.6,hazards,Polish slats,GLB draft
+D,,1,barrel,0.88 high,hazards,Polish paint,GLB draft
+D,,3,laundry,3 span,hazards,Lowest cloth 1.25 above roof,Open
+E,,1,dog,0.55 shoulder,wildlife,Idle and Run loops in place,Open
+E,,2,rabbit,0.3 high,wildlife,Idle and Run loops in place,Open
+D,,1,chevron,1 wide,hazards,Mirror for left turn,Open
+C,,Scenery,hills,50 wide,scenery,Original distant silhouette behind houses,Open
+D,,Scenery,pole,5 high,scenery,Wire socket,Open
+D,,Scenery,wires,6 span,scenery,Sagging curve,Open
+C,,Scenery,stall,3 wide,market,Reuse fruit shop,Open
+D,,Scenery,plant,0.6 high,market,Reuse pot,Open
+E,,Later,cow,1.4 shoulder,wildlife,Street extra,Open
+E,,Later,cricket_kids,1.4 high,wildlife,Background group,Open
+A,,Later,full_rider,1.7 high,wildlife,Chase view,Open
+A,,Later,bike_frame,1.2 wheelbase,bike,Full frame and rear carrier for chase view,Open
+A,,1,fork,0.18 travel,bike,Separate sliders and crown,Open
+C,,1,window,1 x 1.4,market,Painted timber and recessed panes,Open
+C,,1,awning,4 wide,market,Striped fabric and scallop edge,Open
+C,,1,market_trim,0.4 high,market,Bells baskets and painted wall detail,Open
+B,,1,kerb,1 long,hazards,Red and cream alternating sections,Open
+B,,2,alley_wall,3 high,streets,Rough stone and ivy trim. Maintain clear sightline,Open
+D,,1,ramp_sign,1 high,hazards,High contrast approach marker,Open
+D,,Scenery,flags,7 span,scenery,Keep above head clearance,Open
+C,,Scenery,trees,6 high,scenery,Pine and broadleaf variants,Open
+C,,Scenery,water_tank,1.2 high,scenery,Rooftop silhouette,Open
+D,,Later,lamp,3 high,scenery,Night Delivery emissive bulb,Open
+B,,Later,wet_stone,6 tile,scenery,Monsoon roughness map and puddle decals,Open
