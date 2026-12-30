@@ -36,7 +36,7 @@ function paving(){
   for(let j=0;j<16;j++){
     for(let i=-1;i<8;i++){
       const x=128*i+(j%2)*64,y=j*64
-      const value=49+rand()*16
+      const value=46+rand()*13
       pen.fillStyle='hsl('+(26+rand()*10)+' 17% '+value+'%)'
       pen.beginPath()
       pen.roundRect(x+1,y+1,126,62,3+rand()*6)
@@ -46,6 +46,23 @@ function paving(){
       pen.fillStyle='#443b3033'
       pen.fillRect(x+6,y+60,116,3)
     }
+  }
+  // Small chips and irregular fissures baked once into the shared paving.
+  for(let k=0;k<3200;k++){
+    const x=rand()*1024,y=rand()*1024
+    pen.fillStyle=k%3?'#45362332':'#fff2cc42'
+    pen.beginPath()
+    pen.ellipse(x,y,1+rand()*4,.4+rand()*1.6,rand()*3,0,Math.PI*2)
+    pen.fill()
+  }
+  for(let k=0;k<23;k++){
+    let x=rand()*1024,y=rand()*1024
+    pen.strokeStyle='#42342560'
+    pen.lineWidth=1.3
+    pen.beginPath()
+    pen.moveTo(x,y)
+    for(let i=0;i<7;i++)pen.lineTo(x+=rand()*12-4,y+=rand()*8)
+    pen.stroke()
   }
   const pixels=pen.getImageData(0,0,1024,1024)
   for(let i=0;i<pixels.data.length;i+=4){
@@ -78,8 +95,8 @@ export function street(parent,route){
     for(const u of [-1,-.82,.82,1]){
       const p=route.at(d,width*u/2)
       pos.push(p.x,h,p.z)
-      uv.push((u+1)*.5,d/3.2)
-      const shade=Math.abs(u)===1?.52:1
+      uv.push(.5+u*width/5.8,d/2.9)
+      const shade=(Math.abs(u)===1?.4:1)*(.94+.045*Math.sin(d*1.2+u)+.025*Math.sin(d*.47))
       colors.push(shade,shade,shade)
     }
   }

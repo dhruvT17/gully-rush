@@ -40,6 +40,33 @@ function finishes(random) {
         ctx.fillRect(random()*384, 370 - 340*n, 5 + random()*28, 14 + random()*52)
       }
     }
+    // Keep material noise independent of town layout randomness.
+    if(wood){
+      for(let i=0;i<88;i++){
+        const x=i*4.4
+        ctx.strokeStyle=i%3?'#60361829':'#33190048'
+        ctx.beginPath()
+        for(let y=0;y<=384;y+=4)ctx.lineTo(x+1.8*Math.sin(y*.044+i*.17)+Math.sin(y*.093+i),y)
+        ctx.stroke()
+      }
+    } else if(!masonry){
+      const wash=ctx.createLinearGradient(0,0,0,384)
+      wash.addColorStop(0,'#4b352630')
+      wash.addColorStop(.18,'#fffadd00')
+      wash.addColorStop(.72,'#fffadd00')
+      wash.addColorStop(1,'#563b2766')
+      ctx.fillStyle=wash
+      ctx.fillRect(0,0,384,384)
+      for(let i=0;i<31;i++){
+        const x=(i*121)%384
+        const run=18+24*(1+Math.sin(i*17))
+        const streak=ctx.createLinearGradient(0,0,0,run)
+        streak.addColorStop(0,'#73553f28')
+        streak.addColorStop(1,'#73553f00')
+        ctx.fillStyle=streak
+        ctx.fillRect(x,0,1+i%5,run)
+      }
+    }
     const map = new T.CanvasTexture(canvas)
     map.colorSpace = T.SRGBColorSpace
     map.wrapS = map.wrapT = T.RepeatWrapping
