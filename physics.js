@@ -1,115 +1,99 @@
-// World units are metres, seconds and radians. The route advances along -Z.
-export const path = distance => 5 * Math.sin(distance / 22)
-export const ground = distance => -0.095 * distance + 1.5 * Math.sin(distance / 19)
-export const ramps = [104, 242, 380]
+import {routes,clamp,tread,rampRise,rampRun} from './route.js'
 
-const roadSlope = distance => -0.095 + 1.5 / 19 * Math.cos(distance / 19)
-const roadHeading = distance => Math.atan(5 / 22 * Math.cos(distance / 22))
-const rampLength = 3
-const rampRise = 0.55
-const rampSlope = rampRise / rampLength
-const gravity = 9.81
-const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
-
-export function rampHeight(distance) {
-  for (const lip of ramps) {
-    const run = distance - (lip - rampLength)
-    if (run >= 0 && run < rampLength) return run * rampSlope
-  }
-  return 0
-}
-
-export function newRide() {
+const gravity=9.81
+const wheelbase=1.20
+const damp=(val,target,rate,dt)=>val+(target-val)*(1-Math.exp(-rate*dt))
+export function newRide(route=routes[0],d=0) {
   return {
-    d: 0, x: path(0), v: 8, heading: roadHeading(0), steering: 0,
-    y: 0, vy: 0, hop: 0, grounded: true, takeoff: '', landing: 0,
-    compression: 0, compressionVelocity: 0
+    route,d,x:0,v:7.5,heading:route.at(d).yaw,steering:0,bar:0,lean:0,
+    slip:0,skid:0,brake:0,lift:0,duck:0,pedal:0,shake:0,bump:0,
+    y:0,vy:0,hop:0,grounded:true,takeoff:'',landing:0,
+    compression:0,compressionVelocity:0,grace:0
   }
 }
-
-export function respawn(ride) {
-  const {d} = ride
-  Object.assign(ride, newRide(), {d, x: path(d), heading: roadHeading(d), v: 4.5})
+export function respawn(r){
+  Object.assign(r,newRide(r.route,r.d),{v:4.3,grace:.65})
 }
 
-function steer(ride, input, dt) {
-  const skid = input.skid && ride.v > 5
-  // Relax toward the road direction on release, leaving the rider to finish the turn.
-  const angleLimit = Math.min(0.54, Math.atan(5.4 / ride.v))
-  const assist = roadHeading(ride.d) * 0.38
-  const target = assist + input.turn * angleLimit * (skid ? 1.18 : 1)
-  const grip = (input.brake ? 9 : 11) + (input.levels?.tyres ?? 0) * 0.8
-  const maxTurn = Math.min(2.4, grip / ride.v) * (skid ? 1.38 : 1) * dt
-  const change = (target - ride.heading) * (1 - Math.exp(-(10 + (input.levels?.bars ?? 0)*2) * dt))
-  ride.heading += clamp(change, -maxTurn, maxTurn)
-  const lean = (ride.heading - assist) / angleLimit
-  ride.steering += (clamp(lean, -1, 1) - ride.steering) * (1 - Math.exp(-13 * dt))
+function turnBike(r,input,road,dt){
+  const steer=input.turn
+  const levels=input.levels || {}
+  // Keyboard assist follows the bend tangent, never the lane centre.
+  // At speed the rider has to brake or supply extra steering before the apex.
+  const look=r.route.at(r.d+r.v*.16)
+  const desiredYaw=look.yaw+steer*clamp(3.7/r.v,.18,.46)
+  const follow=road.curve*r.v*.84
+  const requested=follow+clamp((desiredYaw-r.heading)*6,-2.5,2.5)
+  const targetBar=clamp(Math.atan(requested*wheelbase/r.v),-.49,.49)
+  r.bar=damp(r.bar,targetBar,12+(levels.bars||0)*2,dt)
+  // Curvature = tan(front wheel angle) / wheelbase. Share grip between
+  // longitudinal braking and lateral loading. Skids rotate the frame first.
+  const friction=(11.4+(levels.tyres||0)*.6)*(r.route.flight(r.d)?.91:1)
+  const available=friction*Math.sqrt(1-(.58*r.brake)**2)*(1-.16*r.lift)
+  const rate=clamp(r.v*Math.tan(r.bar)/wheelbase,-available/r.v,available/r.v)
+  r.heading+=rate*dt
+  r.slip=damp(r.slip,r.skid*steer*.31,r.skid>.2?7:5,dt)
+  r.lean=damp(r.lean,clamp(Math.atan(rate*r.v/gravity),-.72,.72),7,dt)
+  r.steering=damp(r.steering,clamp(r.bar*2.1+r.lean*.43-r.slip*.55,-1,1),13,dt)
 }
 
-function launch(ride, kind, height, verticalSpeed) {
-  ride.grounded = false
-  ride.takeoff = kind
-  ride.y = height
-  ride.vy = verticalSpeed
-}
-
-function fly(ride, startD, dt, forwardSpeed) {
-  // Integrate in world space so the bike does not follow a changing slope midair.
-  const altitude = ground(startD) + ride.y + ride.vy * dt - gravity * dt * dt / 2
-  ride.vy -= gravity * dt
-  ride.y = altitude - ground(ride.d)
-  const surface = rampHeight(ride.d)
-  if (ride.y > surface) return
-  const slope = roadSlope(ride.d) + (surface > 0 ? rampSlope : 0)
-  ride.landing = Math.max(0, forwardSpeed * slope - ride.vy)
-  ride.compressionVelocity = Math.min(4.6, ride.landing * 0.8)
-  ride.grounded = true
-  ride.vy = 0
-  ride.y = 0
-}
-
-// Call at 120 Hz. takeoff and landing describe the current step only.
-export function step(ride, input, dt) {
-  ride.takeoff = ''
-  ride.landing = 0
-  const startD = ride.d
-  const ramp = rampHeight(startD)
-  const slope = roadSlope(startD) + (ramp > 0 ? rampSlope : 0)
-  if (ride.grounded) {
-    steer(ride, input, dt)
-    const downhill = -gravity * slope * Math.cos(ride.heading)
-    const drag = 0.16 + 0.0052 * ride.v ** 2
-    const brakeForce = 7.8 + (input.levels?.brakes ?? 0) * 1.1
-    const drive = input.brake ? -brakeForce : input.pedal ? 2.65 : 0
-    const skidDrag = input.skid && ride.v > 5 ? 3.4 : 0
-    ride.v = clamp(ride.v + (downhill + drive - drag - skidDrag) * dt, 1.2, 16 + (input.levels?.gears ?? 0))
+export function step(r,input,dt){
+  const {route,d}=r
+  const road=route.at(d)
+  const levels=input.levels || {}
+  r.grace=Math.max(0,r.grace-dt)
+  r.landing=r.bump=0
+  r.takeoff=''
+  r.pedal=Number(Boolean(input.pedal && !input.brake))
+  r.brake=damp(r.brake,Number(Boolean(input.brake)),15,dt)
+  r.duck=damp(r.duck,input.duck?1:0,10,dt)
+  r.lift=damp(r.lift,input.lift && r.grounded && !input.brake && !input.duck?1:0,7,dt)
+  const drifting=input.skid && input.turn && r.grounded && r.v>4.5
+  r.skid=damp(r.skid,drifting?1:0,drifting?9:6,dt)
+  const flight=route.flight(d)
+  const pitch=Math.atan(road.grade-(route.ramp(d)?rampRise/rampRun:0))
+  if(r.grounded){
+    turnBike(r,input,road,dt)
+    const drive=gravity*Math.sin(pitch)+r.pedal*2.0
+    const resistance=.28+.011*r.v*r.v+(flight?.72:0)+r.skid*4.3
+    const brake=(9.4+(levels.brakes||0)*1.15)*r.brake
+    r.v=clamp(r.v+(drive-resistance-brake)*dt,1.4,16+(levels.gears||0))
   }
-
-  const forwardSpeed = ride.v * Math.cos(ride.heading)
-  ride.x += ride.v * Math.sin(ride.heading) * dt
-  ride.d += forwardSpeed * dt
-  if (ride.grounded && ride.hop > 0) {
-    launch(ride, 'hop', ramp, forwardSpeed * slope + 4.15)
-    ride.hop = 0
-  }
-  ride.hop = Math.max(0, ride.hop - dt)
-
-  if (ride.grounded) {
-    for (const lip of ramps) {
-      if (startD < lip && ride.d >= lip) {
-        // Only the part of this step beyond the lip is airborne.
-        launch(ride, 'ramp', rampRise, forwardSpeed * (roadSlope(lip) + rampSlope))
-        fly(ride, lip, (ride.d - lip) / forwardSpeed, forwardSpeed)
-        break
-      }
+  // Frenet coordinates preserve the different inside/outside turn radii.
+  const relative=r.heading-road.yaw
+  const velocity=r.grounded ? r.v*Math.cos(pitch) : r.airSpeed
+  const forward=velocity*Math.cos(relative)/Math.max(.65,1-r.x*road.curve)
+  r.d+=Math.max(.15,forward)*dt
+  r.x+=velocity*Math.sin(relative)*dt
+  const next=route.at(r.d)
+  if(r.grounded){
+    const lip=route.ramps.find(l=>d<l && r.d>=l)
+    if(r.hop>0 || lip!==undefined){
+      r.takeoff=r.hop>0?'hop':'ramp'
+      r.airSpeed=velocity
+      r.vy=-r.v*Math.sin(pitch)+(r.hop>0?4.55:1.15)
+      r.y=route.rampHeight(d)
+      r.hop=0
+      r.grounded=false
     }
-  } else {
-    fly(ride, startD, dt, forwardSpeed)
   }
-
-  // Damped fork travel also gives a small, progressive dive under braking.
-  const dive = ride.grounded && input.brake ? 0.035 : 0
-  const force = 325 * (dive - ride.compression) - 28 * ride.compressionVelocity
-  ride.compressionVelocity += force * dt
-  ride.compression = clamp(ride.compression + ride.compressionVelocity * dt, 0, 0.13)
+  r.hop=Math.max(0,r.hop-dt)
+  if(!r.grounded){
+    r.y+=road.y-next.y+r.vy*dt-gravity*dt*dt/2
+    r.vy-=gravity*dt
+    if(r.y<=route.rampHeight(r.d)){
+      r.landing=Math.max(0,-r.vy-next.grade*forward)
+      r.compressionVelocity=Math.min(4.5,r.landing*.76)
+      r.grounded=true
+      r.y=r.vy=0
+    }
+  }
+  if(flight && r.grounded && Math.floor((r.d-flight.start)/tread)>Math.floor((d-flight.start)/tread)){
+    r.bump=clamp(r.v/12,.25,1)*(1-.5*r.lift)
+    r.compressionVelocity+=.54*r.bump
+  }
+  const target=.042*r.brake
+  r.compressionVelocity+=(350*(target-r.compression)-30*r.compressionVelocity)*dt
+  r.compression=clamp(r.compression+r.compressionVelocity*dt,0,.14)
+  r.shake=flight && r.grounded ? Math.sin((r.d-flight.start)*Math.PI*2/tread)*.011*(1-.5*r.lift) : 0
 }

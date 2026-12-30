@@ -4,10 +4,10 @@ Phase,Model,Approach,Status,Target metres,Reference,Notes,Export
 1,fork,Blender,Replace placeholder,0.18 travel,art/downhill/bike.png,Steering pivot at clamp. Separate crown and sliders. Check axle alignment at rest.,fork.glb
 1,front_wheel,Blender,Replace placeholder,0.74 diameter,art/downhill/bike.png,Spin about local X. Centre axle on jig. Rotor on rider left.,front_wheel.glb
 1,dog,Blender,Replace placeholder,0.55 shoulder,art/downhill/wildlife.png,Idle and Run loops in place,dog.glb
-1,crate,Blender generator,GLB draft,0.8 x 0.6,art/downhill/hazards.png,Polish slats,crate.glb
-1,tiffin,Blender generator,GLB draft,0.30 high,art/downhill/bike.png,Rear carrier mount. Orange keeper strap and steel latches,tiffin.glb
+1,crate,Blender generator,In game,0.8 x 0.6,art/downhill/hazards.png,Polish slats,crate.glb
+1,tiffin,Blender generator,In game,0.30 high,art/downhill/bike.png,Rear carrier mount. Orange keeper strap and steel latches,tiffin.glb
 1,finish_doorway,Blender,Open,3 high,art/downhill/market.png,Marigolds and teal door,finish_doorway.glb
-1,ramp_sign,Blender generator,Script ready to test,1 high,art/downhill/hazards.png,High contrast approach marker,ramp_sign.glb
+1,ramp_sign,Blender generator,In game,1 high,art/downhill/hazards.png,High contrast approach marker,ramp_sign.glb
 1,ramp,Three.js modules,Procedural first pass,5.6 x 3,art/downhill/streets.png,0.55 rise above road. Separate flat wedge and visible planks,ramp.glb
 1,scooter,Blender,Open,1.8 long,art/downhill/hazards.png,Box collider,scooter.glb
 1,cart,Blender,Open,2 x 1.2,art/downhill/hazards.png,Separate wheels and box collision,cart.glb
@@ -22,8 +22,8 @@ Phase,Model,Approach,Status,Target metres,Reference,Notes,Export
 1,wall,Three.js modules,Open,2 long,art/downhill/streets.png,Tileable ends,wall.glb
 1,door,Three.js modules,Procedural first pass,1 x 2.1,art/downhill/market.png,Threshold pivot,door.glb
 1,balcony,Three.js modules,Procedural first pass,3 x 1,art/downhill/market.png,Rear anchor,balcony.glb
-1,barrel,Blender generator,GLB draft,0.88 high,art/downhill/hazards.png,Polish paint,barrel.glb
-1,chevron,Blender generator,Script ready to test,1 wide,art/downhill/hazards.png,Mirror for left turn,chevron.glb
+1,barrel,Blender generator,In game,0.88 high,art/downhill/hazards.png,Polish paint,barrel.glb
+1,chevron,Blender generator,In game,1 wide,art/downhill/hazards.png,Mirror for left turn,chevron.glb
 1,window,Three.js modules,Procedural first pass,1 x 1.4,art/downhill/market.png,Painted timber and recessed panes,window.glb
 1,awning,Three.js modules,Procedural first pass,4 wide,art/downhill/market.png,Striped fabric and scallop edge,awning.glb
 1,market_trim,Three.js modules,Open,0.4 high,art/downhill/market.png,Bells baskets and painted wall detail,market_trim.glb

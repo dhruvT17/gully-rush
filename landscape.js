@@ -1,60 +1,179 @@
 import * as T from 'three'
-export function landscape(world,renderer,sun,path,ground){
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
- renderer.setSize(innerWidth,innerHeight)
- renderer.shadowMap.enabled=true
- renderer.shadowMap.type=T.PCFShadowMap
- sun.castShadow=true
- sun.shadow.mapSize.set(2048,2048)
- Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,far:100})
- sun.shadow.camera.updateProjectionMatrix()
- sun.shadow.normalBias=.025
- world.add(sun.target)
- world.background=new T.Color(0x95cff5)
- world.fog=new T.FogExp2(0xffefdb,.021)
- const canvas=document.createElement('canvas');canvas.width=canvas.height=1024
- const c=canvas.getContext('2d')
- c.fillStyle='#806e64';c.fillRect(0,0,1024,1024)
- for(let j=0;j<16;j++)for(let i=-1;i<8;i++){
-  const x=i*128+(j%2)*64,y=j*64
-  c.fillStyle='hsl(29 22% '+(55+Math.random()*14)+'%)'
-  c.beginPath();c.roundRect(x+1,y+1,126,62,6);c.fill()
-  c.fillStyle='#ffffff48';c.fillRect(x+6,y+2,116,2)
- }
- for(let i=0;i<95000;i++){
-  c.fillStyle=i%2?'#ffffff22':'#29191324';c.fillRect(Math.random()*1024,Math.random()*1024,2,2)
- }
- const map=new T.CanvasTexture(canvas)
- map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
- const pos=[],uv=[],idx=[]
- for(let i=0;i<=510;i++){
-  const d=i-10
-  for(const s of [-1,1]){
-   pos.push(path(d)+s*3.24,ground(d),-d);uv.push((s+1)/2,i/6)
-  }
-  const k=i*2
-  if(i)idx.push(k-2,k-1,k,k,k-1,k+1)
- }
- const geo=new T.BufferGeometry()
- geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
- geo.setIndex(idx);geo.computeVertexNormals()
- const road=new T.Mesh(geo,new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.025}))
- road.receiveShadow=true;world.add(road)
- const hills=new T.Group();world.add(hills)
- for(let j=0;j<3;j++){
-  const points=[]
-  for(let i=-60;i<=60;i++){
-   const h=6+j*7+Math.sin(i*.35+j*3)*4+Math.random()*3
-   points.push(i*4,h,-55-j*13,i*4,-45,-55-j*13)
-  }
-  const g=new T.PlaneGeometry(1,1,1,120)
-  g.setAttribute('position',new T.Float32BufferAttribute(points,3))
-  hills.add(new T.Mesh(g,new T.MeshBasicMaterial({color:[0x57887d,0x80a3b6,0xb6d3e1][j],side:T.DoubleSide,fog:false})))
- }
- return (x,y,z)=>{
-  hills.position.set(x,y,z)
-  sun.target.position.set(x,y,z-12)
-  sun.position.set(x-16,y+27,z-20)
- }
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {tread,rise} from './route.js'
+import mountains from './valley.png'
+import crate from './Blender/Generated/crate.glb?url'
+import barrel from './Blender/Generated/barrel.glb?url'
+import chevron from './Blender/Generated/chevron.glb?url'
+import rampSign from './Blender/Generated/ramp_sign.glb?url'
+import tiffin from './Blender/Generated/tiffin.glb?url'
+
+const loader=new GLTFLoader()
+const models={}
+export async function loadArt(){
+  await Promise.all(Object.entries({crate,barrel,chevron,rampSign,tiffin}).map(async ([key,url])=>{
+    const gltf=await loader.loadAsync(url)
+    gltf.scene.traverse(m=>{if(m.isMesh) m.castShadow=m.receiveShadow=true})
+    models[key]=gltf.scene
+  }))
+}
+export function prop(name){return models[name].clone()}
+export function place(group,route,d,x=0,height=0){
+  const p=route.at(d,x)
+  group.position.set(p.x,p.y+height,p.z)
+  group.rotation.y=-p.yaw
+  return group
 }
 
+function paving(){
+  const tile=document.createElement('canvas')
+  tile.width=tile.height=1024
+  const pen=tile.getContext('2d')
+  pen.fillStyle='#766858'
+  pen.fillRect(0,0,1024,1024)
+  let seed=19
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  for(let j=0;j<16;j++){
+    for(let i=-1;i<8;i++){
+      const x=128*i+(j%2)*64,y=j*64
+      const value=49+rand()*16
+      pen.fillStyle='hsl('+(26+rand()*10)+' 17% '+value+'%)'
+      pen.beginPath()
+      pen.roundRect(x+1,y+1,126,62,3+rand()*6)
+      pen.fill()
+      pen.fillStyle='#fff2d658'
+      pen.fillRect(x+6,y+2,116,2)
+      pen.fillStyle='#443b3033'
+      pen.fillRect(x+6,y+60,116,3)
+    }
+  }
+  const pixels=pen.getImageData(0,0,1024,1024)
+  for(let i=0;i<pixels.data.length;i+=4){
+    const k=(rand()-.5)*22
+    for(let j=0;j<3;j++) pixels.data[i+j]+=k
+  }
+  pen.putImageData(pixels,0,0)
+  const map=new T.CanvasTexture(tile)
+  map.wrapT=map.wrapS=T.RepeatWrapping
+  map.colorSpace=T.SRGBColorSpace
+  map.anisotropy=8
+  return map
+}
+
+export function street(parent,route){
+  const map=paving()
+  const pos=[],uv=[],indices=[],colors=[]
+  const blocks=[]
+  const matrix=new T.Matrix4(),rot=new T.Quaternion()
+  const vec=new T.Vector3(),size=new T.Vector3()
+  function block(d,offset,dy,w,h,len,color,pitch=0){
+    const p=route.at(d,offset)
+    rot.setFromEuler(new T.Euler(pitch,-p.yaw,0,'YXZ'))
+    matrix.compose(vec.set(p.x,p.y+dy,p.z),rot,size.set(w,h,len))
+    blocks.push([matrix.clone(),color])
+  }
+  // Separate visual treads from the rolling envelope used by the suspension.
+  function strip(d,h){
+    const {width}=route.at(d)
+    for(const u of [-1,-.82,.82,1]){
+      const p=route.at(d,width*u/2)
+      pos.push(p.x,h,p.z)
+      uv.push((u+1)*.5,d/3.2)
+      const shade=Math.abs(u)===1?.52:1
+      colors.push(shade,shade,shade)
+    }
+  }
+  for(let n=-25;n<(route.length+9)*5;n++){
+    const a=n/5,b=(n+1)/5
+    const s=route.flight(a+.001)
+    const base=pos.length/3
+    const level=s ? route.at(s.start).y-Math.floor((a-s.start+.001)/tread)*rise : 0
+    strip(a,s?level:route.at(a).y)
+    strip(b,s?level:route.at(b).y)
+    for(let i=base;i<base+3;i++) indices.push(i,i+1,i+4,i+4,i+1,i+5)
+    const road=route.at(a)
+    if(s && Math.round((b-s.start)*5)%2===0){
+      block(b,0,rise/2-.018,road.width,rise+.01,.048,0x81694f)
+      block(b-.027,0,rise-.021,road.width,.028,.057,0xeabe80)
+    }
+    if(n%3===0){
+      for(const side of [-1,1]){
+        const offset=side*(road.width/2+.016)
+        const l=.615*(1-road.curve*offset)*Math.hypot(1,road.grade)
+        block(a,offset,-.18,.29,.68,l,Math.floor(n/6)%2?0xa04b35:0xe6d4ac,-Math.atan(road.grade))
+        block(a,offset+side*.27,-.34,.42,.72,l+.04,0x957856,-Math.atan(road.grade))
+      }
+    }
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  const road=new T.Mesh(geo,new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.026,vertexColors:true}))
+  road.receiveShadow=true
+  parent.add(road)
+  for(const lip of route.ramps){
+    for(let i=0;i<16;i++){
+      const d=lip-3.2+(i+.5)*.2
+      const {width,grade}=route.at(d)
+      const h=route.rampHeight(d)
+      block(d,0,h/2-.015,width-.19,h+.03,.199,i%2?0x94552b:0xae7042,-Math.atan(grade-.172))
+    }
+    const sign=place(prop('rampSign'),route,lip-8,-route.at(lip-8).width/2-.08,.12)
+    parent.add(sign)
+  }
+  for(const turn of route.turns){
+    const side=-Math.sign(turn.angle)
+    for(const d of [turn.start-10,turn.start+2,turn.start+8]){
+      const sign=place(prop('chevron'),route,d,side*(route.at(d).width/2+.14),.13)
+      sign.scale.x=-side
+      sign.rotation.y-=side*.35
+      parent.add(sign)
+    }
+  }
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),blocks.length)
+  const color=new T.Color()
+  blocks.forEach(([mat,c],i)=>{mesh.setMatrixAt(i,mat);mesh.setColorAt(i,color.setHex(c))})
+  mesh.castShadow=mesh.receiveShadow=true
+  parent.add(mesh)
+}
+
+export function landscape(world,renderer,sun){
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.35))
+  renderer.setSize(innerWidth,innerHeight)
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFShadowMap
+  sun.castShadow=true
+  sun.shadow.mapSize.set(1536,1536)
+  Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,far:90})
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.normalBias=.022
+  sun.shadow.bias=-.00012
+  world.add(sun.target)
+  world.background=new T.Color(0x86bee4)
+  world.fog=new T.FogExp2(0xffeed5,.023)
+  const texture=new T.TextureLoader().load(mountains)
+  texture.colorSpace=T.SRGBColorSpace
+  texture.wrapS=T.MirroredRepeatWrapping
+  texture.repeat.x=3
+  const sky=new T.Mesh(new T.CylinderGeometry(94,94,211,96,1,true),
+    new T.MeshBasicMaterial({map:texture,side:T.BackSide,fog:false,depthWrite:false}))
+  sky.renderOrder=-10
+  world.add(sky)
+  // A static sun follows the rider in short strides. Reuse the depth map
+  // between strides, especially while paused and shopping.
+  renderer.shadowMap.autoUpdate=false
+  let lastShadow=-100, lastTrack
+  return (p,track,d)=>{
+    sky.position.set(p.x,p.y-34,p.z)
+    if(lastTrack===track && Math.abs(lastShadow-d)<1.25) return
+    lastTrack=track
+    lastShadow=d
+    renderer.shadowMap.needsUpdate=true
+    const x=p.x+Math.sin(p.yaw)*9,z=p.z-Math.cos(p.yaw)*9
+    sun.target.position.set(x,p.y-2,z)
+    sun.position.set(x-17,p.y+32,z-13)
+  }
+}

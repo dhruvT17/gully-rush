@@ -13,7 +13,6 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.unit_settings.system = "METRIC"
 scene.unit_settings.length_unit = "METERS"
-scene.render.engine = "BLENDER_EEVEE_NEXT"
 scene.world = bpy.data.worlds.new("Studio")
 scene.world.color = (0.55, 0.62, 0.72)
 scene.view_settings.view_transform = "Standard"

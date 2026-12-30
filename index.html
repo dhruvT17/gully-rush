@@ -45,10 +45,16 @@ footer{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);backgroun
  h1{font-size:62px}
  h2{font-size:32px}
 }
+#guide{position:absolute;top:13%;left:50%;transform:translateX(-50%);background:#112727eb;color:#fff6df;font-weight:800;padding:7px 15px;border-bottom:3px solid #ffa91d;border-radius:5px;white-space:nowrap}
+#guide.urgent{background:#a62f17;color:#fff}
+#feedback{top:24%;white-space:nowrap}
+h2{font-size:clamp(30px,4vw,54px)}
+@media(max-width:700px){#guide{font-size:13px}}
 </style>
 </head>
 <body>
-<div id="hud" hidden><div>Bazaar Lane<progress max="480" value="0"></progress></div><div id="clock"></div><div id="stats"></div></div>
+<div id="hud" hidden><div><span id="trackName">Bazaar Lane</span><progress max="480" value="0"></progress></div><div id="clock"></div><div id="stats"></div></div>
+<div id="guide" hidden></div>
 <div id="feedback" role="status"></div>
 <section id="menu"><article></article></section>
 <footer hidden>A/D Steer　 W Pedal　 S Brake　 Space Hop　 Shift Skid　 Q Lift　 E Duck　 H Horn　 P Pause　 R Retry　 M Sound</footer>

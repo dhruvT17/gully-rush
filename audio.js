@@ -56,7 +56,10 @@ function hit(startHz,endHz,level,duration,delay=0,type='sine'){
 
 export function cue(event, strength=1){
   if(!context || muted) return
-  if(event==='land' || event==='impact'){
+  if(event==='stair'){
+    hit(95+Math.random()*40,45,.24*strength,.061)
+    hit(700,311,.053*strength,.033,.007,'triangle')
+  }else if(event==='land' || event==='impact'){
     hit(165,43,0.72*strength,0.24)
     hit(328,89,0.24*strength,0.11,0.028,'triangle')
     const count=event==='impact'?7:2
