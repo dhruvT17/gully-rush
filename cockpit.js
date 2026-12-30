@@ -51,7 +51,7 @@ export function cockpit(renderer){
  display.position.set(0,.077,.13);bike.add(display)
  const tyre = new T.Group()
  bike.add(tyre)
- tyre.position.set(0, -0.17, -0.24)
+ tyre.position.set(0, -0.23, -0.48)
  const rubber = piece(new T.TorusGeometry(.34,.038,12,64),black)
  tyre.add(rubber)
  rubber.rotation.y = Math.PI/2
@@ -76,8 +76,10 @@ export function cockpit(renderer){
   bike.position.y=-.53+.009*Math.sin(d*2)+jump*.065
   tyre.rotation.x = -d / .38
   tyre.position.x = lean * .035
-  tyre.position.y = -.17 + .04 * jump
+  tyre.position.y = -.23 + .045 * jump
   bike.rotation.set(jump*.12,-lean*.16,-lean*.075)
   renderer.clear();renderer.render(world,view);renderer.clearDepth();renderer.render(scene,camera)
  }
 }
+
+

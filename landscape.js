@@ -45,7 +45,7 @@ export function landscape(world,renderer,sun,path,ground){
   const points=[]
   for(let i=-60;i<=60;i++){
    const h=6+j*7+Math.sin(i*.35+j*3)*4+Math.random()*3
-   points.push(i*2,h,-55-j*13,i*2,-45,-55-j*13)
+   points.push(i*4,h,-55-j*13,i*4,-45,-55-j*13)
   }
   const g=new T.PlaneGeometry(1,1,1,120)
   g.setAttribute('position',new T.Float32BufferAttribute(points,3))
@@ -57,3 +57,4 @@ export function landscape(world,renderer,sun,path,ground){
   sun.position.set(x-16,y+27,z-20)
  }
 }
+
