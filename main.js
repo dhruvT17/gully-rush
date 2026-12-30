@@ -1,4 +1,4 @@
-import {buildTown} from './world.js'
+import {buildTown,loadTown} from './world.js'
 import {parts,prices,readProfile,save,buy} from './progress.js'
 import * as sound from './audio.js'
 import {step,newRide,respawn} from './physics.js'
@@ -288,7 +288,7 @@ function instructions(){
 }
 let previousTime=performance.now()
 panel.textContent='Loading the hill…'
-Promise.all([loadArt(),cockpit(renderer)]).then(([,renderRide])=>{ draw=renderRide
+Promise.all([loadArt(),cockpit(renderer),loadTown()]).then(([,renderRide])=>{ draw=renderRide
   selectCourse(route)
   ready=true
   title()

@@ -22,3 +22,9 @@ Use Blender/fit.py in the Blender Scripting workspace for the grip and axle guid
 ## Enduro assets
 
 Open Blender/Generated/Enduro.blend for the full bike. Save manual edits separately. Running Blender in background with --factory-startup -P Blender/bike.py rebuilds both the scene and GLB from bike.py and hands.py. The ten named front assembly meshes use vertex colours in the GLB. The rear wheel and chassis stay in Blender. Keep the named pivots intact when modifying geometry. The cockpit camera shortens the apparent fork length for tyre visibility. The physics wheelbase is independent of that projection.
+
+## Hillside town kit
+
+Blender/hillside.py creates Blender/Generated/Hillside.blend and Hillside.glb, plus Limewash.png and Spray.png. Rebuilding overwrites the generated files, so keep a separate copy of hand edits. The Blender file contains reusable pieces, with placement and scaling handled by world.js. The browser shares each mesh between instances. Tree bark and cutout leaf sprays share the same transform. The house shell uses the limewash map for colour and fine surface relief. Roof, shop, balcony, window and drainpipe placement follows the slope.
+
+See [the next playtest plan](NEXT.md) for the proposed handling, art and audio work.

@@ -1,4 +1,29 @@
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import kitURL from './Blender/Generated/Hillside.glb?url'
+import plasterURL from './Blender/Generated/Limewash.png?url'
+import sprayURL from './Blender/Generated/Spray.png?url'
 import * as T from 'three'
+
+// Shared Blender meshes and images stay resident across both route scenes.
+const kit={}
+export async function loadTown(){
+  const textures=new T.TextureLoader()
+  const [asset,wall,spray]=await Promise.all([new GLTFLoader().loadAsync(kitURL),
+    textures.loadAsync(plasterURL),textures.loadAsync(sprayURL)])
+  for(const name of ['House','Bay0','Bay1','OakBark','CedarBark','OakLeaves','CedarLeaves']){
+    const geo=asset.scene.getObjectByName(name)?.geometry
+    if(!geo?.attributes.uv || !geo.attributes.color)throw Error('Missing hillside mesh: '+name)
+    kit[name]=geo
+  }
+  for(const map of [wall,spray]){
+    map.flipY=false
+    map.colorSpace=T.SRGBColorSpace
+    map.anisotropy=4
+  }
+  kit.wall=new T.MeshStandardMaterial({map:wall,bumpMap:wall,bumpScale:.012,roughness:.97})
+  kit.joinery=new T.MeshStandardMaterial({vertexColors:true,roughness:.72})
+  kit.leaf=new T.MeshLambertMaterial({map:spray,alphaTest:.38,side:T.DoubleSide,alphaToCoverage:true})
+}
 
 // Textures live on the reusable primitives. Trim, framing and fruit share a
 // single material and get their colour from the instance buffer.
@@ -85,7 +110,7 @@ export function buildTown(world, route) {
   const {matte,lime,timber,stone} = finishes(random)
   const box = new T.BoxGeometry()
   const crown = new T.IcosahedronGeometry(.5,0)
-  const cone = new T.ConeGeometry(.5,1,8)
+
   const vessel = new T.CylinderGeometry(.5,.34,1,10)
   const batches = new Map()
   const up = new T.Vector3(0,1,0)
@@ -133,10 +158,11 @@ export function buildTown(world, route) {
     const point=(x,y,z)=>coordinate(pos,1,x,y,z)
     form(vessel,point(0,.17,0),.36,.34,.36,0xb85931)
     form(vessel,point(0,.32,0),.42,.08,.42,0xe7975c)
+    form(kit.OakLeaves,point(0,.21,0),.152,.101,.152,0xe4ffb9,kit.leaf)
     for (let k=0;k<6;k++) {
       const x=Math.cos(k*2.4)*.14, z=Math.sin(k*2.4)*.14
-      form(crown,point(x,.45,z),.28,.36,.27,k%2?0x3d6f31:0x82a032)
-      form(crown,point(x,.54+random()*.18,z),.16,.14,.16,hue)
+
+      form(crown,point(x,.54+random()*.18,z),.088,.081,.088,hue)
     }
   }
   function building(d,side,id) {
@@ -161,7 +187,15 @@ export function buildTown(world, route) {
       form(box,pt(out,y,z),w,h,l,c,finish,0,side*angle)
     part(1.66,-2.75,0,4.76,5.5,span+.025,0xc2a37d,stone)
     part(1.65,-.10,0,4.91,.21,span+.08,0xe6c298)
-    part(depth/2,height/2,0,depth,height,span,plaster,lime)
+    form(kit.House,pt(depth/2,height/2,0),depth,height,span,plaster,kit.wall)
+    // Drainpipe, brackets and a rain shoe beside the corner post.
+    if(span>3.8){
+      const z=half-.24
+      const pipe=0x625e53
+      form(vessel,pt(-.174,height*.5,z),.111,height-.22,.111,pipe)
+      for(let y=.48;y<height;y+=1.52)part(-.128,y,z,.23,.054,.154,0x403c35)
+      beam(pt(-.174,.19,z),pt(-.38,.045,z),.095,pipe)
+    }
     part(depth/2,.24,0,depth+.02,.48,span+.04,red,lime)
     const band = temple ? 0x9d3522 : trim
     part(depth/2,.51,0,depth+.035,.052,span+.058,cream)
@@ -192,23 +226,14 @@ export function buildTown(world, route) {
       }
     }
     function window(level,z,size) {
-      if(size>.85 && id%3!==0){
-        for(const sign of [-1,1]){
-          const edge=z+sign*(size*.5+.11)
-          part(-.11,level,edge,.095,1.32,.21,trim,timber)
-          for(const h of [-.49,0,.49])part(-.17,level+h,edge,.035,.052,.215,oak)
-        }
-      }
+      const pos=pt(-.045,level,z)
+      pos.yaw+=side*Math.PI/2
+      const scale=Math.min(size,span*.18)
+      form(kit['Bay'+(id%2)],pos,scale,1,1,id%4===0?0xffe9c7:0xffffff,kit.joinery)
       if(level>3 && id%3===0){
         part(-.31,level-.64,z,.24,.21,size*.76,red)
-        for(let j=-2;j<=2;j++)part(-.31,level-.49+.04*Math.cos(j+id),z+j*.13,.18,.15,.145,j%2?0x527742:0x809443)
+        form(kit.OakLeaves,pt(-.32,level-.79,z),.18,.094,.18,0xf4f8c4,kit.leaf)
       }
-      part(-.08,level,z,.15,1.49,size,trim,timber)
-      part(-.16,level,z,.04,1.25,size-.19,glass)
-      part(-.20,level+.39,z,.048,.065,size-.13,oak)
-      part(-.2,level,z,.055,1.28,.063,oak)
-      part(-.19,level-.78,z,.38,.11,size+.16,walnut)
-      part(-.16,level+.79,z,.32,.105,size+.11,oak)
     }
     if (upper) {
       const windows=id%3===0?2:3
@@ -343,18 +368,17 @@ export function buildTown(world, route) {
     const pt=(x,y,z)=>coordinate(origin,side,x,y,z)
     form(box,pt(0,-3,0),5.38,5.86,5.52,0xae976d,stone)
     form(box,pt(0,-.055,0),5.44,.18,5.59,0x879347)
-    form(box,pt(0,1.88,0),.29,3.85,.28,walnut,timber)
-    if(id%2){
-      for(let k=0;k<4;k++)form(cone,pt(0,2.33+k*.91,0),3.38-k*.58,2.8-k*.23,3.38-k*.58,[0x185040,0x216147,0x36734a,0x4a864c][k])
-    } else {
-      for(let i=0;i<12;i++){
-        const a=i*2.4
-        const x=Math.cos(a)*1.01,z=Math.sin(a)*.97
-        beam(pt(0,1.5,0),pt(x,3.24,z),.115,walnut)
-        form(crown,pt(x,3.12+random()*1.45,z),2.04,2.22,2.08,[0x3c6624,0x649035,0x89a12d][i%3])
-      }
+    const species=id%2?'Cedar':'Oak'
+    const pos=pt(.13,0,0)
+    pos.yaw+=id*2.4
+    const h=.87+.065*(id%5)
+    form(kit[species+'Bark'],pos,.94,h,.94,0xffffff,kit.joinery)
+    form(kit[species+'Leaves'],pos,.94,h,.94,id%2?0x80bfaa:0xfff6c7,kit.leaf)
+    for(let n=-1;n<=1;n++){
+      const brush=pt(-1.92,-.21,n*1.53)
+      brush.yaw+=n*1.8
+      form(kit.OakLeaves,brush,.41,.23,.41,0xe8efa5,kit.leaf)
     }
-    for(let n=-2;n<=2;n++)form(crown,pt(-1.99,.23,n*.89),1.06,.81,.93,n%2?0x638334:0x739737)
   }
   for(let i=0;i<Math.ceil(route.length/parcel)+1;i++){
     const d=i*parcel
@@ -389,7 +413,7 @@ export function buildTown(world, route) {
       const point=(y)=>coordinate(anchor,side,0,y,0)
       form(box,point(height/2-.23),.47,height+.46,.408,0xac9888,stone)
       form(box,point(height+.02),.52,.12,.41,0x796353)
-      if(j%4===0) form(crown,point(height+.08),.44,.24,.59,0x6a812e)
+      if(j%5===0) form(kit.OakLeaves,point(height-.12),.14,.078,.21,0xb5cf92,kit.leaf)
     }
   }
   for(let d=9;d<route.length-3;d+=24) {
