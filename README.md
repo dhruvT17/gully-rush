@@ -1,15 +1,19 @@
-# Gully Rush / Downhill
+# Gully Rush • Downhill
 
-![Visual target](art/enduro.png)
+A solo Three.js and Vite desktop game. Deliver a tiffin on Bazaar Lane before the 60-second timer expires.
 
-Run npm ci with Node 22, then npm run dev. Open the local address Vite prints. Use npm run build for Cloudflare Pages with dist as the output directory.
+## Run
 
-## Bazaar Lane prototype
+Use Node 22.14 or compatible. Run npm ci and npm run dev. For static hosting run npm run build and serve dist. For a single offline file run node offline.mjs. Use node handling-check.mjs and node profile-check.mjs for the physics and save checks.
 
-Press Enter to ride. A/D or arrows steer, W pedals, S brakes, Space hops, P pauses and R restarts. Reach the gold gate within 60 seconds. Dogs cost 3 seconds, crates and walls cost 8. Hop a dog for 15 coins and finish for 50. The browser saves the best time.
+## Ride
 
-The 480 m test uses procedural scenery and a separate 3D cockpit. The three GLBs in public/models are Blender drafts. Import them via File > Import > glTF 2.0. Running node models.mjs overwrites those drafts.
+Enter starts. A/D or arrows steer, W pedals and S brakes. Space hops and Shift skids. Q lifts the front end visually and E ducks. H clears dogs in range. M toggles sound. P pauses and lets you disable camera lean. R restarts. Finish or time out to bank the coins earned during a run. Restarting discards the current run. The browser stores the wallet, upgrade levels, lean preference and best time per origin.
 
-## Production
+## Develop
 
-See [the plan](PLAN.md) and [modeling assignments](modeling.csv). Use the sheets in art/downhill for the current style. The original low-poly sheets in art are earlier studies. All reference images stay outside the game bundle.
+main.js runs the game loop and menus. physics.js advances the bike at 120 Hz. world.js builds the instanced town and landscape.js renders the road, lighting and distant hills. cockpit.js draws the bike. audio.js synthesizes effects during play. progress.js handles saves and shop purchases.
+
+[Production plan](PLAN.md) · [Solo asset queue](modeling.csv) · [Current art references](art/downhill)
+
+Use Blender/fit.py in the Blender Scripting workspace for the grip and axle guides. Blender/Build-Props.ps1 launches a fresh Blender process for the prop generator. The generator resets the active scene, so use that background launcher. Its five exports still need verification in Blender. The drafts in public/models are reference files. The running game currently uses procedural meshes.

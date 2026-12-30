@@ -1,3 +1,7 @@
+import {buildTown} from './world.js'
+import {parts, prices, readProfile, save, buy} from './progress.js'
+import * as sound from './audio.js'
+import {respawn} from './physics.js'
 import {cockpit} from './cockpit.js'
 import {landscape} from './landscape.js'
 import * as T from 'three'
@@ -14,6 +18,7 @@ const sun=new T.DirectionalLight(0xffe5bc,3)
 sun.position.set(7,10,4);world.add(sun)
 const teal=0x106461,gold=0xffb126,dark=0x203638,red=0xdc5536
 import {path, ground, ramps, newRide, step, rampHeight} from './physics.js'
+buildTown(world,path,ground)
 const batches=new Map()
 function box(x,y,z,w,h,l,color,parent){
  const geo=new T.BoxGeometry(w,h,l)
@@ -23,37 +28,6 @@ function box(x,y,z,w,h,l,color,parent){
  }
  const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color}))
  mesh.position.set(x,y,z);parent.add(mesh);return mesh
-}
-for(let d=-6;d<=492;d++){
- const x=path(d),y=ground(d)
-
- for(const s of [-1,1]){
-  box(x+s*3,y,-d,.33,.4,1.04,d%4<2?0xa5402d:0xffefcd)
-  if(d%7 || (s===1 && d%91<49) || (s===-1 && d%91>68))continue
-  const a=x+s*5.85,h=4+Math.abs(d%5)
-  box(a,y+h/2-1,-d,4,h+2,6.8,[0x55bbb3,0xff9071,0xfab545,0x98c78f][Math.abs(d+s)%4])
-  box(a,y+h,-d,4.6,.25,7,d%2?red:dark)
-  for(let i=-2;i<=2;i+=2)box(a-s*2,y+3.35,-d+i,.13,1.45,1.05,teal)
-  for(let k=-2;k<=2;k+=2){
-   box(a-s*2.11,y+3.35,-d+k,.11,1.23,.84,0x233444)
-   box(a-s*2.18,y+3.35,-d+k,.07,1.25,.07,0xe6bb86)
-   box(a-s*2.18,y+3.46,-d+k,.07,.06,.9,0xe6bb86)
-   box(a-s*2.2,y+2.68,-d+k,.45,.13,1.2,0x77412e)
-  }
-  if(h>5){
-   box(a-s*2.38,y+4.32,-d,1,.16,6,0x713425)
-   box(a-s*2.83,y+5.14,-d,.1,.11,6,0x713425)
-   for(let n=-12;n<=12;n++)box(a-s*2.83,y+4.73,-d+n*.25,.06,.81,.06,0x87452d)
-  }
-  for(const side of [-1,1]){
-   box(a-s*2.1,y+.8,-d+side*2,.26,1.65,1.7,0x442924)
-   box(a-s*2.35,y+.42,-d+side*2,.65,.84,1.8,0x975032)
-   for(let n=-3;n<=3;n++)box(a-s*2.4,y+.94,-d+side*2+n*.24,.32,.22,.21,n%2?gold:0xb43e20)
-  }
-  box(a-s*2,y+1,-d,.2,2.3,1.5,dark)
-  for(let i=-3;i<=3;i++)box(a-s*2.4,y+2.35,-d+i,1.3,.18,.99,i%2?0xffebca:d%2?red:gold)
- }
- if(d%21===0 && d>0)for(let i=-6;i<=6;i++)box(x+i*.52,y+4+i*i*.024,-d,.49,.46,.045,[teal,gold,red][Math.abs(i)%3])
 }
 for (const lip of ramps) {
   for (let i = 0; i < 12; i++) {
@@ -71,83 +45,242 @@ const hazards=Array.from({length:10},(_,i)=>{
  const d=40+i*45,x=path(d)+[0,1.4,-1.4][i%3],dog=i%2===0
  const group=new T.Group();world.add(group);group.position.set(x,ground(d),-d)
  if(dog){
-  box(0,.34,0,.76,.31,.34,0xb96829,group)
+  const fur = new T.MeshStandardMaterial({color:0xc57636})
+  const body = new T.Mesh(new T.SphereGeometry(.2,12,8),fur)
+  body.position.y=.36
+  body.scale.set(2,.88,.95)
+  group.add(body)
+  box(-.42,.51,0,.09,.36,.1,0xb96829,group).rotation.z=.52
+  box(.52,.51,0,.19,.13,.2,0xffd699,group)
+  box(.62,.55,0,.065,.075,.1,dark,group)
+  box(.39,.61,.18,.05,.06,.025,dark,group)
+  box(.29,.43,0,.13,.11,.39,red,group)
   box(.34,.56,0,.32,.34,.35,0xd48840,group)
   for(const s of [-1,1]){box(.34,.77,.11*s,.13,.16,.09,dark,group);box(.25*s,.14,0,.11,.28,.26,0xb96829,group)}
  }else{
-  box(0,.52,0,1.15,1,1,0x99542e,group)
+  box(0,.52,0,1.15,1,1,0x774022,group)
+  for(let k=-2;k<=2;k++) box(.22*k,.52,.5,.205,.78,.035,0xc88344,group)
+  box(0,.52,.55,1.29,.11,.07,0xe8a651,group).rotation.z=.58
   for(const h of [.16,.88])box(0,h,0,1.21,.13,1.04,gold,group)
  }
- group.children.forEach(m=>m.castShadow=true);return {d,x,dog,group}
+ group.children.forEach(m=>m.castShadow=true);return {d,x,dog,group,cleared:false}
 })
 const draw=cockpit(renderer),lightScene=landscape(world,renderer,sun,path,ground)
-const keys=new Set(),panel=document.querySelector('section'),hud=document.querySelector('aside')
-let ride,time,mode,coins,notice,accumulator
-function screen(title,line){
- mode=title;panel.hidden=!title
- panel.innerHTML='<b>GULLY RUSH　 /　 DOWNHILL</b><h1>'+title+'</h1>'+line
+const keys = new Set()
+const profile = readProfile()
+const levels = profile.levels
+const menu = document.querySelector('#menu')
+const panel = menu.querySelector('article')
+const hud = document.querySelector('#hud')
+const clock = document.querySelector('#clock')
+const stats = document.querySelector('#stats')
+const progress = document.querySelector('progress')
+const feedback = document.querySelector('#feedback')
+const footer = document.querySelector('footer')
+const tick = 1/120
+let ride = newRide()
+let mode, elapsed, coins, combo, chainTime, hornTime, slideTime, slideLock, penalty, accumulator
+let duck = 0, lift = 0, feedbackUntil = 0, saved = true
+const button = (action,label,style='') => '<button data-action="'+action+'" class="'+style+'">'+label+'</button>'
+const bank = () => profile.bank+' coins　·　'+(profile.best ? 'Best '+profile.best.toFixed(2)+' s' : 'First delivery')
+const bestLabel = () => '<small>'+bank()+(saved?'':'　·　Session only')+'</small>'
+
+function show(next,html=''){
+  if(next==='ride') previousTime=performance.now()
+  mode = next
+  const playing = mode==='ride'
+  menu.hidden = playing
+  hud.hidden = footer.hidden = !playing
+  feedback.textContent=''
+  panel.innerHTML=html
+  keys.clear()
 }
-function reset(){
- ride=newRide();accumulator=coins=notice=0;time=60
- hazards.forEach(o=>o.group.visible=true)
- screen('','')
+
+function title(){
+  show('title',bestLabel()+'<h1>Gully<br>Rush</h1><h2>Bazaar Lane</h2>'+
+    '<p>Get the tiffin downhill in 60 seconds. Hop over dogs and steer around crates.</p>'+
+    button('start','Ride　↵')+button('shop','Upgrade shop','secondary')+
+    '<p><small>A/D steer　 W pedal　 S brake　 Space hop</small></p>')
 }
-reset();screen('Bazaar Lane','Deliver the tiffin in 60 seconds. Hop dogs, dodge crates and ride the ramps.<p>Press ENTER to ride</p>')
-onkeydown=e=>{
- keys.add(e.code)
- if(e.repeat)return
- if(e.code==='KeyR'||e.code==='Enter'&&mode)reset()
- if(e.code==='KeyP'&&(!mode||mode==='Paused'))mode?screen('',''):screen('Paused','P to resume')
- if(e.code==='Space'&&!mode)ride.hop=0.1
+function shop(){
+  const choices = parts.map(([id,name,description])=>{
+    const level=levels[id]
+    const price=prices[level]
+    const state=price ? price+' coins' : 'Max'
+    const disabled=(!price || price>profile.bank) ? ' disabled' : ''
+    return '<button data-part="'+id+'"'+disabled+'>'+name+' · '+level+'/3<span>'+description+'</span><span>'+state+'</span></button>'
+  }).join('')
+  show('shop',bestLabel()+'<h2>Upgrade shop</h2><div id="shop">'+choices+'</div>'+
+    button('start','Ride')+button('title','Back','secondary'))
 }
-onkeyup=e=>keys.delete(e.code)
-onblur=()=>{keys.clear();if(!mode)screen('Paused','P to resume')}
-const held=(a,b)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b))
-let last=performance.now()
+function start(){
+  ride=newRide()
+  elapsed=coins=combo=chainTime=hornTime=slideTime=slideLock=penalty=accumulator=duck=lift=0
+  for(const h of hazards){
+    h.cleared=false
+    h.group.visible=true
+    h.group.position.x=h.x
+  }
+  show('ride')
+}
+function pause(){
+  show('paused','<h2>Paused</h2><p>Q lifts the front wheel. Hold E to duck. Use H to clear a dog ahead.</p>'+
+    button('resume','Resume')+button('lean','Lean '+(profile.lean?'on':'off'),'secondary')+
+    button('title','Exit ride','secondary'))
+}
+function finish(success){
+  const duration = elapsed + penalty
+  const stars = duration<39 ? 3 : duration<49 ? 2 : 1
+  if(success){
+    coins+=50
+    profile.best=Math.min(profile.best||60,duration)
+    sound.cue('reward')
+  }
+  profile.bank+=coins
+  saved=save(profile)
+  const result = success ? '<h2>Delivered!</h2><div class="star">'+ '★'.repeat(stars)+'☆'.repeat(3-stars)+'</div>' : '<h2>Too cold!</h2>'
+  show('results',bestLabel()+result+'<p>'+duration.toFixed(2)+' s including '+penalty.toFixed(1)+' s in penalties<br>+'+coins+' coins'+(success?' including 50 for delivery':'')+'</p>'+
+    button('start','Ride again　R')+button('shop','Upgrade shop','secondary')+button('title','Home','secondary'))
+}
+const actions={start,shop,title,resume:()=>show('ride'),lean:()=>{
+  profile.lean=!profile.lean
+  saved=save(profile)
+  pause()
+}}
+panel.onclick=e=>{
+  const target=e.target.closest('button')
+  if(!target) return
+  sound.enable()
+  if(target.dataset.part && buy(profile,target.dataset.part)){
+    saved=save(profile)
+    sound.cue('reward')
+    shop()
+  }else actions[target.dataset.action]?.()
+}
+function say(message){
+  feedback.textContent=message
+  feedbackUntil=performance.now()+950
+}
+function score(amount,label){
+  combo=Math.min(5,combo+1)
+  chainTime=4
+  coins+=amount*combo
+  say(label+'  +'+amount*combo)
+  sound.cue('reward')
+}
+function hit(cost){
+  const loss=cost*(1-levels.kit*.1)
+  penalty+=loss
+  combo=slideTime=0
+  slideLock=1
+  if(cost===8) respawn(ride)
+  sound.cue('impact',cost===3?.45:1)
+  say('−'+Number(loss.toFixed(1))+' s')
+}
+function horn(){
+  if(hornTime>0) return
+  hornTime=3-levels.horn*.45
+  sound.cue('horn')
+  for(const animal of hazards){
+    const distance=animal.d-ride.d
+    if(animal.dog && distance>0 && distance<9+levels.horn*2) animal.cleared=true
+  }
+}
+window.onkeydown=e=>{
+  if(e.repeat) return
+  if(e.target.tagName==='BUTTON' && ['Enter','Space'].includes(e.code)) return
+  sound.enable()
+  keys.add(e.code)
+  if(e.code==='KeyM'){
+    const muted=sound.toggle()
+    if(mode==='ride') say(muted?'Sound off':'Sound on')
+  }
+  if(e.code==='KeyR' || e.code==='Enter' && ['title','results'].includes(mode)) start()
+  else if(['KeyP','Escape'].includes(e.code)){
+    if(mode==='ride') pause()
+    else if(mode==='paused') actions.resume()
+    else title()
+  }else if(mode==='ride'){
+    if(e.code==='Space'){ e.preventDefault(); ride.hop=.1 }
+    if(e.code==='KeyH') horn()
+  }
+}
+window.onkeyup=e=>keys.delete(e.code)
+window.onblur=()=>{keys.clear();if(mode==='ride') pause()}
+const held=(key,arrow)=>Number(keys.has('Key'+key)||keys.has('Arrow'+arrow))
+
+function advance(input){
+  const previous=ride.d
+  step(ride,input,tick)
+  elapsed+=tick
+  chainTime-=tick
+  slideLock-=tick
+  hornTime-=tick
+  if(chainTime<=0) combo=0
+  if(ride.takeoff) sound.cue('lift')
+  if(ride.landing) sound.cue('land',Math.min(1,ride.landing/5))
+  if(input.skid && input.turn && ride.v>6 && ride.grounded && slideLock<=0){
+    slideTime+=tick
+  }else if(slideTime>0){
+    if(!input.skid && slideTime>.35 && Math.abs(ride.x-path(ride.d))<2.4){
+      score(10,'Clean slide')
+      slideLock=3
+    }
+    slideTime=0
+  }
+  if(Math.abs(ride.x-path(ride.d))>2.8) hit(8)
+  for(const hazard of hazards){
+    if(hazard.cleared){
+      hazard.group.position.x+=tick*4
+      if(hazard.group.position.x>path(hazard.d)+3) hazard.group.visible=false
+      continue
+    }
+    if(previous>=hazard.d || ride.d<hazard.d) continue
+    const gap=Math.abs(ride.x-hazard.x)-(hazard.dog?.68:.84)
+    if(gap<0){
+      if(hazard.dog && ride.y>.57) score(15,'Dog jump')
+      else hit(hazard.dog?3:8)
+    }else if(gap<.35) score(5,'Near miss')
+    hazard.group.visible=false
+  }
+  if(elapsed+penalty>=60) finish(false)
+  else if(ride.d>=480) finish(true)
+}
+
+let previousTime=performance.now()
+title()
+let lastMenuFrame=-Infinity
 renderer.setAnimationLoop(now=>{
- const dt=Math.min(.2,(now-last)/1000);last=now
- const steer=held('D','Right')-held('A','Left')
- if(!mode){
-  const input = {turn: steer, brake: held('S','Down'), pedal: held('W','Up')}
-  accumulator += dt
-  while (accumulator >= 1/120 && !mode) {
-    accumulator -= 1/120
-    step(ride,input,1/120)
-    time -= 1/120
-  const {d,x,y} = ride
-  function hit(n){
-    time -= n
-    notice = now + 850
-    Object.assign(ride,{v:3,x:path(d),steering:0,y:0,vy:0,hop:0})
+  if(mode!=='ride' && now-lastMenuFrame<100) return
+  lastMenuFrame=now
+  const dt=Math.max(0,Math.min(.2,(now-previousTime)/1000))
+  previousTime=now
+  const input={turn:held('D','Right')-held('A','Left'),brake:held('S','Down'),
+    pedal:held('W','Up'),skid:keys.has('ShiftLeft')||keys.has('ShiftRight'),levels}
+  if(mode==='ride'){
+    accumulator+=dt
+    while(accumulator>=tick && mode==='ride'){
+      accumulator-=tick
+      advance(input)
+    }
+    duck=T.MathUtils.damp(duck,keys.has('KeyE')?1:0,10,dt)
+    lift=T.MathUtils.damp(lift,keys.has('KeyQ') && duck<.1 && ride.grounded?1:0,8,dt)
+    clock.textContent=Math.max(0,60-elapsed-penalty).toFixed(1)+' s'
+    stats.textContent=coins+' coins　×'+Math.max(1,combo)
+    progress.value=ride.d
+    if(now>feedbackUntil) feedback.textContent=''
   }
-  if(Math.abs(x-path(d))>2.8)hit(8)
-  for(const o of hazards)if(o.group.visible&&d>=o.d){
-   o.group.visible=false
-   if(Math.abs(x-o.x)<(o.dog?.68:.84)){
-    if(o.dog&&y>.57)coins+=15
-    else hit(o.dog?3:8)
-   }
-  }
-  if(time<=0)screen('Too cold!','R to retry')
-  else if(d>=480){
-   coins+=50
-   const best=Math.min(Number(localStorage.bazaarBest||60),60-time)
-   localStorage.bazaarBest=best
-   screen('Delivered!',coins+' coins　 ·　 Best '+best.toFixed(2)+' s　 ·　 R to retry')
-  }
- }
- }
- const {d,x,y,v,steering,compression} = ride
- const height = ground(d) + Math.max(y,rampHeight(d))
- cam.position.set(x,height+1.55-compression,-d)
- cam.fov = 70 + Math.max(0,v-8)*0.85
- cam.updateProjectionMatrix()
- const lookAhead = 6 + v * 0.55
- cam.lookAt(path(d+lookAhead),ground(d+lookAhead)+.6,-d-lookAhead)
- cam.rotateZ(-steering * 0.065)
- hud.textContent=Math.max(0,time).toFixed(1)+' s　● '+coins
- hud.style.color=now<notice?'salmon':'ivory'
- document.querySelector('progress').value=d
- lightScene(x,ground(d),-d);draw(world,cam,v,d,steering,y-compression,dt)
+  const {d,x,y,v,steering,compression}=ride
+  const height=ground(d)+Math.max(y,rampHeight(d))
+  cam.position.set(x,height+1.55-compression-duck*.45,-d)
+  cam.fov=70+Math.max(0,v-8)*.85
+  cam.updateProjectionMatrix()
+  const ahead=6+v*.55
+  const aim=.75*path(d+ahead)+.25*(x+Math.tan(ride.heading)*ahead)
+  cam.lookAt(aim,ground(d+ahead)+.6+y*.48-duck*.28,-d-ahead)
+  if(profile.lean) cam.rotateZ(-steering*.065)
+  sound.update(ride,mode==='ride',input.brake||input.skid,input.pedal)
+  lightScene(x,ground(d),-d)
+  draw(world,cam,v,d,steering,y-compression+lift*1.6,dt)
 })
 

@@ -1,52 +1,52 @@
-Team,Owner,Phase,Model,Target metres,Reference,Notes,Status
-A,,1,handlebars,0.78 wide,bike,Black riser bar with hydraulic levers cables and speed display,Open
-A,,1,hands,0.18 long,bike,Padded black gloves and orange sleeves,Open
-A,,1,front_wheel,0.74 diameter,bike,Axle pivot. Tread silhouette visible above bars. Separate rotor,Open
-A,,1,tiffin,0.30 high,bike,Rear carrier mount. Orange keeper strap and steel latches,GLB draft
-B,,1,straight,6 x 6,streets,Entry centre origin,Open
-B,,1,slope,6 x 6,streets,0.57 nominal drop. Allow variable grade 1.6 to 17.4 percent,Open
-B,,1,ramp,5.6 x 3,streets,0.55 rise above road. Separate flat wedge and visible planks,Open
-B,,2,stairs,4 x 4,streets,10 steps dropping 0.16 each with smooth collider,Open
-B,,2,turn_90,4 wide,streets,4 centre radius and mirrored variant,Open
-B,,3,roof,6 x 6,streets,Leave 3 wide riding strip,Open
-B,,3,gap,2 across,streets,Two roof edges with empty middle,Open
-B,,Later,hairpin,4 wide,streets,180 degree bend for Monsoon,Open
-C,,1,house_teal,5 x 6,homes,External stair,Open
-C,,1,house_saffron,5 x 6,homes,Roof terrace,Open
-C,,1,house_coral,5 x 6,homes,Gabled roof,Open
-C,,1,house_mint,5 x 6,homes,Side extension,Open
-C,,1,shop_chai,5 wide,homes,Yellow awning,Open
-C,,1,shop_fruit,5 wide,homes,Red awning,Open
-C,,1,wall,2 long,streets,Tileable ends,Open
-C,,1,door,1 x 2.1,market,Threshold pivot,Open
-C,,1,balcony,3 x 1,market,Rear anchor,Open
-C,,1,finish_doorway,3 high,market,Marigolds and teal door,Open
-D,,1,cart,2 x 1.2,hazards,Separate wheels and box collision,Open
-D,,1,scooter,1.8 long,hazards,Box collider,Open
-D,,1,crate,0.8 x 0.6,hazards,Polish slats,GLB draft
-D,,1,barrel,0.88 high,hazards,Polish paint,GLB draft
-D,,3,laundry,3 span,hazards,Lowest cloth 1.25 above roof,Open
-E,,1,dog,0.55 shoulder,wildlife,Idle and Run loops in place,Open
-E,,2,rabbit,0.3 high,wildlife,Idle and Run loops in place,Open
-D,,1,chevron,1 wide,hazards,Mirror for left turn,Open
-C,,Scenery,hills,50 wide,scenery,Original distant silhouette behind houses,Open
-D,,Scenery,pole,5 high,scenery,Wire socket,Open
-D,,Scenery,wires,6 span,scenery,Sagging curve,Open
-C,,Scenery,stall,3 wide,market,Reuse fruit shop,Open
-D,,Scenery,plant,0.6 high,market,Reuse pot,Open
-E,,Later,cow,1.4 shoulder,wildlife,Street extra,Open
-E,,Later,cricket_kids,1.4 high,wildlife,Background group,Open
-A,,Later,full_rider,1.7 high,wildlife,Chase view,Open
-A,,Later,bike_frame,1.2 wheelbase,bike,Full frame and rear carrier for chase view,Open
-A,,1,fork,0.18 travel,bike,Separate sliders and crown,Open
-C,,1,window,1 x 1.4,market,Painted timber and recessed panes,Open
-C,,1,awning,4 wide,market,Striped fabric and scallop edge,Open
-C,,1,market_trim,0.4 high,market,Bells baskets and painted wall detail,Open
-B,,1,kerb,1 long,hazards,Red and cream alternating sections,Open
-B,,2,alley_wall,3 high,streets,Rough stone and ivy trim. Maintain clear sightline,Open
-D,,1,ramp_sign,1 high,hazards,High contrast approach marker,Open
-D,,Scenery,flags,7 span,scenery,Keep above head clearance,Open
-C,,Scenery,trees,6 high,scenery,Pine and broadleaf variants,Open
-C,,Scenery,water_tank,1.2 high,scenery,Rooftop silhouette,Open
-D,,Later,lamp,3 high,scenery,Night Delivery emissive bulb,Open
-B,,Later,wet_stone,6 tile,scenery,Monsoon roughness map and puddle decals,Open
+Phase,Model,Approach,Status,Target metres,Reference,Notes,Export
+1,handlebars,Blender,Replace placeholder,0.78 wide,art/downhill/bike.png,Stem pivot. Parent levers and cables separately. Screen named Display.,handlebars.glb
+1,hands,Blender,Replace placeholder,0.18 long,art/downhill/bike.png,Fit at both jig grip centres. Left and right wrist pivots. Index fingers follow levers.,hands.glb
+1,fork,Blender,Replace placeholder,0.18 travel,art/downhill/bike.png,Steering pivot at clamp. Separate crown and sliders. Check axle alignment at rest.,fork.glb
+1,front_wheel,Blender,Replace placeholder,0.74 diameter,art/downhill/bike.png,Spin about local X. Centre axle on jig. Rotor on rider left.,front_wheel.glb
+1,dog,Blender,Replace placeholder,0.55 shoulder,art/downhill/wildlife.png,Idle and Run loops in place,dog.glb
+1,crate,Blender generator,GLB draft,0.8 x 0.6,art/downhill/hazards.png,Polish slats,crate.glb
+1,tiffin,Blender generator,GLB draft,0.30 high,art/downhill/bike.png,Rear carrier mount. Orange keeper strap and steel latches,tiffin.glb
+1,finish_doorway,Blender,Open,3 high,art/downhill/market.png,Marigolds and teal door,finish_doorway.glb
+1,ramp_sign,Blender generator,Script ready to test,1 high,art/downhill/hazards.png,High contrast approach marker,ramp_sign.glb
+1,ramp,Three.js modules,Procedural first pass,5.6 x 3,art/downhill/streets.png,0.55 rise above road. Separate flat wedge and visible planks,ramp.glb
+1,scooter,Blender,Open,1.8 long,art/downhill/hazards.png,Box collider,scooter.glb
+1,cart,Blender,Open,2 x 1.2,art/downhill/hazards.png,Separate wheels and box collision,cart.glb
+1,straight,Three.js modules,Procedural first pass,6 x 6,art/downhill/streets.png,Entry centre origin,straight.glb
+1,slope,Three.js modules,Procedural first pass,6 x 6,art/downhill/streets.png,0.57 nominal drop. Allow variable grade 1.6 to 17.4 percent,slope.glb
+1,house_teal,Three.js modules,Procedural first pass,5 x 6,art/downhill/homes.png,External stair,house_teal.glb
+1,house_saffron,Three.js modules,Procedural first pass,5 x 6,art/downhill/homes.png,Roof terrace,house_saffron.glb
+1,house_coral,Three.js modules,Procedural first pass,5 x 6,art/downhill/homes.png,Gabled roof,house_coral.glb
+1,house_mint,Three.js modules,Procedural first pass,5 x 6,art/downhill/homes.png,Side extension,house_mint.glb
+1,shop_chai,Three.js modules,Procedural first pass,5 wide,art/downhill/homes.png,Yellow awning,shop_chai.glb
+1,shop_fruit,Three.js modules,Procedural first pass,5 wide,art/downhill/homes.png,Red awning,shop_fruit.glb
+1,wall,Three.js modules,Open,2 long,art/downhill/streets.png,Tileable ends,wall.glb
+1,door,Three.js modules,Procedural first pass,1 x 2.1,art/downhill/market.png,Threshold pivot,door.glb
+1,balcony,Three.js modules,Procedural first pass,3 x 1,art/downhill/market.png,Rear anchor,balcony.glb
+1,barrel,Blender generator,GLB draft,0.88 high,art/downhill/hazards.png,Polish paint,barrel.glb
+1,chevron,Blender generator,Script ready to test,1 wide,art/downhill/hazards.png,Mirror for left turn,chevron.glb
+1,window,Three.js modules,Procedural first pass,1 x 1.4,art/downhill/market.png,Painted timber and recessed panes,window.glb
+1,awning,Three.js modules,Procedural first pass,4 wide,art/downhill/market.png,Striped fabric and scallop edge,awning.glb
+1,market_trim,Three.js modules,Open,0.4 high,art/downhill/market.png,Bells baskets and painted wall detail,market_trim.glb
+1,kerb,Three.js modules,Procedural first pass,1 long,art/downhill/hazards.png,Red and cream alternating sections,kerb.glb
+2,rabbit,Blender,Open,0.3 high,art/downhill/wildlife.png,Idle and Run loops in place,rabbit.glb
+2,stairs,Three.js modules,Open,4 x 4,art/downhill/streets.png,10 steps dropping 0.16 each with smooth collider,stairs.glb
+2,turn_90,Three.js modules,Open,4 wide,art/downhill/streets.png,4 centre radius and mirrored variant,turn_90.glb
+2,alley_wall,Three.js modules,Open,3 high,art/downhill/streets.png,Rough stone and ivy trim. Maintain clear sightline,alley_wall.glb
+3,laundry,Material and mesh,Open,3 span,art/downhill/hazards.png,Lowest cloth 1.25 above roof,laundry.glb
+3,roof,Three.js modules,Open,6 x 6,art/downhill/streets.png,Leave 3 wide riding strip,roof.glb
+3,gap,Three.js modules,Open,2 across,art/downhill/streets.png,Two roof edges with empty middle,gap.glb
+Scenery,hills,Three.js modules,Procedural first pass,50 wide,art/downhill/scenery.png,Original distant silhouette behind houses,hills.glb
+Scenery,pole,Three.js modules,Procedural first pass,5 high,art/downhill/scenery.png,Wire socket,pole.glb
+Scenery,wires,Three.js modules,Procedural first pass,6 span,art/downhill/scenery.png,Sagging curve,wires.glb
+Scenery,stall,Three.js modules,Open,3 wide,art/downhill/market.png,Reuse fruit shop,stall.glb
+Scenery,plant,Three.js modules,Procedural first pass,0.6 high,art/downhill/market.png,Reuse pot,plant.glb
+Scenery,flags,Three.js modules,Procedural first pass,7 span,art/downhill/scenery.png,Keep above head clearance,flags.glb
+Scenery,trees,Three.js modules,Procedural first pass,6 high,art/downhill/scenery.png,Pine and broadleaf variants,trees.glb
+Scenery,water_tank,Three.js modules,Open,1.2 high,art/downhill/scenery.png,Rooftop silhouette,water_tank.glb
+Later,hairpin,Three.js modules,Open,4 wide,art/downhill/streets.png,180 degree bend for Monsoon,hairpin.glb
+Later,cow,Blender,Open,1.4 shoulder,art/downhill/wildlife.png,Street extra,cow.glb
+Later,cricket_kids,Blender,Open,1.4 high,art/downhill/wildlife.png,Background group,cricket_kids.glb
+Later,full_rider,Blender,Open,1.7 high,art/downhill/wildlife.png,Chase view,full_rider.glb
+Later,bike_frame,Blender,Open,1.2 wheelbase,art/downhill/bike.png,Use the coil shock from large side view. Rear carrier fits 0.19 m diameter tiffin.,bike_frame.glb
+Later,lamp,Three.js modules,Open,3 high,art/downhill/scenery.png,Night Delivery emissive bulb,lamp.glb
+Later,wet_stone,Material and mesh,Open,6 tile,art/downhill/scenery.png,Monsoon roughness map and puddle decals,wet_stone.glb

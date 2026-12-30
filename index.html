@@ -1,14 +1,56 @@
-<!doctype html><meta charset=utf-8><title>Gully Rush • Downhill</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gully Rush • Downhill</title>
 <style>
-body{margin:0;background:#183535;color:#fff6dc;font:700 16px system-ui;overflow:hidden}
-header,footer,section{position:absolute;background:#103839ed;padding:14px 23px;border-radius:14px}
-header{left:3%;top:4%;border-left:6px solid orange}aside{position:absolute;right:3%;top:4%;font:bold 26px monospace;background:#103839;padding:16px;border-radius:12px}
-footer,section{left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center}
-footer{bottom:3%;font-size:14px}section{top:30%;padding:26px 45px}
-h1{font:italic 900 54px Arial;margin:5px;letter-spacing:-3px;color:#ffbd3e}
-b{color:#ffbf40}progress{display:block;accent-color:orange;width:100%;height:9px;margin-top:8px}
+*{box-sizing:border-box}
+body{margin:0;background:#162d33;color:#fffaf0;font:600 16px/1.4 system-ui;overflow:hidden}
+canvas{display:block}
+[hidden]{display:none!important}
+#menu{position:absolute;inset:0;background:linear-gradient(90deg,#07171af5,#0d1e20c9 33%,transparent 78%);display:flex;align-items:center;padding:5vw;overflow:auto}
+article{max-width:min(500px,85vw);margin:auto 0}
+h1,h2,strong{font-family:Impact,'Arial Black',sans-serif;line-height:.93;letter-spacing:.008em;font-weight:400;text-transform:uppercase;font-style:italic;margin:14px 0}
+h1{font-size:clamp(66px,8vw,128px);text-shadow:3px 5px #102327}
+h2{font-size:clamp(38px,5vw,68px)}
+p{max-width:420px;font-size:17px;margin:1em 0;color:#f8f2dd}
+small{color:#8bf5e1;font-size:14px;letter-spacing:.08em}
+button{border:0;border-radius:6px;padding:13px 20px;cursor:pointer;background:#ffb334;color:#19292e;font:800 16px system-ui;margin:4px 7px 4px 0}
+button:hover,button:focus-visible{background:white;color:#12252b}
+button:disabled{opacity:.65;cursor:default}
+.secondary{background:#183f41;color:white;border:1px solid #70928c}
+#shop{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+#shop button{text-align:left;padding:10px;margin:0;min-width:175px}
+#shop span{display:block;font-size:12px;font-weight:600}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:22px 3vw;align-items:start;background:linear-gradient(#041b248a,transparent)}
+#hud div{background:#102d31ee;padding:10px 18px;border-radius:7px}
+#clock{font:italic 900 30px system-ui;font-variant-numeric:tabular-nums}
+#stats{color:#ffc14d}
+progress{height:9px;width:160px;display:block;accent-color:#ffaa24}
+#feedback{position:absolute;left:50%;transform:translateX(-50%);top:22%;text-shadow:0 2px 5px #122;font-size:25px}
+footer{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);background:#0c272be0;padding:8px 16px;border-radius:5px;white-space:nowrap;font-size:clamp(10px,1.18vw,15px)}
+.star{color:#ffc54a;font-size:32px}
+@media(max-height:560px){h1{font-size:60px}#menu{padding:2vw}p{font-size:14px}}
+
+#clock,#stats{white-space:nowrap}
+@media(max-width:760px){
+ #hud{padding:12px 2vw;gap:5px}
+ #hud div{padding:7px 9px;font-size:13px}
+ #hud #clock{font-size:18px}
+ progress{width:24vw}
+ footer{white-space:normal;text-align:center;width:96%;line-height:1.75}
+ #shop button{min-width:0;font-size:13px}
+ article{width:100%}
+ h1{font-size:62px}
+ h2{font-size:32px}
+}
 </style>
-<header><b>01</b>　BAZAAR LANE<progress max="480" value="0"></progress></header>
-<aside></aside><section></section>
-<footer>A D　Steer　 ·　 W　Pedal　 ·　 S　Brake　 ·　 Space　Hop　 ·　 P　Pause　 ·　 R　Restart</footer>
-<script type=module src="/main.js"></script>
+</head>
+<body>
+<div id="hud" hidden><div>Bazaar Lane<progress max="480" value="0"></progress></div><div id="clock"></div><div id="stats"></div></div>
+<div id="feedback" role="status"></div>
+<section id="menu"><article></article></section>
+<footer hidden>A/D Steer　 W Pedal　 S Brake　 Space Hop　 Shift Skid　 Q Lift　 E Duck　 H Horn　 P Pause　 R Retry　 M Sound</footer>
+<script type="module" src="/main.js"></script>
+</body></html>
