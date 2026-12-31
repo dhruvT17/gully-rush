@@ -50,8 +50,8 @@ const trackName=document.getElementById('trackName')
 
 function buildCourse(course){
   const group=new T.Group()
-  street(group,course)
-  const stream=buildTown(group,course)
+  street(group,course,mobile)
+  const stream=buildTown(group,course,mobile)
   stream(0)
   const finish=place(createObstacle('finish'),course,course.length+1.2)
   const lunch=prop('tiffin')
@@ -102,8 +102,10 @@ function resetRide(){
   }
   guide.hidden=true
   crashedAt=-100
+  impactHold=0
   brokenTurn=null
 }
+let impactHold=0
 let crashedAt=-100,brokenTurn=null
 const bestKey=(course=route)=>['best','templeBest','roofBest'][routes.indexOf(course)]
 const available=i=>i===0 || !!profile[bestKey(routes[i-1])] || !!profile[bestKey(routes[i])]
@@ -256,6 +258,7 @@ function hit(cost){
   if(cost===8){
     respawn(ride)
     head.capture(ride,0)
+    impactHold=profile.shake?.05:0
     crashedAt=elapsed
   }
   sound.cue('impact',cost===3?.45:1)
@@ -421,7 +424,7 @@ let previousTime=performance.now()
 panel.textContent='Loading the hill…'
 prepare(panel).then(async()=>{
   await loadSurfaces(mobile)
-  lightScene=landscape(world,renderer,sun,mobile)
+  lightScene=await landscape(world,renderer,sun,mobile)
   return Promise.all([loadArt(),cockpit(renderer,levels,sun,mobile),loadTown()])
 }).then(([,renderRide])=>{ draw=renderRide
   selectCourse(route)
@@ -461,6 +464,7 @@ renderer.setAnimationLoop(now=>{
     accumulator+=dt
     while(accumulator>=tick && mode==='ride'){
       accumulator-=tick
+      if(impactHold>0){impactHold=Math.max(0,impactHold-tick);continue}
       advance(input)
       head.capture(ride,tick)
     }

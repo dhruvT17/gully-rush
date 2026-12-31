@@ -14,7 +14,7 @@ export function newRide(route = routes[0], d = 0) {
   return {
     route, d, x: 0, v: 7.5, inputTurn: 0, heading: route.at(d).yaw, steering: 0, bar: 0, lean: 0,
     slip: 0, drift: 0, skid: 0, brake: 0, lift: 0, duck: 0, pedal: 0, shake: 0, bump: 0,
-    y: 0, vy: 0, hop: 0, grounded: true, takeoff: '', landing: 0, airGravity: gravity, airSpeed: 0, missedGap: false,
+    y: 0, vy: 0, hop: 0, lipGrace: 0, grounded: true, takeoff: '', landing: 0, airGravity: gravity, airSpeed: 0, missedGap: false,
     compression: 0, compressionVelocity: 0, grace: 0,
     vibration:0, roadFeel:0, crank:0, effort:0, front: wheel(), rear: wheel(), pitch: 0, frontLoad: .47, rollRate: 0
   }
@@ -153,7 +153,7 @@ export function step(r, input, dt) {
   r.skid = damp(r.skid, drifting ? 1 : 0, drifting ? 9 : 6, dt)
   const flight = route.flight(d)
   const deck = route.sideDeck(d,r.x)
-  const pitch = Math.atan(road.grade - (deck?.rise ?? (route.ramp(d) ? rampRise : 0))/rampRun)
+  const pitch = Math.atan(road.grade - (deck?.rise ?? (route.ramp(d) ? rampRise : 0))/(deck?.run ?? rampRun))
   if (r.grounded) {
     turnBike(r, input, road, pitch, dt)
     const effort = r.pedal * (2.45 - .075 * r.v)
@@ -176,11 +176,15 @@ export function step(r, input, dt) {
     const lip = deck && r.d >= deck.lip ? deck.lip : route.ramps.find(l => d < l && r.d >= l)
     if (r.hop > 0 || lip !== undefined) {
       r.takeoff = r.hop > 0 ? 'hop' : 'ramp'
+      r.lipGrace = deck && !r.hop ? .075 : 0
       r.airGravity = r.hop > 0 ? hopGravity : gravity
       // Angle the outside lip toward the landing chord, then fly ballistically.
       if(deck && !r.hop){
-        const reach=Math.min(6,velocity*.32)
-        r.heading+=.5*(route.at(r.d+reach).yaw-next.yaw)
+        const reach=clamp(velocity*(.4+.025*velocity),2,14)
+        const from=route.at(r.d,r.x)
+        const to=route.at(r.d+reach,r.x*.48)
+        const angle=Math.atan2(to.x-from.x,from.z-to.z)-next.yaw
+        r.heading+=Math.atan2(Math.sin(angle),Math.cos(angle))
       }
       r.airSpeed = velocity
       r.vy = -r.v * Math.sin(pitch) + (r.hop > 0 ? 4.55 : deck ? .38 : 1.15)
@@ -189,6 +193,14 @@ export function step(r, input, dt) {
       r.grounded = false
     }
   }
+  // Accept a slightly late hop on optional decks only. Mandatory gap
+  // trajectories stay predictable and a manual hop cannot be chained.
+  if(!r.grounded && r.lipGrace>0 && r.hop>0){
+    r.vy+=4.55-.38
+    r.airGravity=hopGravity
+    r.lipGrace=r.hop=0
+  }
+  r.lipGrace=Math.max(0,r.lipGrace-dt)
   r.hop = Math.max(0, r.hop - dt)
   if (!r.grounded) {
     r.y += road.y - next.y + r.vy * dt - r.airGravity * dt * dt / 2
@@ -212,6 +224,7 @@ export function step(r, input, dt) {
       r.v = clamp(Math.min(r.v + .45, tangent) - Math.max(0, r.landing - 2) * .11, 1.4, 16 + (levels.gears || 0))
       r.front.velocity = Math.min(3.3, r.landing * .57)
       r.rear.velocity = Math.min(3, r.landing * .46)
+      r.lipGrace=0
       r.grounded = true
       r.y = r.vy = 0
     }

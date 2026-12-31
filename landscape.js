@@ -1,8 +1,11 @@
+import {sunlight} from './sunlight.js'
 import {aggregate} from './aggregate.js'
 import {surfaces} from './surfaces.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {tread,rise,rampRise,rampRun} from './route.js'
+import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
+import daylight from './materials/daylight.hdr?url'
 import mountains from './valley.png'
 import crate from './Blender/Generated/crate.glb?url'
 import barrel from './Blender/Generated/barrel.glb?url'
@@ -71,7 +74,7 @@ export function groundMarks(group,route,hazards){
   }
 }
 
-export function street(parent,route){
+export function street(parent,route,mobile=false){
   const roof=route.id==='rooftop'
   const stone={pos:[],uv:[],indices:[],colors:[]}
   const cast={pos:[],uv:[],indices:[],colors:[]}
@@ -207,6 +210,7 @@ export function street(parent,route){
     }
   }
   function buildSurface({pos,uv,indices,colors},material){
+    sunlight(material,mobile)
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
     geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
@@ -217,19 +221,29 @@ export function street(parent,route){
     mesh.receiveShadow=true
     parent.add(mesh)
   }
-  buildSurface(stone,new T.MeshStandardMaterial({...surfaces.street,roughness:.91,vertexColors:true}))
+  const cobbles=new T.MeshStandardMaterial({...surfaces.street,roughness:.94,vertexColors:true})
+  cobbles.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      // Sample a rotated, larger patch to break up repeated paving runs.
+      vec3 mineral=texture2D(map,vec2(-vMapUv.y,vMapUv.x)*.173).rgb;
+      float damp=1.-smoothstep(.18,.53,mineral.g);
+      diffuseColor.rgb*=mix(vec3(1.04),vec3(.67,.72,.72),damp);`)
+      .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+      roughnessFactor=max(.41,roughnessFactor-.16*damp);`)
+  }
+  buildSurface(stone,cobbles)
   if(cast.pos.length)buildSurface(cast,aggregate())
-  for(const {lip,side,width:w,rise} of route.sideRamps){
+  for(const {lip,side,width:w,rise,run} of route.sideRamps){
     for(let i=0;i<16;i++){
-      const d=lip-rampRun+(i+.5)*rampRun/16
+      const d=lip-run+(i+.5)*run/16
       const {width,grade,curve}=route.at(d)
       const x=side*(width/2-.09-w/2)
       const h=route.rampHeight(d,x)
       const arc=1-x*curve
-      const pitch=-Math.atan((grade-rise/rampRun)/arc)
-      const len=rampRun/16*arc/Math.cos(pitch)+.006
+      const pitch=-Math.atan((grade-rise/run)/arc)
+      const len=run/16*arc/Math.cos(pitch)+.006
       block(d,x,h/2-.026,w,h+.012,len,0x513522,pitch)
-      block(d,x,h-.011,w,.022,len,i%3?0x906342:0x815539,pitch)
+      block(d,x,h-.011,w,.022,len,i%3?0x79553c:0x66432f,pitch)
       for(const edge of [-1,1])
         block(d,x+edge*(w/2-.05),h+.002,.056,.006,len,0xf3b343,pitch)
       if(i>10 && i<15)for(const e of [-1,1])
@@ -298,9 +312,23 @@ function valleyLight(renderer){
   generator.dispose()
   return result.texture
 }
-export function landscape(world,renderer,sun,mobile=false){
-  world.environment=valleyLight(renderer)
-  world.environmentIntensity=.26
+// Poly Haven, Kloofendal 48d Partly Cloudy (Pure Sky), CC0.
+async function daylightProbe(renderer){
+  const map=await new HDRLoader().setDataType(T.FloatType).loadAsync(daylight)
+  // Keep cloud contrast, but remove the solar hotspot already represented
+  // by the shadow-casting directional light. Preserve its chromaticity.
+  const pixels=map.image.data
+  for(let i=0;i<pixels.length;i+=4){
+    const scale=5/Math.max(5,pixels[i],pixels[i+1],pixels[i+2])
+    for(let k=0;k<3;k++)pixels[i+k]*=scale
+  }
+  const filter=new T.PMREMGenerator(renderer)
+  try{return filter.fromEquirectangular(map).texture}
+  finally{map.dispose();filter.dispose()}
+}
+export async function landscape(world,renderer,sun,mobile=false){
+  world.environment=await daylightProbe(renderer).catch(()=>valleyLight(renderer))
+  world.environmentIntensity=.68
   sun.shadow.radius=2.05
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
@@ -315,7 +343,7 @@ export function landscape(world,renderer,sun,mobile=false){
   world.fog=new T.FogExp2(0xffeed5,.023)
   const skylight=world.children.find(light=>light.isHemisphereLight)
   // Soft light bouncing from the valley reaches shaded timber and stone.
-  const bounce=new T.DirectionalLight(0xb9dafa,.31)
+  const bounce=new T.DirectionalLight(0xffdda8,.36)
   bounce.position.set(9,10,7)
   world.add(bounce)
   const texture=new T.TextureLoader().load(mountains)
@@ -336,14 +364,14 @@ export function landscape(world,renderer,sun,mobile=false){
     const temple=track==='temple',roof=track==='rooftop'
     if (lastTrack!==track) {
       sun.color.setHex(roof?0xffcd8c:temple ? 0xffe5bf : 0xffebcd)
-      sun.intensity=temple?4.36:4.18
+      sun.intensity=temple?4.05:3.94
       if (skylight) {
         skylight.color.setHex(temple ? 0xc6dbff : 0xd2eaff)
         skylight.groundColor.setHex(temple ? 0xad9a8f : 0xbdab98)
-        skylight.intensity=temple?1.12:1.18
+        skylight.intensity=temple?.78:.85
       }
       world.fog.color.setHex(roof?0xf3c8a6:temple ? 0xf5d9c5 : 0xebebde)
-      world.fog.density=roof?.0145:temple?.0205:.0178
+      world.fog.density=roof?.0145:temple?.016:.014
     }
     lastTrack=track
     lastShadow=d

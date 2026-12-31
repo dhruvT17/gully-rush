@@ -238,7 +238,7 @@ export async function cockpit(renderer,levels,sun,mobile) {
     const forearm=.71, upper=.8
     const along=(distance*distance+forearm*forearm-upper*upper)/(2*distance)
     axis.multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,forearm*forearm-along*along))).normalize()
-    axis.lerp(restAxis,.28).normalize()
+    axis.lerp(restAxis,.46).normalize()
     wrist.quaternion.setFromUnitVectors(restAxis,axis)
   }
   const accents=[]
@@ -309,14 +309,14 @@ export async function cockpit(renderer,levels,sun,mobile) {
   const halfScale=new T.Vector3(.5,.5,.5)
   const target=new T.WebGLRenderTarget(1,1,{samples:mobile?0:2,colorSpace:T.SRGBColorSpace})
   const screen=new T.Scene(), ortho=new T.OrthographicCamera(-1,1,1,-1,0,2)
-  const uniforms={road:{value:target.texture},amount:{value:0},bend:{value:0}}
+  const uniforms={showcase:{value:0},road:{value:target.texture},amount:{value:0},bend:{value:0}}
   screen.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-    uniforms,depthTest:false,depthWrite:false,
+    defines:mobile?{LIGHT_LENS:1}:{},uniforms,depthTest:false,depthWrite:false,
     vertexShader:`varying vec2 st;
     void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader:`varying vec2 st;
     uniform sampler2D road;
-    uniform float amount,bend;
+    uniform float amount,bend,showcase;
     void main(){
       // Modest barrel distortion. Keep all four corners inside the source.
       vec2 p=st-.5;
@@ -330,11 +330,24 @@ export async function cockpit(renderer,levels,sun,mobile) {
         c*=.4;
         for(int i=1;i<=4;i++)c+=texture2D(road,uv-delta*(float(i)*.25)).rgb*.15;
       }
+      // Desktop highlight diffusion. Only soften the outer field in menus.
+      #ifndef LIGHT_LENS
+        vec2 stride=vec2(3.5)/vec2(textureSize(road,0));
+        vec3 halo=vec3(0.);
+        vec3 soft=vec3(0.);
+        for(int i=0;i<6;i++){
+          float angle=float(i)*1.04719755;
+          vec3 tap=texture2D(road,uv+stride*vec2(cos(angle),sin(angle))).rgb;
+          soft+=tap;
+          halo+=max(tap-.73,vec3(0.));
+        }
+        c=mix(c,soft/6.,showcase*smoothstep(.14,.72,radius)*.75)+halo*.055;
+      #endif
       float luminance=dot(c,vec3(.2126,.7152,.0722));
       c=mix(vec3(luminance),c,1.04);
       c*=mix(vec3(.96,.99,1.05),vec3(1.035,1.015,.985),smoothstep(.02,.58,luminance));
       c*=1.025-.145*radius*radius;
-      c+=.012*(1.-smoothstep(.0,.16,luminance));
+      c+=.004*(1.-smoothstep(.0,.16,luminance));
       // Compress bright reflections while preserving the middle tones.
       vec3 peak=max(c-.72,vec3(0.));
       c=min(c,vec3(.72))+peak/(1.+peak*2.);
@@ -377,24 +390,24 @@ export async function cockpit(renderer,levels,sun,mobile) {
     const bank=Math.abs(lean)
     const chatter=ride.roadFeel*.78+shake*.43+ride.rumble*.004
     const width=T.MathUtils.clamp(view.aspect,1.64,2.15)
-    const span=wide?1.126+.037*speedView:1.018+.055*speedView+.018*airborne-.022*brace
+    const span=wide?1.126+.037*speedView: .935+.055*speedView+.018*airborne-.022*brace
     const fov=T.MathUtils.radToDeg(2*Math.atan(span/width))
     if(camera.aspect!==view.aspect || Math.abs(camera.fov-fov)>.001){
       camera.aspect=view.aspect
       camera.fov=fov
       camera.updateProjectionMatrix()
     }
-    const h=(wide?1.245:1.09)-.104*posture-.14*duck-.091*brace-.12*impact
+    const h=(wide?1.245:1.035)-.104*posture-.14*duck-.091*brace-.12*impact
     const reach=(wide?.483:.79)-.077*posture+.052*brace+.15*airborne+.046*bank+.01*push
     // The hands drop to the edge on straights, then come back into
     // view as the rider looks down into a flight or pulls up at a lip.
-    const base=Math.atan2(h,reach)-Math.atan((wide?.878:.48)*Math.tan(camera.fov*Math.PI/360))
+    const base=Math.atan2(h,reach)-Math.atan((wide?.78:.405)*Math.tan(camera.fov*Math.PI/360))
     const lookDown=.147*bank+.058*brace+.175*airborne+.062*duck+.17*lift+.15*impact+.095*ride.descent
     camera.position.set((wide?.31:.22)*lean-.11*slip-.018*cadence,h,reach)
     camera.rotation.set(-base-lookDown*(wide?1:.52)+.025*speedView,-ride.gaze,.055*lean,'YXZ')
     display.visible=wide
     frame.position.set(0,chatter-.26*compression+.009*push,0)
-    frame.rotation.set(.085*lift-.65*dive+.047*airborne,-slip*.34,-.31*lean+.019*cadence+.095*airborne*steering,'YXZ')
+    frame.rotation.set(.085*lift-.65*dive+.047*airborne,-slip*.34,-.23*lean+.019*cadence+.095*airborne*steering,'YXZ')
     // The headset axis runs up and back through the two fork crowns.
     const lock=.375*Math.tanh((-ride.bar-.009*cadence-.012*steering+.16*slip)/.363)
     bar.rotation.set(chatter*.52,lock,lock*.47+chatter*.23,'YXZ')
@@ -406,8 +419,8 @@ export async function cockpit(renderer,levels,sun,mobile) {
       const squeeze=Math.max(brake,side>0 ? skid : 0)
       levers[levels.brakes].rotation.y=-side*.205*squeeze
       const load=.018*side*lean+.012*cadence+.18*compression
-      joints.Wrist(load+.021*brace)
-      joints.Palm(-.85*load-.019*brace)
+      joints.Wrist(load+.043*brace+.038*side*lock)
+      joints.Palm(-.85*load-.039*brace-.035*side*lock)
       joints.Index0(-.048*squeeze)
       joints.Index1(-.134*squeeze)
       joints.Index2(-.095*squeeze)
@@ -433,6 +446,7 @@ export async function cockpit(renderer,levels,sun,mobile) {
     renderer.clearDepth()
     renderer.render(scene,camera)
     if(lens){
+      uniforms.showcase.value=preview?1:0
       uniforms.amount.value=blur ? T.MathUtils.smoothstep(v,6,16)*.023 : 0
       uniforms.bend.value=lean*.17
       renderer.setRenderTarget(null)

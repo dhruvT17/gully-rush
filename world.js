@@ -1,3 +1,4 @@
+import {sunlight} from './sunlight.js'
 import {surfaces} from './surfaces.js'
 import {rise} from './route.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -108,7 +109,7 @@ function finishes(random) {
   return {matte, lime: limewash(), timber:new T.MeshStandardMaterial({...surfaces.wood}), stone:new T.MeshStandardMaterial({...surfaces.stone})}
 }
 
-export function buildTown(world, route) {
+export function buildTown(world, route,mobile=false) {
   let seed = 9309
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
@@ -132,6 +133,7 @@ export function buildTown(world, route) {
   const walls = temple
     ? [0xffe8c0,0xf2cc91,0xc97d55,0xfff1da,0xe79b55,0xffe5ba]
     : [0xffebc7,0xf4b54b,0x9cccb9,0xe98562,0xf9d99b,0xffefdd,0x80bcc5]
+  const glazing=new T.MeshStandardMaterial({roughness:.19,metalness:.16,envMapIntensity:1.55})
   const roof = [0x9b4832,0x456472,0x854032,0x796d62]
   const parcel = 6.4
   let section = 0
@@ -147,7 +149,7 @@ export function buildTown(world, route) {
     transform.scale.set(w,h,length)
     transform.rotation.set(rx,0,rz)
     transform.quaternion.premultiply(axis.setFromAxisAngle(up,-pos.yaw))
-    store(shape,paint,finish)
+    store(shape,paint,paint===glass && finish===matte ? glazing : finish)
   }
   function beam(from,to,diameter,paint) {
     direction.subVectors(to,from)
@@ -686,6 +688,7 @@ export function buildTown(world, route) {
       if(!live.has(key)){
         const group=new T.Group()
         for(const {shape,finish,instances} of chunks.get(key)){
+          if(finish.isMeshStandardMaterial) sunlight(finish,mobile)
           const mesh=new T.InstancedMesh(shape,finish,instances.length)
           instances.forEach(([matrix,paint],i)=>{
             mesh.setMatrixAt(i,matrix)

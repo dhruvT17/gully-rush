@@ -17,9 +17,9 @@ def hand(s):
             shader.inputs["Roughness"].default_value = roughness
         return material
 
-    nylon = mat("nylon", "163c61", .88)
-    panel = mat("back panel", "2372a1", .7)
-    seam = mat("binding", "ffad45", .76)
+    nylon = mat("nylon", "195083", .88)
+    panel = mat("back panel", "3283bf", .7)
+    seam = mat("binding", "d2e2ed", .76)
     suede = mat("suede", "161920", .85)
     guard = mat("knuckle", "22272e", .44)
     thread = mat("piping", "444c57", .75)
@@ -76,12 +76,13 @@ def hand(s):
     # A flush leather knuckle reinforcement with a double seam, not rigid pads.
     # Stretch fabric follows each tendon. Paired diagonal reflective
     # strips are sewn to the outer half of the back.
-    for i,x in enumerate((-74,-25,22,65)):
-        sweep("Palm tendon",[(x,76,-18,16,7),(x,89,9,19,7),
-             (x+7,86,37,14,6),(x+21,76,61,8,4)],panel,16)
-    for z in (26,41):
-        sweep("Palm flash",[(20,95,z,2,2),(44,92,z-8,4,2),
-              (63,86,z-14,4,2),(79,78,z-17,2,2)],seam,10)
+    # A broad tapered suede yoke follows the metacarpals.
+    sweep("Palm yoke",[(-7,81,-18,73,4),(0,89,3,91,8),
+          (7,91,22,86,7),(17,87,42,68,6),(23,79,56,39,3)],patch,28,.81)
+    for j in range(3):
+        x=21+j*12
+        sweep("Palm piping",[(x,98,13,2,1),(x+8,97,23,3,2),
+              (x+15,93,33,2,1)],seam,10)
     for side in (-1,1):
         for j in range(8):
             z=9+j*9
@@ -96,8 +97,8 @@ def hand(s):
         x=15+j*12
         sweep("Palm cuff rib",[(x,67,84,1.4,1.5),(x+14,64,101,1.5,1.5)],thread,8)
     for i,(prefix,x) in enumerate(zip(("Index","Middle","RingDigit","Little"),(-75,-25,23,67))):
-        radius=(26,27,26,23)[i]
-        y=(65,70,66,57)[i]
+        radius=(25,25,24,21)[i]
+        y=(62,66,61,52)[i]
         # A relaxed index covers the lever. The other three fingers close
         # underneath the grip so only their folded edges face the lens.
         tip=[(-80,4,-83,25,24),(-85,-31,-99,25,24),(-89,-62,-117,24,24),

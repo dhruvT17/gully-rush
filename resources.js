@@ -1,5 +1,6 @@
 import {surfaceFiles} from './surfaces.js'
 import * as T from 'three'
+import daylight from './materials/daylight.hdr?url'
 import mountains from './valley.png'
 import town from './Blender/Generated/Hillside.glb?url'
 import bike from './Blender/Generated/Enduro.glb?url'
@@ -12,7 +13,7 @@ import chevron from './Blender/Generated/chevron.glb?url'
 import ramp from './Blender/Generated/ramp_sign.glb?url'
 import lunch from './Blender/Generated/tiffin.glb?url'
 
-const files=[...surfaceFiles,mountains,town,bike,gear,plaster,leaves,crate,barrel,chevron,ramp,lunch]
+const files=[...surfaceFiles,daylight,mountains,town,bike,gear,plaster,leaves,crate,barrel,chevron,ramp,lunch]
 const cacheName='gully-rush-assets-v1'
 const urls=new Map()
 T.DefaultLoadingManager.setURLModifier(url=>urls.get(url)??url)

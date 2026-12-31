@@ -149,7 +149,8 @@ for(const route of routes)for(const deck of route.sideRamps){
   r.heading=road.yaw
   r.v=10
   assert.equal(route.rampHeight(r.d,0),0)
-  assert.ok(route.rampHeight(r.d,r.x)>.18)
+  assert.ok(route.rampHeight(r.d,r.x)>.52)
+  assert.ok(Math.abs(route.rampHeight(deck.lip-deck.run,r.x))<1e-10)
   step(r,{},1/120)
   assert.equal(r.takeoff,'ramp')
   for(let i=0;i<120&&!r.grounded;i++){
@@ -159,3 +160,13 @@ for(const route of routes)for(const deck of route.sideRamps){
   assert.ok(r.grounded&&!r.missedGap)
 }
 console.log('Optional ramp launches and landings passed')
+
+const deckRide=newRide(routes[0],routes[0].sideRamps[0].lip-.01)
+deckRide.x=-.88
+step(deckRide,{},1/120)
+assert.ok(deckRide.lipGrace>0)
+const launchSpeed=deckRide.vy
+deckRide.hop=.1
+step(deckRide,{},1/120)
+assert.ok(deckRide.vy>launchSpeed+3)
+assert.equal(deckRide.lipGrace,0)

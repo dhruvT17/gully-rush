@@ -101,13 +101,13 @@ export function makeRoute(def){
     rooftop:[[78,-1],[127,1],[198,1],[309,-1],[462,-1]]
   }
   const sideRamps=lines[def.id].map(([lip,side])=>({
-    lip,side,width:Math.min(.91,at(lip).width/2-.42),rise:.19
+    lip,side,width:Math.min(1.29,at(lip).width/2-.35),rise:.53,run:4.6
   }))
-  const sideDeck=(d,x)=>sideRamps.find(s=>d>=s.lip-rampRun && d<s.lip &&
+  const sideDeck=(d,x)=>sideRamps.find(s=>d>=s.lip-s.run && d<s.lip &&
     x*s.side>=at(d).width/2-.09-s.width)
   const rampHeight=(d,x=0)=>{
     const deck=sideDeck(d,x)
-    if(deck)return deck.rise*(1-(deck.lip-d)/rampRun)
+    if(deck)return deck.rise*(1-(deck.lip-d)/deck.run)
     return fullHeight(d)
   }
   const fullHeight=d=>{const lip=ramp(d);return lip===undefined?0:rampRise*(1-(lip-d)/rampRun)}
