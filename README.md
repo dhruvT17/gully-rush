@@ -1,10 +1,16 @@
 # Gully Rush • Downhill
 
-A solo Three.js and Vite desktop game. Deliver a tiffin on Bazaar Lane (60 s), Temple Steps (70 s) and Rooftop Run (80 s). Beat each delivery timer to unlock the next route. Each personal best records quarter-distance splits for the next attempt.
+A solo Three.js and Vite game for desktop and landscape mobile browsers. Deliver a tiffin on Bazaar Lane (60 s), Temple Steps (70 s) and Rooftop Run (80 s). Beat each delivery timer to unlock the next route. Each personal best records quarter-distance splits for the next attempt.
 
 ## Run
 
 Use Node 22.14 or compatible. Run npm ci and npm run dev. For static hosting run npm run build and serve dist. For a single offline file run node offline.mjs. Use node handling-check.mjs and node profile-check.mjs for the physics and save checks.
+
+## Downloads and mobile play
+
+Serve the production build over HTTPS or localhost. Choose Play online to load assets for the current session. Download for offline play saves the current build and assets in browser storage. Reopen the same address to use the saved version. The standalone HTML includes the assets directly. On mobile, hold the steering buttons on the left and use the right controls for brake, hop and pedal. Pause is at the top right. The game requests landscape fullscreen when supported and prompts for rotation otherwise.
+
+Render resolution adapts to measured frame time. Mobile uses smaller sun shadows and updates them less frequently. Physics runs at 120 Hz. Blender/paving.py generates the two shared 2048-pixel stone maps. Blender/hillside.py builds the storefronts, awnings, trays, street lamps and trees.
 
 ## Ride
 

@@ -222,6 +222,46 @@ for i in range(3):
   for j in range(1,5):
    face([end[0],end[j],end[j+1]],col)
 finish('Coping',(5,-4,.1))
+# A woven canvas strip with a rolled leading edge and a scalloped hem.
+for j in range(12):
+ x=j/12-.5
+ def canvas(u,t):
+  return (u,-t, -.36*t-.057*sin(pi*t)+.012*cos(2*pi*u))
+ for i in range(10):
+  a,b=i/10,(i+1)/10
+  u=x+1/12
+  face([canvas(x,a),canvas(u,a),canvas(u,b),canvas(x,b)],(246,240,223))
+ def hem(u):
+  return (u,-1,-.47-.083*cos(pi*u))
+ face([canvas(x,1),canvas(x+1/12,1),hem(x+1/12),hem(x)],(232,224,209))
+ stick(hem(x),hem(x+1/12),.006,.006,(220,213,195),5)
+stick((-.5,-1,-.36),(.5,-1,-.36),.013,.013,(171,157,130),8)
+finish('Awning',(7,-4,2))
+# A shallow wooden produce crate with an uneven pile of fruit and stems.
+for x in [-.39,.39]:
+ box(x,0,.09,.036,.61,.18,wood)
+for y in [-.29,.29]:
+ for j in range(2):
+  box(0,y,.059+j*.083,.78,.03,.065,(148,94,59))
+for x in [-.36,.36]:
+ for y in [-.26,.26]:
+  box(x,y,.096,.047,.047,.193,wood)
+finish('ProduceTray',(8,-4,0))
+for j in range(5):
+ for k in range(3):
+  x=(j-2)*.138
+  y=(k-1)*.159
+  z=.19+r(-.025,.027)
+  radius=r(.065,.081)
+  for h in range(6):
+   a,b=(h-3)*pi/6,(h-2)*pi/6
+   for i in range(10):
+    def skin(t,angle):
+     return (x+radius*cos(t)*cos(angle),y+radius*cos(t)*sin(angle),z+radius*sin(t))
+    u,v=i*pi/5,(i+1)*pi/5
+    face([skin(a,u),skin(a,v),skin(b,v),skin(b,u)],(231,210,175))
+  stick((x,y,z+radius*.9),(x+.01,y,z+radius*1.22),.008,.005,(91,75,45),5)
+finish('Fruit',(9,-4,0))
 for area in bpy.context.screen.areas:
  if area.type=='VIEW_3D':
   sp=area.spaces.active;sp.shading.type='MATERIAL';sp.overlay.show_overlays=False

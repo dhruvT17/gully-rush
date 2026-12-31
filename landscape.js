@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {tread,rise} from './route.js'
+import stoneURL from './Blender/Generated/Setts.jpg?url'
+import reliefURL from './Blender/Generated/SettsHeight.jpg?url'
 import mountains from './valley.png'
 import crate from './Blender/Generated/crate.glb?url'
 import barrel from './Blender/Generated/barrel.glb?url'
@@ -10,7 +12,15 @@ import tiffin from './Blender/Generated/tiffin.glb?url'
 
 const loader=new GLTFLoader()
 const models={}
+let stone,relief
 export async function loadArt(){
+  const textures=new T.TextureLoader()
+  ;[stone,relief]=await Promise.all([textures.loadAsync(stoneURL),textures.loadAsync(reliefURL)])
+  for(const map of [stone,relief]){
+    map.wrapT=map.wrapS=T.RepeatWrapping
+    map.anisotropy=8
+  }
+  stone.colorSpace=T.SRGBColorSpace
   await Promise.all(Object.entries({crate,barrel,chevron,rampSign,tiffin}).map(async ([key,url])=>{
     const gltf=await loader.loadAsync(url)
     gltf.scene.traverse(m=>{if(m.isMesh) m.castShadow=m.receiveShadow=true})
@@ -25,82 +35,9 @@ export function place(group,route,d,x=0,height=0){
   return group
 }
 
-function paving(roof,temple){
-  const tile=document.createElement('canvas')
-  tile.width=tile.height=1024
-  const pen=tile.getContext('2d')
-  pen.fillStyle='#766858'
-  pen.fillRect(0,0,1024,1024)
-  let seed=19
-  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-  for(let j=0;j<16;j++){
-    for(let i=-1;i<8;i++){
-      const x=128*i+(j%2)*64,y=j*64
-      const value=46+rand()*13
-      pen.fillStyle=roof ? 'hsl('+(12+rand()*8)+' 44% '+(value-5)+'%)' : 'hsl('+(26+rand()*10)+' 17% '+value+'%)'
-      pen.beginPath()
-      pen.roundRect(x+1,y+1,126,62,3+rand()*6)
-      pen.fill()
-      pen.fillStyle='#fff2d658'
-      pen.fillRect(x+6,y+2,116,2)
-      pen.fillStyle='#443b3033'
-      pen.fillRect(x+6,y+60,116,3)
-    }
-  }
-  // Small chips and irregular fissures baked once into the shared paving.
-  for(let k=0;k<3200;k++){
-    const x=rand()*1024,y=rand()*1024
-    pen.fillStyle=k%3?'#45362332':'#fff2cc42'
-    pen.beginPath()
-    pen.ellipse(x,y,1+rand()*4,.4+rand()*1.6,rand()*3,0,Math.PI*2)
-    pen.fill()
-  }
-  for(let k=0;k<23;k++){
-    let x=rand()*1024,y=rand()*1024
-    pen.strokeStyle='#42342560'
-    pen.lineWidth=1.3
-    pen.beginPath()
-    pen.moveTo(x,y)
-    for(let i=0;i<7;i++)pen.lineTo(x+=rand()*12-4,y+=rand()*8)
-    pen.stroke()
-  }
-  // Dust settles in low spots and along joints, with occasional mineral streaks.
-  for(let k=0;k<185;k++){
-    const x=rand()*1024,y=rand()*1024,r=12+rand()*54
-    const wash=pen.createRadialGradient(x,y,0,x,y,r)
-    wash.addColorStop(0,k%3?'#54392828':'#eedcb345')
-    wash.addColorStop(1,'#917d5e00')
-    pen.fillStyle=wash
-    pen.fillRect(x-r,y-r,2*r,2*r)
-  }
-  // Irregular stone flecks and worn mortar, baked into one shared tile.
-  for(let i=0;i<21000;i++){
-    const x=rand()*1024,y=rand()*1024
-    pen.fillStyle=rand()>.5?'#2b292631':'#fff4da3a'
-    pen.fillRect(x,y,1+rand()*3,1+rand()*2)
-  }
-  if(temple){
-    pen.globalCompositeOperation='multiply'
-    pen.fillStyle='#dfdbd7'
-    pen.fillRect(0,0,1024,1024)
-    pen.globalCompositeOperation='source-over'
-  }
-  const pixels=pen.getImageData(0,0,1024,1024)
-  for(let i=0;i<pixels.data.length;i+=4){
-    const k=(rand()-.5)*22
-    for(let j=0;j<3;j++) pixels.data[i+j]+=k
-  }
-  pen.putImageData(pixels,0,0)
-  const map=new T.CanvasTexture(tile)
-  map.wrapT=map.wrapS=T.RepeatWrapping
-  map.colorSpace=T.SRGBColorSpace
-  map.anisotropy=8
-  return map
-}
-
 export function street(parent,route){
   const roof=route.id==='rooftop'
-  const map=paving(roof,route.id==='temple')
+  const pavingTint=roof?0xe19c78:route.id==='temple'?0xd0cec9:0xe1d3bd
   const pos=[],uv=[],indices=[],colors=[]
   const blocks=[]
   const matrix=new T.Matrix4(),rot=new T.Quaternion()
@@ -172,7 +109,7 @@ export function street(parent,route){
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   geo.setIndex(indices)
   geo.computeVertexNormals()
-  const road=new T.Mesh(geo,new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.035,roughness:.86,vertexColors:true}))
+  const road=new T.Mesh(geo,new T.MeshStandardMaterial({color:pavingTint,map:stone,bumpMap:relief,bumpScale:.033,roughness:.86,vertexColors:true}))
   road.receiveShadow=true
   parent.add(road)
   for(const lip of route.ramps){
@@ -201,13 +138,11 @@ export function street(parent,route){
   parent.add(mesh)
 }
 
-export function landscape(world,renderer,sun){
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.35))
-  renderer.setSize(innerWidth,innerHeight)
+export function landscape(world,renderer,sun,mobile=false){
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   sun.castShadow=true
-  sun.shadow.mapSize.set(2048,2048)
+  sun.shadow.mapSize.setScalar(mobile?1024:2048)
   Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,far:90})
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.normalBias=.013
@@ -234,7 +169,7 @@ export function landscape(world,renderer,sun){
   let lastShadow=-100, lastTrack
   return (p,track,d)=>{
     sky.position.set(p.x,p.y-34,p.z)
-    if(lastTrack===track && Math.abs(lastShadow-d)<1.25) return
+    if(lastTrack===track && Math.abs(lastShadow-d)<(mobile?3:1.25)) return
     const temple=track==='temple',roof=track==='rooftop'
     if (lastTrack!==track) {
       sun.color.setHex(roof?0xffcd8c:temple ? 0xffce92 : 0xffe1b9)

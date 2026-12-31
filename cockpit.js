@@ -314,11 +314,13 @@ export async function cockpit(renderer,levels) {
     const cadence=Math.sin(ride.crank)*ride.effort
     const chatter=ride.roadFeel*1.9+shake*.83
     const bob=.005*Math.sin(2*ride.crank)*ride.effort+chatter-.24*compression
+    const posture=ride.posture
+    const impact=ride.impact
     const slide=Math.sin(d*1.8)*skid*.002
     const dive=ride.dive
     const push=Math.sin(2*ride.crank-.45)*ride.effort
-    frame.position.set(-.084*lean+.035*slip+slide+.012*cadence,(-.756+.14*lift+.05*duck)/width+bob+.105*airborne,duck*.072+.012*push+.026*brake)
-    frame.rotation.set(.09*lift-.042*brake-.29*dive,-slip*.32+.009*cadence,-.235*lean+.016*cadence+.13*airborne*steering)
+    frame.position.set(-.084*lean+.035*slip+slide+.012*cadence,(-.756+.14*lift+.05*duck+.058*posture-.05*brake)/width+bob+.105*airborne-.052*impact,duck*.072+.012*push+.056*brake-.042*posture)
+    frame.rotation.set(.09*lift-.071*brake-.29*dive+.055*posture-.064*impact,-slip*.32+.009*cadence,-.235*lean+.016*cadence+.13*airborne*steering)
     // Rotate around the steering head, not the camera-facing grip centre.
     const lock=.31*Math.tanh((-ride.bar-.014*cadence-.036*steering+.22*slip)/.31)
     const trail=.064

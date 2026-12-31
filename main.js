@@ -10,13 +10,20 @@ import {landscape,street,loadArt,prop,place} from './landscape.js'
 import {createObstacle,animateDog} from './hazards.js'
 import * as T from 'three'
 
+import {mobile,setupTouch,showControls,landscapeMode} from './touch.js'
+import {prepare} from './resources.js'
 import {headCamera} from './camera.js'
 const head=headCamera()
 const world=new T.Scene()
 const cam=new T.PerspectiveCamera(74,1,.04,170)
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
 document.body.append(renderer.domElement)
+let resolution=mobile?1:Math.min(2,devicePixelRatio)
+let frameTime=0,frameCount=0
 function resize(){
+  const maxPixels=mobile?1600000:4200000
+  const ratio=Math.min(resolution,Math.sqrt(maxPixels/(innerWidth*innerHeight)))
+  renderer.setPixelRatio(ratio)
   renderer.setSize(innerWidth,innerHeight)
   cam.aspect=innerWidth/innerHeight
   cam.updateProjectionMatrix()
@@ -25,7 +32,7 @@ window.addEventListener('resize',resize)
 resize()
 const sun=new T.DirectionalLight(0xffe2b6,3.15)
 world.add(sun,new T.HemisphereLight(0xf8faff,0xe0bba2,1.56))
-const lightScene=landscape(world,renderer,sun)
+let lightScene
 let draw
 let blur=false
 let splits=[]
@@ -112,10 +119,13 @@ function show(next,html=''){
   else sound.update(ride,false,false,false)
   menu.hidden = playing
   document.getElementById('motion').hidden=!playing || !profile.graph
-  hud.hidden = footer.hidden = !playing
+  hud.hidden=!playing
+  footer.hidden=!playing || mobile
+  showControls(playing)
   feedback.textContent=''
   guide.hidden=true
   panel.innerHTML=html
+  menu.scrollTop=0
   keys.clear()
 }
 
@@ -127,18 +137,19 @@ function title(){
     return '<button data-route="'+i+'" aria-pressed="'+(course===route)+'" '+(available(i)?'':'disabled')+'><strong>'+course.name+'</strong><small>'+detail+'</small></button>'
   }).join('')
   show('title',bestLabel()+'<h1>Gully <em>Rush</em></h1><p>Get the tiffin home before it goes cold.</p><div id="routes">'+choices+'</div>'+
-    button('start','Ride　↵')+button('shop','Shop','secondary')+
-    '<p><small>A/D steer　 W pedal　 S brake　 Space hop</small></p>')
+    button('start',mobile?'Ride':'Ride　↵')+button('shop','Shop','secondary')+
+    (mobile?'<p><small>Steer on the left · Pedal, brake and hop on the right</small></p>':'<p><small>A/D steer　 W pedal　 S brake　 Space hop</small></p>'))
 }
 function shop(id,n){
   shopView(panel,profile,show,button,bestLabel,id,n)
 }
 function start(){
+  if(mobile && !document.fullscreenElement)landscapeMode()
   resetRide()
   show('ride')
 }
 function pause(){
-  show('paused','<h2>Paused</h2><p>'+footer.innerHTML+'</p><p>'+Object.entries(models).map(([key,names])=>names[levels[key]]).join(' &middot; ')+'</p><p>Q lifts the front wheel. Hold E to duck. Use H to clear a dog ahead.</p>'+
+  show('paused','<h2>Paused</h2>'+(mobile?'':'<p>'+footer.innerHTML+'</p>')+'<p>'+Object.entries(models).map(([key,names])=>names[levels[key]]).join(' &middot; ')+'</p><p>'+(mobile?'Hold Lift for a wheelie. Duck under laundry. Use Horn to clear a dog.':'Q lifts the front wheel. Hold E to duck. Use H to clear a dog ahead.')+'</p>'+
     button('resume','Resume')+button('lean','Lean '+(profile.lean?'on':'off'),'secondary')+
     button('assist','Steering assist '+(profile.assist?'strong':'light'),'secondary')+button('blur','Speed blur '+(blur?'on':'off'),'secondary')+button('shake','Stair feedback '+(profile.shake?'on':'off'),'secondary')+button('graph','Motion graph '+(profile.graph?'on':'off'),'secondary')+button('title','Exit ride','secondary'))
 }
@@ -319,27 +330,31 @@ function instructions(){
   let urgent=false
   const gap=route.gaps?.find(([a])=>a>ride.d&&a-ride.d<17)
   if(hazard?.kind==='laundry'){
-    message='E　Hold to duck'
+    message=mobile?'Hold Duck':'E　Hold to duck'
     urgent=hazard.d-ride.d<6
   }else if(gap && (!hazard || gap[0]<hazard.d)){
     message='↑ Ramp　·　Line up and pedal'
     urgent=ride.v<8
   }else if(stairs && (!bend || bend.start-ride.d>14) && (!hazard || hazard.d-ride.d>8)){
-    message='↓ '+stairs.count+' steps　·　Q lift'
+    message='↓ '+stairs.count+' steps　·　'+(mobile?'Lift':'Q lift')
   }else if(bend && Math.abs(bend.angle)>.55 && (!hazard || bend.start<ride.d+6)){
     const direction=bend.angle>0?'↱ Right':'↰ Left'
     urgent=ride.v>bend.speed
     message=direction+(bend.speed<16?'　'+(urgent?'Brake · ':'')+Math.round(bend.speed*3.6)+' km/h':'　Easy bend')
   }else if(hazard){
-    message=hazard.dog?'H　Horn  /  Space　Hop':hazard.x>0?'← Pass left':'Pass right →'
+    message=hazard.dog?(mobile?'Horn or Hop':'H　Horn  /  Space　Hop'):hazard.x>0?'← Pass left':'Pass right →'
   }else if(stairs) message='Steps  ·  '+stairs.count+' treads'
   guide.hidden=!message
   guide.textContent=message
   guide.classList.toggle('urgent',urgent)
 }
+setupTouch(pause,()=>mode==='ride')
 let previousTime=performance.now()
 panel.textContent='Loading the hill…'
-Promise.all([loadArt(),cockpit(renderer,levels),loadTown()]).then(([,renderRide])=>{ draw=renderRide
+prepare(panel).then(()=>{
+  lightScene=landscape(world,renderer,sun,mobile)
+  return Promise.all([loadArt(),cockpit(renderer,levels),loadTown()])
+}).then(([,renderRide])=>{ draw=renderRide
   selectCourse(route)
   ready=true
   title()
@@ -362,6 +377,18 @@ renderer.setAnimationLoop(now=>{
   const input={assist:profile.assist,turn:held('D','Right')-held('A','Left'),brake:held('S','Down'),
     pedal:held('W','Up'),skid:keys.has('ShiftLeft')||keys.has('ShiftRight'),lift:keys.has('KeyQ'),duck:keys.has('KeyE'),levels}
   if(mode==='ride'){
+    // Adjust only the render resolution. Physics keeps its fixed timestep.
+    if(dt>0 && dt<.15){
+      frameTime+=dt
+      if(++frameCount===90){
+        const average=frameTime/frameCount
+        const previous=resolution
+        if(average>.023)resolution=Math.max(.65,resolution*.87)
+        else if(average<.018)resolution=Math.min(mobile?1.5:2,devicePixelRatio,resolution+.1)
+        frameTime=frameCount=0
+        if(previous!==resolution)resize()
+      }
+    }
     accumulator+=dt
     while(accumulator>=tick && mode==='ride'){
       accumulator-=tick
@@ -369,7 +396,7 @@ renderer.setAnimationLoop(now=>{
       head.capture(ride,tick)
     }
     if(mode==='ride'){
-      footer.hidden=elapsed>3
+      footer.hidden=mobile || elapsed>3
       instructions()
     }
     clock.textContent=Math.max(0,route.limit-elapsed-penalty).toFixed(1)+' s'
@@ -387,7 +414,8 @@ renderer.setAnimationLoop(now=>{
   const altitude=p.y+Math.max(y,route.rampHeight(d))
   const preview=mode==='title'
   const sway=preview?0:pose.effort*.009*Math.sin(pose.crank)+pose.lean*.082
-  cam.position.set(p.x+sway*Math.cos(p.yaw),altitude+pose.eyeY+shock-crash*.18+(preview?.65:0),p.z+sway*Math.sin(p.yaw))
+  const forward=preview?0:pose.brake*.088+pose.posture*.048
+  cam.position.set(p.x+sway*Math.cos(p.yaw)+forward*Math.sin(p.yaw),altitude+pose.eyeY+shock-crash*.18+(preview?.65:0),p.z+sway*Math.sin(p.yaw)-forward*Math.cos(p.yaw))
   if(Math.abs(cam.fov-pose.fov)>.001){
     cam.fov=pose.fov
     cam.updateProjectionMatrix()

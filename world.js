@@ -11,7 +11,7 @@ export async function loadTown(){
   const textures=new T.TextureLoader()
   const [asset,wall,spray]=await Promise.all([new GLTFLoader().loadAsync(kitURL),
     textures.loadAsync(plasterURL),textures.loadAsync(sprayURL)])
-  for(const name of ['Coping','Drain','Door0','Door1','StreetLamp','Pennant','House','Bay0','Bay1','OakBark','CedarBark','OakLeaves','CedarLeaves']){
+  for(const name of ['Awning','ProduceTray','Fruit','Coping','Drain','Door0','Door1','StreetLamp','Pennant','House','Bay0','Bay1','OakBark','CedarBark','OakLeaves','CedarLeaves']){
     const geo=asset.scene.getObjectByName(name)?.geometry
     if(!geo?.attributes.uv || !geo.attributes.color)throw Error('Missing hillside mesh: '+name)
     kit[name]=geo
@@ -112,9 +112,9 @@ export function buildTown(world, route) {
   }
   const {matte,lime,timber,stone} = finishes(random)
   const box = new T.BoxGeometry()
-  const crown = new T.IcosahedronGeometry(.5,0)
+  const crown = new T.IcosahedronGeometry(.5,1)
 
-  const vessel = new T.CylinderGeometry(.5,.34,1,10)
+  const vessel = new T.CylinderGeometry(.5,.34,1,18)
   const batches = new Map()
   const up = new T.Vector3(0,1,0)
   const transform = new T.Object3D()
@@ -284,8 +284,12 @@ export function buildTown(world, route) {
           for(const h of [1.62,1.68,2.24]) part(-.295,h,z,.04,.026,.76,cream)
           for(let n=0;n<4;n++) part(-.39,1+n*.105,z,.44,.094,.76,cloth[(k+2+n)%cloth.length])
         } else if(id%3) {
-          part(-.36,1.045,z,.67,.17,.87,oak,timber)
-          for(let n=0;n<6;n++)form(crown,pt(-.26-(n%2)*.24,1.18+random()*.08,z+(Math.floor(n/2)-1)*.226),.26,.26,.26,[0xe9441a,0xffaf00,0x93ac25][(k+2)%3])
+          const tray=pt(-.36,.965,z)
+          tray.yaw+=side*Math.PI/2
+          form(kit.ProduceTray,tray,1,1,1,0xffffff,kit.joinery)
+          form(kit.Fruit,tray,1,1,1,[0xda4a23,0xffab20,0x92a447][(k+2)%3],kit.joinery)
+          // Keep the seeded building layout stable across asset revisions.
+          for(let n=0;n<6;n++)random()
         } else {
           form(vessel,pt(-.39,1.16,z),.36,.39,.36,k%2?brass:0xae7450)
           form(vessel,pt(-.39,1.38,z),.38,.075,.38,walnut)
@@ -296,9 +300,9 @@ export function buildTown(world, route) {
       for(let k=0;k<bands;k++){
         const z=(k-6)*span/bands
         const fabric = k%2 ? cream : [0xe99c16,red,lapis,0xb52c3e][id%4]
-        part(-.49,2.58,z,1.07,.058,span/bands+.003,fabric,matte,.32)
-        part(-1,2.21,z,.054,.265,span/bands+.003,fabric)
-        form(crown,pt(-1,2.1,z),.06,.22,span/bands*1.14,fabric)
+        const shade=pt(0,2.76,z)
+        shade.yaw+=side*Math.PI/2
+        form(kit.Awning,shade,span/bands+.003,1,1,fabric,kit.cloth)
       }
     } else {
       const door=pt(0,0,0)

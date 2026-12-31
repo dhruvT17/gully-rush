@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#082124">
 <title>Gully Rush • Downhill</title>
 <style>
@@ -146,6 +146,67 @@ body[data-helmet="3"]::before{border-radius:6% 6% 13% 13%;outline:4vw solid #101
 .tiers button span{display:block;color:#abd3cf;font-size:11px;margin-top:5px}
 .tiers button[aria-pressed=true] span{color:white}
 @media(max-width:940px){.tiers{grid-template-columns:1fr 1fr}}
+#controls{position:fixed;inset:0;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none}
+#controls button{pointer-events:auto;touch-action:none;display:grid;place-items:center;margin:0;padding:0;width:clamp(44px,12vh,68px);height:clamp(44px,12vh,68px);min-width:0;border-radius:50%;background:#06191d6b;color:#ffffffdf;border:1px solid #ffffff75;box-shadow:none;transform:none}
+#controls button.held{background:#f4ad35c9;color:#071f22;border-color:#fff}
+#controls svg{width:54%;height:54%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#controls .cluster{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));display:grid;gap:8px;align-items:end}
+#controls .left{left:max(14px,env(safe-area-inset-left));grid-template-columns:repeat(2,1fr)}
+#controls .right{right:max(14px,env(safe-area-inset-right));grid-template-columns:repeat(3,1fr)}
+#controls .small{width:44px;height:44px;justify-self:center;font-size:11px;font-weight:800}
+#controls .pause{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top))}
+#rotate{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#071f22;color:#fff6dd;padding:24px}
+.touch #hud{padding:10px max(68px,env(safe-area-inset-right)) 15px max(14px,env(safe-area-inset-left))}
+.touch #hud>div{padding:6px 10px;font-size:12px}
+.touch #hud #clock{font-size:21px}
+.touch #guide{top:55px;font-size:12px;padding:4px 9px}
+.touch #motion{left:max(14px,env(safe-area-inset-left));bottom:calc(14vh + 68px);width:110px;padding:5px 8px;font-size:10px}
+.touch #trace{height:24px}
+.touch #feedback{bottom:8%;font-size:14px}
+.touch #menu{padding:12px max(5vw,env(safe-area-inset-left));overscroll-behavior:contain}
+.touch #menu article{max-width:100%}
+.touch #menu button{min-height:44px}
+.touch #menu[data-screen=paused] article{width:min(90vw,690px)}
+.touch #menu[data-screen=paused] p{font-size:13px}
+.touch #menu[data-screen=paused] span{display:inline-block;margin-right:8px}
+.touch #menu[data-screen=shop] article{width:100%}
+.touch #shop{grid-template-columns:repeat(2,minmax(0,1fr))}
+.touch #shop span{display:block;margin-left:0;font-size:11px}
+.touch #stage{height:clamp(120px,38vh,300px)}
+.touch .tiers{grid-template-columns:repeat(4,minmax(0,1fr))}
+.touch .tiers button{font-size:11px}
+@media(max-height:480px){
+ .touch h1{font-size:clamp(34px,9vh,46px)}
+ .touch h2{font-size:25px;margin:3px 0}
+ .touch #menu p{margin:4px 0}
+ .touch #routes{margin:8px 0}
+ .touch #routes button{padding:7px}
+ .touch #menu[data-screen=shop] .bench{gap:10px;margin-bottom:6px}
+ .touch #menu[data-screen=shop] .spec{padding:0 6px 6px}
+ .touch #menu[data-screen=shop] .spec h3{font-size:19px}
+ .touch #menu[data-screen=shop] .spec p{font-size:12px}
+ .touch #menu[data-screen=shop] .tiers{margin-bottom:5px}
+ .touch #shop button{padding:6px;font-size:13px}
+}
+@media(max-height:480px){
+ .touch #menu[data-screen=paused] article{gap:5px;grid-template-columns:repeat(3,1fr)}
+ .touch #menu[data-screen=paused] article:before,.touch #menu[data-screen=shop] article:before{display:none}
+ .touch #menu[data-screen=paused] article p{max-width:none;font-size:12px;line-height:1.25}
+ .touch #menu[data-screen=paused] button{font-size:13px;padding:5px}
+ .touch #menu[data-screen=paused] [data-action=title]{grid-column:auto}
+ .touch #menu[data-screen=shop] h2{margin-bottom:6px;font-size:21px}
+ .touch #menu[data-screen=shop] .bench{grid-template-columns:1fr 1.25fr}
+ .touch #menu[data-screen=shop] #stage{height:clamp(94px,29vh,138px)}
+ .touch #menu[data-screen=shop] .spec small{display:none}
+ .touch #menu[data-screen=shop] .spec h3{margin:2px 0;font-size:17px}
+ .touch #menu[data-screen=shop] .spec p{margin:2px 0;font-size:11px}
+ .touch #menu[data-screen=shop] .spec button[data-part]{padding:4px;font-size:13px}
+ .touch #menu[data-screen=shop] button{padding:5px 9px}
+ .touch #menu[data-screen=shop] .tiers button{padding:3px 1px}
+ .touch #menu[data-screen=shop] .tiers button span{margin-top:2px;font-size:10px}
+ .touch #menu[data-screen=shop] #shop span:last-child{margin-top:1px}
+ .touch #menu[data-screen=shop] #shop{gap:5px}
+}
 </style>
 </head>
 <body>
@@ -155,5 +216,7 @@ body[data-helmet="3"]::before{border-radius:6% 6% 13% 13%;outline:4vw solid #101
 <div id="feedback" role="status"></div>
 <section id="menu" aria-label="Game menu"><article></article></section>
 <footer hidden><span><kbd>A/D</kbd> Steer</span><span><kbd>W</kbd> Pedal</span><span><kbd>S</kbd> Brake</span><span><kbd>Space</kbd> Hop</span><span><kbd>Shift</kbd> Skid</span><span><kbd>Q</kbd> Lift</span><span><kbd>E</kbd> Duck</span><span><kbd>H</kbd> Horn</span><span><kbd>P</kbd> Pause</span><span><kbd>R</kbd> Retry</span><span><kbd>M</kbd> Sound</span></footer>
+<div id="controls" hidden><div class="cluster left"><button type="button" class="small" data-key="ShiftLeft" aria-label="Skid">Skid</button><button type="button" class="small" data-key="KeyH" aria-label="Horn">Horn</button><button type="button" class="" data-key="KeyA" aria-label="Steer left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12l8 8"/></svg></button><button type="button" class="" data-key="KeyD" aria-label="Steer right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button></div><div class="cluster right"><button type="button" class="small" data-key="KeyQ" aria-label="Lift">Lift</button><button type="button" class="small" data-key="KeyE" aria-label="Duck">Duck</button><button type="button" class="small" data-key="KeyR" aria-label="Retry">Retry</button><button type="button" class="" data-key="KeyS" aria-label="Brake"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 .01 0M8 12h8"/></svg></button><button type="button" class="" data-key="Space" aria-label="Hop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16Q12 1 20 16M5 20h14M12 4v8"/></svg></button><button type="button" class="" data-key="KeyW" aria-label="Pedal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .01 0M12 12l5-5M12 12l-5 5M15 7h5M4 17h5"/></svg></button></div><button type="button" class="pause" data-key="KeyP" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
+<div id="rotate" hidden><h2>Rotate your phone</h2><p>Play in landscape with both thumbs.</p></div>
 <script type="module" src="/main.js"></script>
 </body></html>

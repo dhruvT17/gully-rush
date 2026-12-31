@@ -13,7 +13,7 @@ function wheel() {
 export function newRide(route = routes[0], d = 0) {
   return {
     route, d, x: 0, v: 7.5, inputTurn: 0, heading: route.at(d).yaw, steering: 0, bar: 0, lean: 0,
-    slip: 0, skid: 0, brake: 0, lift: 0, duck: 0, pedal: 0, shake: 0, bump: 0,
+    slip: 0, drift: 0, skid: 0, brake: 0, lift: 0, duck: 0, pedal: 0, shake: 0, bump: 0,
     y: 0, vy: 0, hop: 0, grounded: true, takeoff: '', landing: 0, airGravity: gravity, airSpeed: 0, missedGap: false,
     compression: 0, compressionVelocity: 0, grace: 0,
     vibration:0, roadFeel:0, crank:0, effort:0, front: wheel(), rear: wheel(), pitch: 0, frontLoad: .47, rollRate: 0
@@ -28,7 +28,7 @@ export function respawn(r) {
 
 function turnBike(r, input, road, pitch, dt) {
   const levels = input.levels || {}
-  const turn = input.turn || 0
+  const turn = clamp(input.turn || 0,-1,1)
   // Short corrections use less lock. Reversing or releasing clears it quickly.
   const releasing = turn === 0 || turn * r.inputTurn < 0
   r.inputTurn = damp(r.inputTurn, turn, releasing ? 31 : 15, dt)
@@ -85,6 +85,10 @@ function turnBike(r, input, road, pitch, dt) {
   // Blend into the grip limit so a brake tap does not snap the frame.
   const blend = clamp((Math.abs(demand) / limit - .8) / .4, 0, 1)
   const rate = Math.sign(demand) * Math.min(limit, Math.abs(demand) - .2*limit*blend**2)
+  // Understeer leaves the contact patch travelling wider than the bars point.
+  // Restore grip gradually when the rider eases off the brake or unwinds lock.
+  const excess=clamp((demand-rate)*.034,-.072,.072)
+  r.drift=damp(r.drift,excess,excess?9:6,dt)
   r.heading += rate * dt
   // Critically damped bank response keeps one-tick corrections from snapping
   // the bars and camera. The target follows actual lateral acceleration.
@@ -151,16 +155,20 @@ export function step(r, input, dt) {
   const pitch = Math.atan(road.grade - (route.ramp(d) ? rampRise / rampRun : 0))
   if (r.grounded) {
     turnBike(r, input, road, pitch, dt)
-    const drive = gravity * Math.sin(pitch) + r.pedal * 2.0
-    const resistance = 0.28 + 0.011 * r.v * r.v + (flight ? 0.72 : 0) + r.skid * 4.3
+    const effort = r.pedal * (2.45 - .075 * r.v)
+    const drive = gravity * Math.sin(pitch) + effort
+    const rolling = flight ? .72 : .24
+    const drag = (.011 - .002*r.duck)*r.v*r.v
+    const resistance = rolling + drag + r.skid * 4.3
     const brake = (9.4 + (levels.brakes || 0) * 1.15) * r.brake
-    r.v = clamp(r.v + (drive - resistance - brake) * dt, 1.4, 16 + (levels.gears || 0))
+    const maximum=16+(levels.gears || 0)
+    r.v = clamp(r.v + (drive - resistance - brake) * dt, .35, maximum)
   }
   // Frenet coordinates preserve the different inside/outside turn radii.
-  const relative = r.heading - road.yaw
+  const relative = r.heading - road.yaw - r.drift
   const velocity = r.grounded ? r.v * Math.cos(pitch) : r.airSpeed
   const forward = velocity * Math.cos(relative) / Math.max(0.65, 1 - r.x * road.curve)
-  r.d += Math.max(0.15, forward) * dt
+  r.d += Math.max(0, forward) * dt
   r.x += velocity * Math.sin(relative) * dt
   const next = route.at(r.d)
   if (r.grounded) {
