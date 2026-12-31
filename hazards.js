@@ -235,8 +235,78 @@ function makeDog(root) {
   }
 }
 
+function makeRabbit(root) {
+  const fur=0xd4b195, ivory=0xfff3dc, pink=0xbe766f
+  const body=new Part()
+  body.oval(fur,[-.043,.182,0],[.192,.143,.115])
+  body.oval(ivory,[.069,.161,0],[.104,.116,.102])
+  body.oval(ivory,[-.23,.216,0],[.069,.062,.061])
+  const chest=body.attach(root,'Hare')
+  const head=new Part()
+  head.oval(fur,[0,0,0],[.109,.104,.099])
+  for(const s of sides) {
+    head.oval(ivory,[.074,-.029,s*.031],[.056,.046,.048])
+    head.oval(0x241b17,[.063,.019,.078*s],[.021,.024,.019])
+    head.oval(0xffffff,[.073,.027,.091*s],[.007,.008,.005])
+  }
+  head.oval(pink,[.126,-.015,0],[.014,.012,.021])
+  const skull=head.attach(chest,'Face',[.139,.275,0])
+  for(const s of sides){
+    const ear=new Part()
+    ear.oval(fur,[-.027,.088,0],[.048,.118,.031],.31)
+    ear.oval(pink,[-.011,.094,s*.013],[.029,.089,.018],.31)
+    ear.attach(skull,'Ear',[0,.069,s*.041])
+    const leg=new Part()
+    leg.oval(fur,[0,-.053,0],[.078,.099,.044],.41)
+    leg.oval(ivory,[.058,-.146,0],[.096,.034,.043])
+    leg.oval(ivory,[.219,-.119,0],[.036,.07,.034])
+    leg.attach(chest,'Hind leg',[-.11,.184,s*.081])
+  }
+}
+
+function makeLaundry(root) {
+  const rack=new Part()
+  for(const s of sides){
+    rack.rod(wood,[s*1.25,-.13,0],[s*1.25,2.38,0],.042)
+    rack.rod(brass,[s*1.25,2.27,0],[s*1.25,2.39,0],.052)
+  }
+  const high=x=>2.07+.13*x*x
+  const cord=x=>[x,high(x),0]
+  for(let i=0;i<16;i++)rack.rod(dark,cord((i-8)*2.5/16),cord((i-7)*2.5/16),.012)
+  // Model folds along each towel, with a wind-blown hem and woven stripes.
+  const cloth=[teal,0xc54036,0xf9b834,0x385987,0xd35b33]
+  for(let i=0;i<5;i++){
+    const x=(i-2)*.474
+    const top=high(x)
+    const bottom=1.21+.03*(i%3)
+    const point=(u,v)=>[x+(u-.5)*.465,top+(bottom-top)*v,
+      .018*Math.cos(u*tau*3)+v*v*(.06+.039*Math.sin(u*tau+i))]
+    for(let j=0;j<12;j++){
+      const u=(j+.5)/12
+      const at=point(u,.5)
+      rack.box(cloth[i],at,[.041,top-bottom,.028],[-.08,0,0])
+      for(const v of [.09,.871,.915]){
+        const stripe=point(u,v)
+        stripe[2]=at[2]+.016+(v-.5)*.065
+        rack.box(j%3?cream:0xffe3a0,stripe,[.041,.018,.006])
+      }
+    }
+    for(const s of sides) rack.box(honey,[x+s*.175,top,.018],[.035,.116,.028],[0,0,.08*s])
+  }
+  rack.attach(root,'Laundry')
+}
+
 export function animateDog(group, timeSeconds, running) {
   const chest = group.children[0]
+  if(group.name==='rabbit'){
+    const hop=Math.abs(Math.sin(timeSeconds*11))
+    chest.position.y=running?.175*hop:.004*Math.sin(timeSeconds*4)
+    const [head,...legs]=chest.children
+    head.rotation.y=running?0:-.91+.21*Math.sin(timeSeconds*1.3)
+    for(const ear of head.children)ear.rotation.z=running?.8:.08*Math.sin(timeSeconds*5)
+    for(const leg of legs)leg.rotation.z=running?-.68*Math.sin(timeSeconds*22):0
+    return
+  }
   const phase = timeSeconds * (running ? 16 : 3.4)
   chest.position.y = running ? 0.036 * Math.abs(Math.sin(phase)) : 0
   const [head, tail, ...legs] = chest.children
@@ -251,7 +321,7 @@ export function animateDog(group, timeSeconds, running) {
   }
 }
 
-const builders = { dog: makeDog, crate: makeCrate, cart: makeCart, finish: makeFinish }
+const builders = { rabbit:makeRabbit, laundry:makeLaundry, dog: makeDog, crate: makeCrate, cart: makeCart, finish: makeFinish }
 
 export function createObstacle(kind) {
   if (!Object.hasOwn(builders, kind)) throw new Error('Unknown obstacle ' + kind)
@@ -259,7 +329,7 @@ export function createObstacle(kind) {
     const root = new T.Group()
     root.name = kind
     builders[kind](root)
-    if (kind === 'dog') animateDog(root, 0, false)
+    if (kind === 'dog' || kind === 'rabbit') animateDog(root, 0, false)
     models.set(kind, root)
   }
   return models.get(kind).clone()

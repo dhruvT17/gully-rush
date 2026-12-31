@@ -8,6 +8,8 @@ import {landscape,street,loadArt,prop,place} from './landscape.js'
 import {createObstacle,animateDog} from './hazards.js'
 import * as T from 'three'
 
+import {headCamera} from './camera.js'
+const head=headCamera()
 const world=new T.Scene()
 const cam=new T.PerspectiveCamera(74,1,.04,170)
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
@@ -23,7 +25,8 @@ const sun=new T.DirectionalLight(0xffe2b6,3.15)
 world.add(sun,new T.HemisphereLight(0xf8faff,0xe0bba2,1.56))
 const lightScene=landscape(world,renderer,sun)
 let draw
-let blur=true
+let blur=false
+let splits=[]
 const scenes=new Map()
 let route=routes[0], hazards=[], ready=false
 const guide=document.getElementById('guide')
@@ -42,9 +45,10 @@ function buildCourse(course){
   const hazards=course.hazards.map(([d,x,kind])=>{
     const model=kind==='crate' || kind==='barrel'?prop(kind):createObstacle(kind)
     place(model,course,d,x)
-    if(kind!=='dog')model.rotation.x=-Math.atan(course.at(d).grade)
+    if(kind==='laundry') model.scale.x=course.at(d).width/2.5
+    else if(!['dog','rabbit'].includes(kind))model.rotation.x=-Math.atan(course.at(d).grade)
     group.add(model)
-    return {d,x,kind,model,dog:kind==='dog',radius:{dog:.65,cart:.8,crate:.61,barrel:.51}[kind]}
+    return {d,x,kind,model,dog:kind==='dog'||kind==='rabbit',radius:{rabbit:.50,dog:.65,cart:.8,crate:.61,barrel:.51}[kind]}
   })
   world.add(group)
   return {group,hazards}
@@ -59,7 +63,9 @@ function selectCourse(course){
   resetRide()
 }
 function resetRide(){
+  splits=[]
   ride=newRide(route)
+  head.capture(ride,0)
   elapsed=coins=combo=chainTime=hornTime=slideTime=slideLock=penalty=accumulator=0
   for(const h of hazards){
     h.cleared=false
@@ -72,7 +78,8 @@ function resetRide(){
   brokenTurn=null
 }
 let crashedAt=-100,brokenTurn=null
-const bestKey=()=>route.id==='temple'?'templeBest':'best'
+const bestKey=(course=route)=>['best','templeBest','roofBest'][routes.indexOf(course)]
+const available=i=>i===0 || !!profile[bestKey(routes[i-1])] || !!profile[bestKey(routes[i])]
 const keys = new Set()
 const profile = readProfile()
 const levels = profile.levels
@@ -95,7 +102,9 @@ const bestLabel = () => '<small>'+bank()+(saved?'':'　·　Session only')+'</sm
 function show(next,html=''){
   if(next==='ride') previousTime=performance.now()
   mode = next
+  menu.dataset.screen=next
   const playing = mode==='ride'
+  if(playing) document.activeElement?.blur()
   menu.hidden = playing
   hud.hidden = footer.hidden = !playing
   feedback.textContent=''
@@ -106,11 +115,13 @@ function show(next,html=''){
 
 function title(){
   resetRide()
-  const other=route===routes[0]?routes[1]:routes[0]
-  show('title',bestLabel()+'<h1>Gully<br>Rush</h1><h2>'+route.name+'</h2>'+
-    '<small>'+route.length+' m　 /　 '+Math.round(-route.at(route.length).y)+' m drop　 /　 '+route.stairs.length+' stair flights</small>'+
-    '<p>Deliver the tiffin in '+route.limit+' seconds. Brake before the arrows and lean into the turn.</p>'+
-    button('start','Ride　↵')+button('switchRoute',other.name,'secondary')+button('shop','Shop','secondary')+
+  const choices=routes.map((course,i)=>{
+    const best=profile[bestKey(course)]
+    const detail=available(i)?(best?'Best '+best.toFixed(2)+' s':course.length+' m · '+course.limit+' s'):'Finish '+routes[i-1].name
+    return '<button data-route="'+i+'" aria-pressed="'+(course===route)+'" '+(available(i)?'':'disabled')+'><strong>'+course.name+'</strong><small>'+detail+'</small></button>'
+  }).join('')
+  show('title',bestLabel()+'<h1>Gully<br>Rush</h1><p>Get the tiffin home before it goes cold.</p><div id="routes">'+choices+'</div>'+
+    button('start','Ride　↵')+button('shop','Shop','secondary')+
     '<p><small>A/D steer　 W pedal　 S brake　 Space hop</small></p>')
 }
 function shop(){
@@ -136,19 +147,24 @@ function pause(){
 function finish(success){
   const duration = elapsed + penalty
   const stars = duration<route.limit*.66 ? 3 : duration<route.limit*.83 ? 2 : 1
+  const record=profile[bestKey()]
+  const nextCourse=routes[routes.indexOf(route)+1]
   if(success){
     coins+=50
+    if(!record||duration<record) profile.splits[route.id]=splits.slice()
     profile[bestKey()]=Math.min(profile[bestKey()]||route.limit,duration)
     sound.cue('reward')
   }
   profile.bank+=coins
   saved=save(profile)
   const result = success ? '<h2>Delivered!</h2><div class="star">'+ '★'.repeat(stars)+'☆'.repeat(3-stars)+'</div>' : '<h2>Too cold!</h2>'
-  show('results',bestLabel()+result+'<p>'+duration.toFixed(2)+' s including '+penalty.toFixed(1)+' s in penalties<br>+'+coins+' coins'+(success?' including 50 for delivery':'')+'</p>'+
-    button('start','Ride again　R')+button('shop','Upgrade shop','secondary')+button('title','Home','secondary'))
+  const chase=success && record ? (duration<record?'Personal best · '+(record-duration).toFixed(2)+' s faster':(duration-record).toFixed(2)+' s from your best') : ''
+  const nextButton=success && nextCourse ? button('nextCourse','Ride '+nextCourse.name,'secondary'):''
+  show('results',bestLabel()+result+(chase?'<p>'+chase+'</p>':'')+'<p>'+duration.toFixed(2)+' s including '+penalty.toFixed(1)+' s in penalties<br>+'+coins+' coins'+(success?' including 50 for delivery':'')+'</p>'+
+    button('start','Ride again　R')+nextButton+button('shop','Upgrade shop','secondary')+button('title','Home','secondary'))
 }
 const actions={start,shop,title,
-  switchRoute:()=>{selectCourse(route===routes[0]?routes[1]:routes[0]);title()},
+  nextCourse:()=>{const i=routes.indexOf(route)+1;if(routes[i]&&available(i)){selectCourse(routes[i]);start()}},
   blur:()=>{blur=!blur;pause()},
   shake:()=>{profile.shake=!profile.shake;saved=save(profile);pause()},
   resume:()=>show('ride'),lean:()=>{
@@ -160,6 +176,7 @@ panel.onclick=e=>{
   const target=e.target.closest('button')
   if(!target) return
   sound.enable()
+  if(target.dataset.route!==undefined){const i=Number(target.dataset.route);if(routes[i]&&available(i)){selectCourse(routes[i]);title()}return}
   if(target.dataset.part && buy(profile,target.dataset.part)){
     saved=save(profile)
     sound.cue('reward')
@@ -185,6 +202,7 @@ function hit(cost){
   brokenTurn=route.turns.find(t=>ride.d>=t.start && ride.d<=t.end)
   if(cost===8){
     respawn(ride)
+    head.capture(ride,0)
     crashedAt=elapsed
   }
   sound.cue('impact',cost===3?.45:1)
@@ -226,11 +244,16 @@ function advance(input){
   const previous=ride.d
   step(ride,input,tick)
   elapsed+=tick
+  if(ride.missedGap){hit(8);return}
   chainTime-=tick
   slideLock-=tick
   hornTime-=tick
   if(chainTime<=0) combo=0
   if(ride.takeoff) sound.cue('lift')
+  if(route.gaps.some(([,end])=>previous<end && ride.d>=end) && !ride.grace){
+    score(15,'Roof gap')
+    sound.cue('gate')
+  }
   if(ride.landing) sound.cue('land',Math.min(1,ride.landing/5))
   if(ride.bump) sound.cue('stair',ride.bump)
   const road=route.at(ride.d)
@@ -257,12 +280,29 @@ function advance(input){
       continue
     }
     if(previous>=h.d || ride.d<h.d) continue
+    if(h.kind==='laundry'){
+      if(ride.grace<=0){
+        if(ride.duck>.55 && ride.grounded) score(10,'Duck')
+        else hit(8)
+      }
+      continue
+    }
     const gap=Math.abs(ride.x-h.x)-h.radius
     if(gap<0 && ride.grace<=0){
-      if(h.dog && ride.y>.57) score(15,'Dog jump')
+      if(h.dog && ride.y>(h.kind==='rabbit'?.43:.57)) score(15,h.kind==='rabbit'?'Rabbit jump':'Dog jump')
       else hit(h.dog?3:8)
     }else if(gap>=0 && gap<.27) score(5,'Near miss')
     if(h.dog) h.cleared=true
+  }
+  const sector=splits.length
+  if(sector<3 && ride.d>=route.length*(sector+1)/4){
+    const time=elapsed+penalty
+    splits.push(time)
+    const old=profile.splits[route.id]?.[sector]
+    if(ride.grace<=0 && performance.now()>feedbackUntil){
+      const label=old ? (time<old?'Ahead by ':'Behind by ')+Math.abs(time-old).toFixed(2)+' s' : time.toFixed(2)+' s'
+      say((sector+1)*25+'% · '+label)
+    }
   }
   if(elapsed+penalty>=route.limit) finish(false)
   else if(ride.d>=route.length) finish(true)
@@ -273,12 +313,19 @@ function instructions(){
   const hazard=hazards.find(h=>!h.cleared && h.d>ride.d && h.d<ride.d+13)
   let message=''
   let urgent=false
-  if(stairs && (!bend || bend.start-ride.d>14) && (!hazard || hazard.d-ride.d>8)){
+  const gap=route.gaps?.find(([a])=>a>ride.d&&a-ride.d<17)
+  if(hazard?.kind==='laundry'){
+    message='E　Hold to duck'
+    urgent=hazard.d-ride.d<6
+  }else if(gap && (!hazard || gap[0]<hazard.d)){
+    message='↑ Ramp　·　Line up and pedal'
+    urgent=ride.v<8
+  }else if(stairs && (!bend || bend.start-ride.d>14) && (!hazard || hazard.d-ride.d>8)){
     message='↓ '+stairs.count+' steps　·　Q lift'
   }else if(bend && Math.abs(bend.angle)>.55 && (!hazard || bend.start<ride.d+6)){
     const direction=bend.angle>0?'↱ Right':'↰ Left'
     urgent=ride.v>bend.speed
-    message=direction+'　'+(urgent?'Brake · ':'')+Math.round(bend.speed*3.6)+' km/h'
+    message=direction+(bend.speed<16?'　'+(urgent?'Brake · ':'')+Math.round(bend.speed*3.6)+' km/h':'　Easy bend')
   }else if(hazard){
     message=hazard.dog?'H　Horn  /  Space　Hop':hazard.x>0?'← Pass left':'Pass right →'
   }else if(stairs) message='Steps  ·  '+stairs.count+' treads'
@@ -309,6 +356,7 @@ renderer.setAnimationLoop(now=>{
     while(accumulator>=tick && mode==='ride'){
       accumulator-=tick
       advance(input)
+      head.capture(ride,tick)
     }
     if(mode==='ride') instructions()
     clock.textContent=Math.max(0,route.limit-elapsed-penalty).toFixed(1)+' s'
@@ -316,25 +364,24 @@ renderer.setAnimationLoop(now=>{
     progress.value=ride.d
     if(now>feedbackUntil) feedback.textContent=''
   }
-  const {d,x,y,v,lean,compression}=ride
+  const pose=head.sample(clamp(accumulator/tick,0,1))
+  const {d,x,y}=pose
   const p=route.at(d,x)
-  const ahead=clamp(3+v*.32,4,8)
-  const next=route.at(d+ahead)
-  const roll=profile.lean?lean*.18:0
-  const shock=profile.shake?ride.shake:0
+  const roll=profile.lean?pose.bank:0
+  const shock=profile.shake?pose.shake*.18:0
   const crash=Math.max(0,1-(elapsed-crashedAt)*3)
   const altitude=p.y+Math.max(y,route.rampHeight(d))
-  cam.position.set(p.x,altitude+1.46-compression*.63-ride.duck*.44+shock-crash*.25,p.z)
-  cam.fov=73+Math.max(0,v-7)*.82
-  cam.updateProjectionMatrix()
-  const yaw=ride.heading*.55+p.yaw*.08+next.yaw*.37+ride.slip*.24
-  const pitch=Math.atan((next.y-p.y)/ahead)-.178-.014*ride.brake+.32*ride.pitch+.035*ride.lift
-  cam.rotation.set(pitch,-yaw,-roll+crash*.085,'YXZ')
+  cam.position.set(p.x,altitude+pose.eyeY+shock-crash*.18,p.z)
+  if(Math.abs(cam.fov-pose.fov)>.001){
+    cam.fov=pose.fov
+    cam.updateProjectionMatrix()
+  }
+  cam.rotation.set(pose.tilt,-pose.yaw,-roll+crash*.05,'YXZ')
   for(const h of hazards){
     if(h.dog && h.model.visible && Math.abs(d-h.d)<46) animateDog(h.model,elapsed,h.cleared)
   }
   sound.update(ride,mode==='ride',input.brake||ride.skid>.3,input.pedal)
   lightScene(p,route.id,d)
-  draw(world,cam,profile.shake?ride:{...ride,shake:0},dt,blur && mode==="ride")
+  draw(world,cam,profile.shake?pose:{...pose,shake:0},dt,blur && mode==="ride")
 })
 

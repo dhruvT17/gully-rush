@@ -5,6 +5,8 @@ globalThis.localStorage={getItem:key=>data.get(key),setItem:(key,value)=>data.se
 const p=readProfile()
 assert.equal(p.best,40.75)
 assert.equal(buy(p,'horn'),false)
+p.splits.rooftop=[14,27,41]
+p.roofBest=56.25
 p.bank=5100
 for(const [id] of parts){
   for(let i=0;i<3;i++) assert.equal(buy(p,id),true)

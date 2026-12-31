@@ -16,7 +16,17 @@ const temple = {
   turns:[[26,24,-64],[81,24,90],[139,24,90],[183,23,-77],[237,26,-90],[291,23,85],[350,24,90],[409,23,-90]],
   stairs:[[6,28],[54,23],[66,22],[111,32],[168,22],[209,24],[222,20],[269,32],[319,22],[331,26],[379,25],[393,24],[437,20]],
   ramps:[129,284],
-  hazards:[[75,.48,'dog'],[178,.62,'dog'],[233,.7,'crate'],[312,-.45,'dog'],[404,.68,'crate']]
+  hazards:[[75,.48,'dog'],[178,.62,'rabbit'],[233,.7,'crate'],[312,-.45,'rabbit'],[404,.68,'crate']]
+}
+// Keep launches out of braking zones, with straight run-outs before every turn.
+const gaps=[[38,41.2],[153,156.6],[265,269],[381,385.4],[481,485.6]]
+const rooftop={
+  id:'rooftop',name:'Rooftop Run',length:510,limit:80,width:2.71,
+  turns:[[57,24,72],[104,26,-88],[178,22,-62],[220,22,83],[287,25,89],
+    [337,23,-84],[404,22,-67],[444,21,72]],
+  stairs:[],gaps,ramps:gaps.map(([lip])=>lip),
+  hazards:[[15,0,'laundry'],[94,.65,'crate'],[140,0,'laundry'],[209,.58,'barrel'],
+    [251,0,'laundry'],[326,0,'laundry'],[370,-.6,'crate'],[436,0,'laundry']]
 }
 export const tread=.4
 export const rise=.185
@@ -31,6 +41,7 @@ export function makeRoute(def){
     speed:Math.sqrt(9*(len-2)/Math.abs(degrees*radians))
   }))
   const stairs=def.stairs.map(([start,count])=>({start,count,end:start+count*tread}))
+  const gaps=def.gaps||[]
   const data=[]
   let x=0,y=0,z=0,yaw=0
   for(let i=0;i<=(def.length+30)/stride;i++){
@@ -45,6 +56,14 @@ export function makeRoute(def){
     for(const s of stairs){
       const blend=ease((d-s.start+2)/2)*ease((s.end+2-d)/2)
       grade+=(rise/tread-grade)*blend
+    }
+    if(def.id==='rooftop'){
+      // Continuous pitched rooftops ease onto nearly flat terrace edges.
+      grade=grade*.71
+      for(const [lip] of gaps){
+        const apron=ease((d-lip+11)/6)*ease((lip+15-d)/6)
+        grade+=(.112-grade)*apron
+      }
     }
     const pinch = ease((grade-.22)/.145)
     const width=def.width-.25+.12*Math.sin(d/10)-.55*pinch
@@ -71,7 +90,8 @@ export function makeRoute(def){
   const flight=d=>stairs.find(s=>d>=s.start && d<s.end)
   const ramp=d=>def.ramps.find(lip=>d>=lip-rampRun && d<lip)
   const rampHeight=d=>{const lip=ramp(d);return lip===undefined?0:rampRise*(1-(lip-d)/rampRun)}
-  return {...def,turns,stairs,at,flight,ramp,rampHeight}
+  const gap=d=>gaps.find(([a,b])=>d>=a && d<b)
+  return {...def,gaps,gap,turns,stairs,at,flight,ramp,rampHeight}
 }
-export const routes=[bazaar,temple].map(makeRoute)
+export const routes=[bazaar,temple,rooftop].map(makeRoute)
 

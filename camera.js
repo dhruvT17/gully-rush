@@ -1,0 +1,40 @@
+import {clamp} from './route.js'
+
+// Sample the rider at the simulation rate. The eyes follow the track with
+// slower pitch/roll response than the bars. Never feed this pose into physics.
+const fields=['d','x','y','v','lean','steering','bar','lift','duck','compression','slip','brake','skid','shake','eyeY','yaw','tilt','bank','fov']
+const damp=(a,b,k,dt)=>a+(b-a)*-Math.expm1(-k*dt)
+export function headCamera(){
+  let prev,now
+  const out={front:{}}
+  function capture(r,dt){
+    const road=r.route.at(r.d,r.x)
+    const ahead=clamp(3+r.v*.32,4,8)
+    const next=r.route.at(r.d+ahead)
+    const yaw=r.heading*.52+road.yaw*.12+next.yaw*.36+r.slip*.13
+    const tilt=Math.atan((next.y-road.y)/ahead)-.164-.009*r.brake+.16*r.pitch+.02*r.lift
+    const eyeY=1.46-r.compression*.34-r.duck*.44
+    const fov=73+Math.max(0,r.v-7)*.48
+    const bank=r.lean*.113
+    const old=dt?now:null
+    const pose=prev || {front:{}}
+    prev=old
+    Object.assign(pose,r,{front:{...r.front},yaw,tilt,eyeY,fov,bank})
+    if(old){
+      for(const [key,rate] of Object.entries({yaw:24,tilt:10,eyeY:16,fov:5,bank:10}))
+        pose[key]=damp(old[key],pose[key],rate,dt)
+    }
+    now=pose
+  }
+  function sample(t){
+    if(!prev)return now
+    for(const field of fields)out[field]=prev[field]+(now[field]-prev[field])*t
+    out.pedal=now.pedal
+    out.grounded=now.grounded
+    out.front.compression=prev.front.compression+(now.front.compression-prev.front.compression)*t
+    const delta=now.front.rotation-prev.front.rotation
+    out.front.rotation=prev.front.rotation+Math.atan2(Math.sin(delta),Math.cos(delta))*t
+    return out
+  }
+  return {capture,sample}
+}

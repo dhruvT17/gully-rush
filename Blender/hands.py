@@ -82,6 +82,11 @@ def hand(s):
         sweep(prefix+" armour",[(x,y+20,-12,radius-7,5),(x,y+25,-5,radius-2,10),
               (x,y+23,20,radius-2,12),(x,y+15,36,radius-4,11),
               (x,y+3,43,radius-8,5)],guard,12,.55)
+        # Flexible reflective piping follows the padded knuckle across each finger.
+        for offset in (-7,4):
+            sweep(prefix+" flex",[(x-radius+6,y+27,offset,1.8,1.8),
+                    (x,y+35,offset+3,1.9,1.9),(x+radius-6,y+27,offset,1.8,1.8)],
+                    thread if offset==4 else suede,6)
         for k in (0,1):
             sweep(prefix+" rib",[(x,y+20-k*4,-22-k*12,radius-5,3),
                   (x,y+19-k*4,-27-k*12,radius-5,3)],guard,8,.6)
@@ -97,3 +102,11 @@ def hand(s):
     for side in (-1,1):
         sweep("Palm seam",[(side*62,80,47,2,2),(side*60,74,72,2,2),
             (side*55+9,57,102,2,2),(side*42+17,34,125,1,1)],thread,6)
+
+    # Contrast stitched cuff binding and a pull loop on the outer wrist.
+    for k in range(9):
+        x=-33+9*k
+        sweep("Palm stitch",[(x,43-x*.27,128+x*.34,1.6,1.6),
+            (x+5,42-x*.27,130+x*.34,1.6,1.6)],thread,6)
+    sweep("Palm pull",[(66,24,121,7,5),(77,19,133,8,6),
+          (85,8,142,7,4),(88,0,129,6,3)],orange,10,.6)

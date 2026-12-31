@@ -1,5 +1,5 @@
 let context, master, wind, contact, friction, muted = false
-let lastTick = 0
+let lastTick = 0, rearTick=0, lastPedal=0, chain, tire
 
 function band(buffer, hz, width) {
   const source = context.createBufferSource()
@@ -29,6 +29,8 @@ export function enable() {
     wind = band(buffer,420,0.75)
     contact = band(buffer,128,1.2)
     friction = band(buffer,1700,1.6)
+    chain = band(buffer,3200,4)
+    tire = band(buffer,710,2)
   }
   context.resume().catch(()=>{})
 }
@@ -56,7 +58,10 @@ function hit(startHz,endHz,level,duration,delay=0,type='sine'){
 
 export function cue(event, strength=1){
   if(!context || muted) return
-  if(event==='stair'){
+  if(event==='gate'){
+    hit(985,990,.13,.22)
+    hit(1480,1490,.085,.26,.065)
+  }else if(event==='stair'){
     hit(95+Math.random()*40,45,.24*strength,.061)
     hit(700,311,.053*strength,.033,.007,'triangle')
   }else if(event==='land' || event==='impact'){
@@ -82,7 +87,21 @@ export function update(ride,playing,braking,pedalling){
   wind.gain.setTargetAtTime(speed*speed*.41,t,.06)
   contact.filter.frequency.setTargetAtTime(95+160*speed,t,.03)
   contact.gain.setTargetAtTime(grip*(.52+.07*Math.sin(ride.d*11)),t,.025)
-  friction.gain.setTargetAtTime(braking?grip*.44:0,t,.04)
+  const slip=ride.skid
+  const roof=ride.route.id==='rooftop'
+  friction.filter.frequency.setTargetAtTime(980+slip*1220+speed*365,t,.05)
+  friction.gain.setTargetAtTime(braking?grip*(.15+slip*.4):0,t,.04)
+  tire.filter.frequency.setTargetAtTime((roof?390:560)+speed*300,t,.045)
+  tire.gain.setTargetAtTime(grip*(roof?.084:.105)*(1+.38*Math.sin(ride.d*19)),t,.04)
+  chain.gain.setTargetAtTime(grip*(pedalling?.048:.026),t,.025)
+  if(!muted && grip && ride.rear.bump && t-rearTick>.065){
+    hit(88,42,ride.rear.bump*.15,.095)
+    rearTick=t
+  }
+  if(!muted && grip && pedalling && t-lastPedal>.43/(.45+speed)){
+    hit(162,70,.07,.064,0,'triangle')
+    lastPedal=t
+  }
   if(grip && !muted && t-lastTick>1/((pedalling?18:36)*grip)){
     hit(pedalling?780:1410,330,pedalling?.063:.027,.023,0,'triangle')
     lastTick=t

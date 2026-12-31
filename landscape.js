@@ -25,7 +25,7 @@ export function place(group,route,d,x=0,height=0){
   return group
 }
 
-function paving(){
+function paving(roof){
   const tile=document.createElement('canvas')
   tile.width=tile.height=1024
   const pen=tile.getContext('2d')
@@ -37,7 +37,7 @@ function paving(){
     for(let i=-1;i<8;i++){
       const x=128*i+(j%2)*64,y=j*64
       const value=46+rand()*13
-      pen.fillStyle='hsl('+(26+rand()*10)+' 17% '+value+'%)'
+      pen.fillStyle=roof ? 'hsl('+(12+rand()*8)+' 44% '+(value-5)+'%)' : 'hsl('+(26+rand()*10)+' 17% '+value+'%)'
       pen.beginPath()
       pen.roundRect(x+1,y+1,126,62,3+rand()*6)
       pen.fill()
@@ -78,7 +78,8 @@ function paving(){
 }
 
 export function street(parent,route){
-  const map=paving()
+  const roof=route.id==='rooftop'
+  const map=paving(roof)
   const pos=[],uv=[],indices=[],colors=[]
   const blocks=[]
   const matrix=new T.Matrix4(),rot=new T.Quaternion()
@@ -102,6 +103,7 @@ export function street(parent,route){
   }
   for(let n=-25;n<(route.length+9)*5;n++){
     const a=n/5,b=(n+1)/5
+    if(route.gap(a+.001)) continue
     const s=route.flight(a+.001)
     const base=pos.length/3
     const level=s ? route.at(s.start).y-Math.floor((a-s.start+.001)/tread)*rise : 0
@@ -113,13 +115,34 @@ export function street(parent,route){
       block(b,0,rise/2-.018,road.width,rise+.01,.048,0x81694f)
       block(b-.027,0,rise-.021,road.width,.028,.057,0xeabe80)
     }
-    if(n%3===0){
+    if(roof && n%3===0){
+      // Continuous ridge strip, gutters and low pitched tiles on each side.
+      for(const side of [-1,1]){
+        const edge=side*road.width*.5
+        const pitch=-Math.atan(road.grade)
+        const l=.63*(1-road.curve*edge)*Math.hypot(1,road.grade)
+        block(a,edge,-.025,.145,.17,l,0xf0c385,pitch)
+        block(a,edge+side*.094,-.135,.13,.22,l,0x384750,pitch)
+      }
+    }else if(!roof && n%3===0){
       for(const side of [-1,1]){
         const offset=side*(road.width/2+.016)
         const l=.615*(1-road.curve*offset)*Math.hypot(1,road.grade)
         block(a,offset,-.18,.29,.68,l,Math.floor(n/6)%2?0xa04b35:0xe6d4ac,-Math.atan(road.grade))
         block(a,offset+side*.27,-.34,.42,.72,l+.04,0x957856,-Math.atan(road.grade))
       }
+    }
+  }
+  for(const [start,end] of route.gaps){
+    const width=route.at(end).width
+    block(end+.066,0,-3.3,width,6.6,.14,0xc46d4e)
+    block(end+.086,0,-.13,width+.18,.25,.18,0xf4c779)
+    for(let i=-3;i<=3;i++){
+      block(end-.003,i*width/7,-.13,width/14,.2,.02,0x343038)
+    }
+    for(const side of [-1,1]){
+      block(end+.22,side*(width*.5+.05),.24,.072,.74,.072,0x476055)
+      block(end+.22,side*(width*.5+.05),.54,.088,.19,.088,0xfbd779)
     }
   }
   const geo=new T.BufferGeometry()
@@ -191,17 +214,17 @@ export function landscape(world,renderer,sun){
   return (p,track,d)=>{
     sky.position.set(p.x,p.y-34,p.z)
     if(lastTrack===track && Math.abs(lastShadow-d)<1.25) return
-    const temple=track==='temple'
+    const temple=track==='temple',roof=track==='rooftop'
     if (lastTrack!==track) {
-      sun.color.setHex(temple ? 0xffce92 : 0xffe1b9)
+      sun.color.setHex(roof?0xffcd8c:temple ? 0xffce92 : 0xffe1b9)
       sun.intensity=temple?3.72:3.46
       if (skylight) {
         skylight.color.setHex(temple ? 0xd8e4ff : 0xe1f1ff)
         skylight.groundColor.setHex(temple ? 0xe2b59a : 0xe6bc96)
         skylight.intensity=temple?1.37:1.46
       }
-      world.fog.color.setHex(temple ? 0xf5d9c5 : 0xebebde)
-      world.fog.density=temple?.0205:.0178
+      world.fog.color.setHex(roof?0xf3c8a6:temple ? 0xf5d9c5 : 0xebebde)
+      world.fog.density=roof?.0145:temple?.0205:.0178
     }
     lastTrack=track
     lastShadow=d
@@ -209,6 +232,6 @@ export function landscape(world,renderer,sun){
     const x=p.x+Math.sin(p.yaw)*9,z=p.z-Math.cos(p.yaw)*9
     sun.target.position.set(x,p.y-2,z)
     // A fixed world-space light direction keeps shadows stable on switchbacks.
-    sun.position.set(x-(temple?20:13),p.y+(temple?26:31),z-(temple?15:19))
+    sun.position.set(x-(temple?20:13),p.y+(roof?18:temple?26:31),z-(temple?15:19))
   }
 }

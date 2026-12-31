@@ -1,6 +1,6 @@
 # Gully Rush • Downhill
 
-A solo Three.js and Vite desktop game. Deliver a tiffin on Bazaar Lane (60 s) or Temple Steps (70 s). Both are unlocked for playtesting.
+A solo Three.js and Vite desktop game. Deliver a tiffin on Bazaar Lane (60 s), Temple Steps (70 s) and Rooftop Run (80 s). Beat each delivery timer to unlock the next route. Each personal best records quarter-distance splits for the next attempt.
 
 ## Run
 
@@ -8,11 +8,11 @@ Use Node 22.14 or compatible. Run npm ci and npm run dev. For static hosting run
 
 ## Ride
 
-Enter starts. A/D or arrows steer, W pedals and S brakes. Space hops and Shift skids. Q lifts the front end to soften stair impacts and E ducks. H clears dogs in range. M toggles sound. P pauses and lets you disable camera lean and stair shake. R restarts. Finish or time out to bank the coins earned during a run. Restarting discards the current run. The browser stores the wallet, upgrade levels, lean preference and best time per origin.
+Enter starts. A/D or arrows steer, W pedals and S brakes. Space hops and Shift skids. Q lifts the front end to soften stair impacts and E ducks. H clears nearby dogs and rabbits. Hold E before a clothesline. Approach a roof gap straight and pedal over the lip for an automatic jump. M toggles sound. P pauses and lets you disable camera lean and stair shake or enable peripheral speed blur. R restarts. Finish or time out to bank the coins earned during a run. Restarting discards the current run. The browser stores the wallet, upgrade levels, lean preference and best time per origin.
 
 ## Develop
 
-main.js runs the game loop and menus. physics.js advances the bike at 120 Hz. world.js builds the instanced town and landscape.js renders the road, lighting and distant hills. cockpit.js draws the bike. audio.js synthesizes effects during play. progress.js handles saves and shop purchases.
+main.js runs the game loop and menus. physics.js advances the bike at 120 Hz. camera.js interpolates between physics samples and damps head rotation separately from suspension. world.js builds the instanced town and landscape.js renders the road, lighting and distant hills. cockpit.js draws the bike. audio.js synthesizes effects during play. progress.js handles saves and shop purchases.
 
 [Production plan](PLAN.md) · [Solo asset queue](modeling.csv) · [Current art references](art/downhill)
 

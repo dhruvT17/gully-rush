@@ -184,9 +184,11 @@ export async function cockpit(renderer) {
   const wheel=mount('Wheel',fork,fabric)
   // Shorten the projected vertical distance from the grips to the axle
   // for the independent rider camera, while keeping a round wheel.
-  wheel.position.y=-.45
+  wheel.scale.multiplyScalar(.84)
+  wheel.position.set(0,-.4,-.76)
   const lowers=mount('Lowers',fork,anodized)
-  lowers.scale.y*=.34
+  lowers.scale.y*=.302
+  lowers.scale.z*=1.1
   for (const side of [-1,1]) {
     const suffix=side<0?'L':'R'
     mount('Palm'+suffix,bar,fabric)
@@ -237,22 +239,22 @@ export async function cockpit(renderer) {
     const airborne=ride.grounded ? 0 : Math.min(1,ride.y)
     effort=T.MathUtils.damp(effort,pedal,8,dt)
     const cadence=Math.sin(d*1.24)*effort
-    const bob=.007*cadence+shake-.37*compression
-    const slide=Math.sin(d*8)*skid*.005
-    frame.position.set(.037*slip+slide,(-.615+.17*lift+.07*duck)/width+bob+.025*airborne,duck*.072)
-    frame.rotation.set(.09*lift-.03*brake,-slip*.32,-.10*lean+.012*cadence)
-    bar.rotation.set(.025*airborne,-.69*ride.bar-.065*steering+.22*slip,-.025*steering+slide)
+    const bob=.004*cadence+.24*shake-.25*compression
+    const slide=Math.sin(d*1.8)*skid*.002
+    frame.position.set(.037*slip+slide,(-.645+.14*lift+.05*duck)/width+bob+.025*airborne,duck*.072)
+    frame.rotation.set(.09*lift-.03*brake,-slip*.32,-.078*lean+.006*cadence)
+    bar.rotation.set(.025*airborne,-.58*ride.bar-.058*steering+.22*slip,-.025*steering+slide)
     fork.position.y=ride.front.compression*.58+lift*.052
     wheel.rotation.x=-ride.front.rotation
     for (const {side,lever,wrist,finger} of hands) {
       const squeeze=Math.max(brake,side>0 ? skid : 0)
       lever.rotation.z=side*.197*squeeze
       finger.rotation.x=-.24*squeeze
-      wrist.rotation.set(.21*compression+.1*duck,side*.025*lift+.24*steering-.16*slip,
+      wrist.rotation.set(.33*compression+.09*duck+.055*squeeze,side*.025*lift+.19*steering-.11*slip,
                          side*.08*airborne+.05*lean+cadence*.025)
     }
     showSpeed(v)
-    const strength=blur ? T.MathUtils.smoothstep(v,9,16)*.019 : 0
+    const strength=blur ? T.MathUtils.smoothstep(v,10,16)*.011 : 0
     if(strength){
       target.setSize(renderer.domElement.width,renderer.domElement.height)
       renderer.setRenderTarget(target)

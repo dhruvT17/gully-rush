@@ -380,6 +380,73 @@ export function buildTown(world, route) {
       form(kit.OakLeaves,brush,.41,.23,.41,0xe8efa5,kit.leaf)
     }
   }
+  function rooftopDistrict(){
+    // Keep the track clear. Distant roof masses sit on stepped parcels,
+    // while the ridge below the bike ends exactly at each launch.
+    for(let d=-3;d<route.length+7;d+=.4){
+      section=Math.floor(d/32)
+      if(route.gap(d+.001))continue
+      const road=route.at(d)
+      const pt=(x,y)=>coordinate(road,1,x,y,0)
+      form(box,pt(0,-4.1),road.width,8,.47,0xbd9067)
+      for(const side of [-1,1]){
+        const x=side*(road.width/2+.85)
+        const length=.45*(1-road.curve*x)
+        const pitch=-Math.atan(road.grade)
+        form(box,pt(x,-.49),1.94,.125,length,roof[Math.floor((d+10)/17)%4],matte,pitch,-side*.408)
+        form(box,pt(x,-.41),1.94,.039,.054,0xbd7250,matte,pitch,-side*.408)
+        form(box,pt(side*(road.width/2+1.7),-.82),.107,.145,length,0x46433c,matte,pitch)
+      }
+    }
+    for(let i=-1;i<route.length/6+1;i++){
+      const d=i*6
+      section=Math.floor(d/32)
+      const path=route.at(d)
+      for(const side of [-1,1]){
+        const row=side===1?0:1
+        const id=i+row+2
+        for(let layer=0;layer<2;layer++){
+          const offset=side*(6.5+6*layer+random())
+          // Avoid crowding inside tight curves.
+          if(path.curve*offset>.52)continue
+          const pos=route.at(d,offset)
+          const top=-(layer?6:2.4)+random()*(layer?6:3.4)
+          const span=Math.max(3,5.76*(1-path.curve*offset))
+          const pt=(x,y,z)=>coordinate(pos,side,x,top+y,z)
+          const paint=walls[(id+layer)%walls.length]
+          form(kit.House,pt(0,-5,0),5.1,10,span,paint,kit.wall)
+          form(box,pt(0,0,0),5.35,.23,span+.25,cream)
+          for(const along of [-1,1]){
+            form(box,pt(0,.22,along*.48*span),5.21,.45,.12,paint)
+            form(box,pt(0,.47,along*.48*span),5.29,.063,.16,red)
+            form(box,pt(0,-1.42,along*(span*.5+.05)),1.42,1.6,.11,walnut)
+            form(box,pt(0,-1.42,along*(span*.5+.12)),1.22,1.42,.05,glass)
+            form(box,pt(0,-1.42,along*(span*.5+.17)),.053,1.42,.05,oak)
+          }
+          if(id%3===0){
+            form(vessel,pt(0,.85,0),1.39,1.56,1.39,0x36454e)
+            for(const y of [.43,1.05,1.64])form(vessel,pt(0,y,0),1.46,.072,1.46,0x253139)
+          }else if(!layer){
+            const mast=pt(.1,3.3,0)
+            beam(pt(.1,0,0),mast,.058,0x3e4c52)
+            for(let j=0;j<3;j++)beam(pt(.1,3.24-j*.27,-.72+j*.09),pt(.1,3.24-j*.27,.72-j*.09),.038,0x23333a)
+          }
+        }
+      }
+    }
+    for(const [lip,end] of route.gaps){
+      section=Math.floor(lip/32)
+      const mid=route.at((lip+end)/2)
+      form(box,coordinate(mid,1,0,-8.15,0),16,.21,end-lip+.7,0x796754,stone)
+      for(const s of [-1,1]){
+        const post=coordinate(mid,s,2.3,-3.15,0)
+        beam(coordinate(mid,s,2.3,-8.1,0),post,.089,walnut)
+        beam(post,coordinate(mid,s,0,-3.57,0),.018,0x312920)
+      }
+    }
+  }
+  if(route.id==='rooftop') rooftopDistrict()
+  else {
   for(let i=0;i<Math.ceil(route.length/parcel)+1;i++){
     const d=i*parcel
     section=Math.floor(d/32)
@@ -433,6 +500,7 @@ export function buildTown(world, route) {
       flag.y-=.196
       form(box,flag,span*.136,.39,.021,cloth[(n+section)%5],matte,.17*Math.sin(n),Math.atan(1.44*center/(span*span)))
     }
+  }
   }
   for (const {shape,finish,instances} of batches.values()) {
     const mesh = new T.InstancedMesh(shape,finish,instances.length)

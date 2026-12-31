@@ -1,6 +1,8 @@
 import { routes, clamp, tread, rampRise, rampRun } from './route.js'
 
 const gravity = 9.81
+// A short, snappy bunny hop still clears a dog. Ramps keep their longer arc.
+const hopGravity = 13.5
 const wheelbase = 1.20
 const damp = (value, target, rate, dt) => value + (target - value) * (1 - Math.exp(-rate * dt))
 
@@ -12,42 +14,59 @@ export function newRide(route = routes[0], d = 0) {
   return {
     route, d, x: 0, v: 7.5, inputTurn: 0, heading: route.at(d).yaw, steering: 0, bar: 0, lean: 0,
     slip: 0, skid: 0, brake: 0, lift: 0, duck: 0, pedal: 0, shake: 0, bump: 0,
-    y: 0, vy: 0, hop: 0, grounded: true, takeoff: '', landing: 0,
+    y: 0, vy: 0, hop: 0, grounded: true, takeoff: '', landing: 0, airGravity: gravity, airSpeed: 0, missedGap: false,
     compression: 0, compressionVelocity: 0, grace: 0,
-    front: wheel(), rear: wheel(), pitch: 0
+    front: wheel(), rear: wheel(), pitch: 0, frontLoad: .47, rollRate: 0
   }
 }
 
 export function respawn(r) {
-  Object.assign(r, newRide(r.route, r.d), {v: 4.3, grace: 0.65})
+  // A missed ramp or wall strike over a void must restart on solid pavement.
+  const landing = r.route.gap?.(r.d)
+  Object.assign(r, newRide(r.route, landing ? landing[1] + .5 : r.d), {v: 4.3, grace: 0.65})
 }
 
 function turnBike(r, input, road, pitch, dt) {
   const levels = input.levels || {}
   const turn = input.turn || 0
-  r.inputTurn = damp(r.inputTurn, turn, turn === 0 ? 23 : 17, dt)
-  const steering = r.inputTurn
+  // Short corrections use less lock. Reversing or releasing clears it quickly.
+  const releasing = turn === 0 || turn * r.inputTurn < 0
+  r.inputTurn = damp(r.inputTurn, turn, releasing ? 31 : 15, dt)
+  const steering = r.inputTurn * (0.52 + 0.48 * Math.abs(r.inputTurn))
   // Follow the tangent a short distance ahead. Lateral placement stays with the rider.
   const look = r.route.at(r.d + r.v * 0.16)
   const desiredYaw = look.yaw + steering * clamp(3.7 / r.v, 0.18, 0.46)
-  const follow = road.curve * r.v * 0.84
+  // Curvature is measured on the horizontal centreline. Preview provides
+  // most of the required yaw, so adding the entire turn rate again would
+  // drag the bike into the inside wall at a walking pace.
+  const follow = road.curve * r.v * Math.cos(pitch) * .33
   const requested = follow + clamp((desiredYaw - r.heading) * 6, -2.5, 2.5)
   const targetBar = clamp(Math.atan(requested * wheelbase / r.v), -0.49, 0.49)
-  r.bar = damp(r.bar, targetBar, 12 + (levels.bars || 0) * 2, dt)
+  const response = releasing ? 19 : 12
+  r.bar = damp(r.bar, targetBar, response + (levels.bars || 0) * 2, dt)
 
   // Front grip supports steering and braking. Rear lock lets the frame rotate
   // into a turn while the velocity vector runs wide. Slip decays on release.
   const friction = (11.4 + (levels.tyres || 0) * 0.6) * (r.route.flight(r.d) ? 0.91 : 1)
-  const frontGrip = friction * Math.sqrt(1 - (0.58 * r.brake) ** 2) * (1 - 0.19 * r.lift)
-  const rearGrip = friction * (1 - 0.48 * r.skid - 0.11 * r.brake)
+  // Approximate the rider shifting forward under deceleration and leaning back
+  // for a manual. Effective height accounts for the rider bracing on the bars.
+  const decel = (9.4 + (levels.brakes || 0) * 1.15) * r.brake + 4.3 * r.skid - 2 * r.pedal
+  const transfer = .34 * decel / (wheelbase * gravity * Math.cos(pitch))
+  r.frontLoad = damp(r.frontLoad, clamp(.47 + transfer - .32 * r.lift, .12, .83), 11, dt)
+  const frontGrip = friction * Math.sqrt(1 - (.66 * r.brake) ** 2) * (1 - .34 * r.lift)
+  const rearGrip = friction * (1 - .56 * r.skid - .13 * r.brake)
   const speedFactor = clamp((r.v - 3) / 8, 0, 1)
   const slipTarget = steering * r.skid * speedFactor * 0.38
   r.slip = damp(r.slip, slipTarget, r.skid > 0.2 ? 8 : 5.5, dt)
-  const capacity = (frontGrip * 0.58 + rearGrip * 0.42) * Math.cos(pitch)
+  const capacity = (frontGrip * r.frontLoad + rearGrip * (1 - r.frontLoad)) * Math.cos(pitch)
   const steeringRate = r.v * Math.tan(r.bar) / wheelbase
   const rate = clamp(steeringRate + r.slip * 1.9, -capacity / r.v, capacity / r.v)
   r.heading += rate * dt
-  r.lean = damp(r.lean, clamp(Math.atan(rate * r.v / gravity), -0.72, 0.72), 7, dt)
+  // Critically damped bank response keeps one-tick corrections from snapping
+  // the bars and camera. The target follows actual lateral acceleration.
+  const bank = clamp(Math.atan(rate * r.v / gravity), -0.72, 0.72)
+  r.rollRate += ((bank - r.lean) * 225 - 30 * r.rollRate) * dt
+  r.lean += r.rollRate * dt
   r.steering = damp(r.steering, clamp(r.bar * 2.1 + r.lean * 0.43 - r.slip * 0.55, -1, 1), 13, dt)
 }
 
@@ -72,7 +91,7 @@ function wheelResponse(wheel, route, start, end, speed, load, contact, target, d
 function suspension(r, d, pitch, dt) {
   const wheelSpacing = wheelbase * Math.cos(pitch)
   const load = 1 - 0.82 * r.lift
-  const dive = r.grounded ? r.brake * 0.046 * load : 0
+  const dive = r.grounded ? Math.max(0, r.frontLoad - .47) * .16 * load : 0
   const squat = r.grounded ? r.lift * 0.026 + r.pedal * 0.005 : 0
   wheelResponse(r.front, r.route, d, r.d, r.v, load, r.grounded, dive, dt)
   const rearStart = r.rear.d ?? d - wheelSpacing
@@ -119,6 +138,7 @@ export function step(r, input, dt) {
     const lip = route.ramps.find(l => d < l && r.d >= l)
     if (r.hop > 0 || lip !== undefined) {
       r.takeoff = r.hop > 0 ? 'hop' : 'ramp'
+      r.airGravity = r.hop > 0 ? hopGravity : gravity
       r.airSpeed = velocity
       r.vy = -r.v * Math.sin(pitch) + (r.hop > 0 ? 4.55 : 1.15)
       r.y = route.rampHeight(d)
@@ -128,15 +148,31 @@ export function step(r, input, dt) {
   }
   r.hop = Math.max(0, r.hop - dt)
   if (!r.grounded) {
-    r.y += road.y - next.y + r.vy * dt - gravity * dt * dt / 2
-    r.vy -= gravity * dt
+    r.y += road.y - next.y + r.vy * dt - r.airGravity * dt * dt / 2
+    r.vy -= r.airGravity * dt
+    // Keep orientation responsive while airborne, but preserve the launch
+    // vector until the tyres touch down.
+    r.bar = damp(r.bar, .075 * (input.turn || 0), 6, dt)
+    r.steering = damp(r.steering, r.bar * 2, 6, dt)
+    r.rollRate = damp(r.rollRate, 0, 12, dt)
+    r.lean = damp(r.lean, 0, 4, dt)
+    r.slip = damp(r.slip, 0, 5, dt)
     if (r.y <= route.rampHeight(r.d)) {
+      if (route.gap?.(r.d)) {
+        r.missedGap = true
+        return
+      }
       r.landing = Math.max(0, -r.vy - next.grade * forward)
-      r.front.velocity = Math.min(4.5, r.landing * 0.76)
-      r.rear.velocity = Math.min(4.5, r.landing * 0.61)
+      // Project touchdown velocity onto the landing slope. Limit how much
+      // vertical energy becomes speed, and absorb hard impacts in the tyres.
+      const tangent = (r.airSpeed - next.grade * r.vy) / Math.hypot(1, next.grade)
+      r.v = clamp(Math.min(r.v + .45, tangent) - Math.max(0, r.landing - 2) * .11, 1.4, 16 + (levels.gears || 0))
+      r.front.velocity = Math.min(3.3, r.landing * .57)
+      r.rear.velocity = Math.min(3, r.landing * .46)
       r.grounded = true
       r.y = r.vy = 0
     }
   }
+  if (r.grounded && route.gap?.(r.d)) r.missedGap = true
   suspension(r, d, pitch, dt)
 }
