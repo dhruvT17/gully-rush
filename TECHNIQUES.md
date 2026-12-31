@@ -22,9 +22,9 @@ Numbers follow the supplied checklist. Approximations are identified so future w
 |16|GPU particles|CPU emits tyre dust into a ring buffer. Vertex shader computes flight and fade.|
 |17|Tone mapping|Renderer output transform.|
 |18|Color grading|Cockpit composite and route-specific lighting.|
-|19|Emissive bloom|Desktop lens diffuses bright highlights locally. No separate emissive render pass.|
+|19|Emissive bloom|Desktop menu lens diffuses bright highlights locally. No separate emissive render pass.|
 |20|Volumetric fog|Single scattering through the sun shadow map over the first 17 m on standard street and town materials. Nine ray samples on desktop, three on mobile, plus distance haze.|
-|21|Depth of field|Menu-only peripheral softening on desktop. No depth-based focus blur.|
+|21|Depth of field|Desktop menu samples scene depth with focus at eight metres. Riding keeps the centre sharp and adds speed blur to the environment only.|
 |22|Camera damping|Interpolated rider camera with braking and landing response.|
 |23|Squash and stretch|Suspension compression and rebound substitute for deforming rigid parts.|
 |24|Coyote time|75 ms late hop window on side decks. Mandatory roof launches keep their original trajectory.|
@@ -33,4 +33,4 @@ Numbers follow the supplied checklist. Approximations are identified so future w
 
 ## Optional lines
 
-Every bend has a continuous raised outer line with a five metre transition at either end. Ride or skid through the bank. The inner lane stays flat across the road. Each route also has a separate optional jump on a straight with a 53 cm rise over 4.6 m. The full-width ramps and rooftop gap launches remain in place.
+Every bend has a continuous raised outer line with a five metre transition at either end. Ride or skid for four metres on the raised line and exit cleanly for 18 base coins and 0.8 m/s extra speed. The inner lane stays flat across the road. Each route also has a separate optional jump on a straight with a 53 cm rise over 4.6 m. The full-width ramps and rooftop gap launches remain in place.

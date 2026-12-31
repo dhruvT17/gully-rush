@@ -65,12 +65,19 @@ export function groundMarks(group,route,hazards){
   marks.forEach((data,i)=>stamp(i,...data))
   mesh.frustumCulled=false
   group.add(mesh)
+  const previous=new Map()
   return ()=>{
+    let changed=false
     moving.forEach((h,i)=>{
       const size=h.model.visible?h.radius*1.8:0
-      stamp(marks.length+i,h.d,h.position??h.x,size,size*.76)
+      const x=h.position??h.x
+      const old=previous.get(h)
+      if(old && old.x===x && old.size===size)return
+      previous.set(h,{x,size})
+      changed=true
+      stamp(marks.length+i,h.d,x,size,size*.76)
     })
-    mesh.instanceMatrix.needsUpdate=true
+    if(changed)mesh.instanceMatrix.needsUpdate=true
   }
 }
 
@@ -226,9 +233,25 @@ export function street(parent,route,mobile=false){
     geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
     geo.setIndex(indices)
     geo.computeVertexNormals()
-    const mesh=new T.Mesh(geo,material)
-    mesh.receiveShadow=true
-    parent.add(mesh)
+    // Share attributes and normals across spatial ranges so clipping never
+    // introduces seams. Index order follows the road in 20 cm strips.
+    const vertex=new T.Vector3()
+    const batchSize=6144
+    for(let start=0;start<indices.length;start+=batchSize){
+      const count=Math.min(batchSize,indices.length-start)
+      const part=new T.BufferGeometry()
+      for(const [key,attribute] of Object.entries(geo.attributes))part.setAttribute(key,attribute)
+      part.setIndex(geo.index)
+      part.setDrawRange(start,count)
+      const box=new T.Box3()
+      for(let i=start;i<start+count;i++)box.expandByPoint(vertex.fromBufferAttribute(geo.attributes.position,indices[i]))
+      part.boundingSphere=box.getBoundingSphere(new T.Sphere())
+      const mesh=new T.Mesh(part,material)
+      mesh.receiveShadow=true
+      mesh.renderOrder=-20
+      mesh.matrixAutoUpdate=false
+      parent.add(mesh)
+    }
   }
   const cobbles=new T.MeshStandardMaterial({...surfaces.street,roughness:.94,vertexColors:true})
   cobbles.onBeforeCompile=shader=>{
@@ -361,8 +384,11 @@ export async function landscape(world,renderer,sun,mobile=false){
   texture.repeat.x=3
   const sky=new T.Mesh(new T.CylinderGeometry(94,94,211,96,1,true),
     new T.MeshBasicMaterial({map:texture,side:T.BackSide,fog:false,depthWrite:false}))
-  sky.renderOrder=-10
-  world.add(sky)
+  sky.renderOrder=1000
+  const backdrop=new T.Group()
+  backdrop.renderOrder=1000
+  backdrop.add(sky)
+  world.add(backdrop)
   // A static sun follows the rider in short strides. Reuse the depth map
   // between strides, especially while paused and shopping.
   renderer.shadowMap.autoUpdate=false

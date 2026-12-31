@@ -685,6 +685,9 @@ export function buildTown(world, route,mobile=false) {
     if(!chunks.has(key))chunks.set(key,[])
     chunks.get(key).push(batch)
   }
+  // Write the depth of solid architecture before expensive lit surfaces.
+  // Share geometry and instance buffers with the colour pass.
+  const depth=new T.MeshBasicMaterial({colorWrite:false})
   const live=new Map()
   let last=-Infinity
   return function stream(d){
@@ -701,6 +704,7 @@ export function buildTown(world, route,mobile=false) {
       if(!chunks.has(key))continue
       if(!live.has(key)){
         const group=new T.Group()
+        group.matrixAutoUpdate=false
         for(const {shape,finish,instances} of chunks.get(key)){
           if(finish.isMeshStandardMaterial) sunlight(finish,mobile)
           const mesh=new T.InstancedMesh(shape,finish,instances.length)
@@ -711,12 +715,27 @@ export function buildTown(world, route,mobile=false) {
             mesh.setColorAt(i,color)
           })
           mesh.castShadow=mesh.receiveShadow=true
+          mesh.matrixAutoUpdate=false
+          // Solid facades and retaining walls occlude the expensive leaf cards.
+          mesh.renderOrder=finish===kit.leaf?12:shape===kit.House?-10:0
           mesh.computeBoundingSphere()
           group.add(mesh)
+          if(shape===kit.House || (shape===box && finish!==kit.cloth)){
+            const occluder=new T.InstancedMesh(shape,depth,0)
+            occluder.instanceMatrix=mesh.instanceMatrix
+            occluder.instanceColor=null
+            occluder.morphTexture=null
+            occluder.count=mesh.count
+            occluder.boundingSphere=mesh.boundingSphere
+            occluder.renderOrder=-100
+            occluder.matrixAutoUpdate=false
+            group.add(occluder)
+          }
         }
         live.set(key,group)
         world.add(group)
       }
+      live.get(key).renderOrder=Math.max(0,key-current)
       for(const mesh of live.get(key).children){
         mesh.visible=key<=current+1 || !fine.has(mesh.geometry)
       }

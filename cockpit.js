@@ -339,30 +339,40 @@ export async function cockpit(renderer,levels,sun,mobile) {
   const halfScale=new T.Vector3(.5,.5,.5)
   const target=new T.WebGLRenderTarget(1,1,{samples:mobile?0:2,colorSpace:T.SRGBColorSpace})
   const screen=new T.Scene(), ortho=new T.OrthographicCamera(-1,1,1,-1,0,2)
-  const uniforms={showcase:{value:0},road:{value:target.texture},amount:{value:0},bend:{value:0}}
+  // Only the menu samples depth. Skip the multisample depth resolve on rides.
+  const menuTarget=mobile?null:new T.WebGLRenderTarget(1,1,{
+    depthTexture:new T.DepthTexture(1,1),colorSpace:T.SRGBColorSpace,samples:2
+  })
+  target.resolveDepthBuffer=false
+  const uniforms={depthMap:{value:menuTarget?.depthTexture??null},planes:{value:new T.Vector2()},showcase:{value:0},road:{value:target.texture},amount:{value:0},bend:{value:0}}
   screen.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     defines:mobile?{LIGHT_LENS:1}:{},uniforms,depthTest:false,depthWrite:false,
     vertexShader:`varying vec2 st;
     void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader:`varying vec2 st;
-    uniform sampler2D road;
+    uniform sampler2D road,depthMap;
+    uniform vec2 planes;
     uniform float amount,bend,showcase;
     void main(){
       // Modest barrel distortion. Keep all four corners inside the source.
       vec2 p=st-.5;
       float radius=dot(p*p,vec2(2.8,1.2));
-      vec2 uv=.5+p*(.904+.096*radius);
+      vec2 uv=mix(st,.5+p*(.904+.096*radius),showcase);
       vec2 r=uv-vec2(.5-bend,.65);
-      float shutter=smoothstep(.47,.73,uv.y)*smoothstep(.32,.56,length(r))*amount;
+      float shutter=smoothstep(.23,.58,length(r))*amount;
       vec3 c=texture2D(road,uv).rgb;
       if(shutter>.0001){
-        vec2 delta=r*shutter;
+        vec2 delta=normalize(r)*shutter/vec2(textureSize(road,0));
         c*=.4;
         for(int i=1;i<=4;i++)c+=texture2D(road,uv-delta*(float(i)*.25)).rgb*.15;
       }
       // Desktop highlight diffusion. Only soften the outer field in menus.
       #ifndef LIGHT_LENS
-        vec2 stride=vec2(3.5)/vec2(textureSize(road,0));
+        if(showcase>.5){
+        float z=texture2D(depthMap,uv).r;
+        float distanceM=planes.x*planes.y/mix(planes.y,planes.x,z);
+        float defocus=smoothstep(.12,.85,abs(1.-8./distanceM));
+        vec2 stride=vec2(1.+3.5*defocus)/vec2(textureSize(road,0));
         vec3 halo=vec3(0.);
         vec3 soft=vec3(0.);
         for(int i=0;i<6;i++){
@@ -371,7 +381,8 @@ export async function cockpit(renderer,levels,sun,mobile) {
           soft+=tap;
           halo+=max(tap-.73,vec3(0.));
         }
-        c=mix(c,soft/6.,showcase*smoothstep(.14,.72,radius)*.75)+halo*.055;
+        c=mix(c,soft/6.,defocus*.78)+halo*.055;
+        }
       #endif
       float luminance=dot(c,vec3(.2126,.7152,.0722));
       c=mix(vec3(luminance),c,1.04);
@@ -387,12 +398,27 @@ export async function cockpit(renderer,levels,sun,mobile) {
   })))
 
   renderer.autoClear=false
-  return (world,view,ride,dt,blur,preview=false,wide=false) => {
-    if(preview){
-      renderer.clear()
-      renderer.render(world,view)
-      return
+  function drawScenery(world,view,blur,preview,v,lean){
+    const lens=blur || (preview && !mobile)
+    if(lens){
+      const buffer=preview?menuTarget:target
+      buffer.setSize(renderer.domElement.width,renderer.domElement.height)
+      uniforms.road.value=buffer.texture
+      renderer.setRenderTarget(buffer)
     }
+    renderer.clear()
+    renderer.render(world,view)
+    if(lens){
+      uniforms.planes.value.set(view.near,view.far)
+      uniforms.showcase.value=preview?1:0
+      uniforms.amount.value=blur ? T.MathUtils.smoothstep(v,5,16)*(mobile?3.5:5.) : 0
+      uniforms.bend.value=lean*.17
+      renderer.setRenderTarget(null)
+      renderer.render(screen,ortho)
+    }
+  }
+  return (world,view,ride,dt,blur,preview=false,wide=false) => {
+    if(preview)return drawScenery(world,view,false,true,0,0)
     const signature=Object.values(levels).join('')
     if(signature!==equipped){
       equipped=signature
@@ -463,24 +489,10 @@ export async function cockpit(renderer,levels,sun,mobile) {
       aimSleeve(hand,.12+.06*airborne,.07*duck+.06*brace,.1*side*lean+.045*side*cadence)
     }
     if(wide)showSpeed(v,levels.gears)
-    // Resolve both layers through one lens. Phones can bypass the full
-    // screen target to keep memory and bandwidth down with blur disabled.
-    const lens=preview || blur
-    if(lens){
-      target.setSize(renderer.domElement.width,renderer.domElement.height)
-      renderer.setRenderTarget(target)
-    }
-    renderer.clear()
-    renderer.render(world,view)
+    // Resolve scenery first. The cockpit never enters the blur buffer.
+    drawScenery(world,view,blur,false,v,lean)
     lightBike(ride)
     renderer.clearDepth()
     renderer.render(scene,camera)
-    if(lens){
-      uniforms.showcase.value=preview?1:0
-      uniforms.amount.value=blur ? T.MathUtils.smoothstep(v,10,17)*.005 : 0
-      uniforms.bend.value=lean*.17
-      renderer.setRenderTarget(null)
-      renderer.render(screen,ortho)
-    }
   }
 }

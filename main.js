@@ -40,7 +40,7 @@ const sun=new T.DirectionalLight(0xffe2b6,3.15)
 world.add(sun,new T.HemisphereLight(0xf8faff,0xe0bba2,1.56))
 let lightScene
 let draw
-let blur=false
+let blur=true
 let splits=[]
 let integrity,recording,lanes,peakCombo,wheelie,roughSteps
 const scenes=new Map()
@@ -67,13 +67,15 @@ function buildCourse(course){
     group.add(model)
     return {d,x,kind,model,dog:kind==='dog'||kind==='rabbit',radius:{rabbit:.50,dog:.65,cart:.8,crate:.61,barrel:.51}[kind]}
   })
-  world.add(group)
   return {group,stream,marks:groundMarks(group,course,hazards),hazards,lanes:shortcuts(group,course)}
 }
 function selectCourse(course){
   route=course
   if(!scenes.has(course)) scenes.set(course,buildCourse(course))
-  scenes.forEach((scene,key)=>scene.group.visible=key===course)
+  for(const [key,scene] of scenes){
+    if(key===course && !scene.group.parent)world.add(scene.group)
+    if(key!==course && scene.group.parent)world.remove(scene.group)
+  }
   hazards=scenes.get(course).hazards
   lanes=scenes.get(course).lanes
   progress.max=course.length
@@ -103,9 +105,11 @@ function resetRide(){
   guide.hidden=true
   crashedAt=-100
   impactHold=0
+  bankDistance=0
   brokenTurn=null
 }
 let impactHold=0
+let bankDistance=0
 let crashedAt=-100,brokenTurn=null
 const bestKey=(course=route)=>['best','templeBest','roofBest'][routes.indexOf(course)]
 const available=i=>i===0 || !!profile[bestKey(routes[i-1])] || !!profile[bestKey(routes[i])]
@@ -252,7 +256,7 @@ function hit(cost){
   penalty+=loss
   integrity=Math.max(0,integrity-Math.round(loss*3))
   wheelie=0
-  combo=slideTime=0
+  combo=slideTime=bankDistance=0
   slideLock=1
   brokenTurn=route.turns.find(t=>ride.d>=t.start && ride.d<=t.end)
   if(cost===8){
@@ -359,7 +363,18 @@ function advance(input){
     slideTime=0
   }
   for(const bend of route.turns){
-    if(previous<bend.end && ride.d>=bend.end && brokenTurn!==bend && Math.abs(bend.angle)>1.2) score(10,'Sharp turn')
+    if(previous>=bend.end || ride.d<bend.start)continue
+    if(ride.grounded && !ride.grace && route.bank(ride.d,ride.x)>.085)
+      bankDistance+=ride.d-previous
+    if(ride.d>=bend.end){
+      if(brokenTurn!==bend && !ride.grace){
+        if(bankDistance>=4){
+          score(18,'Bank ride')
+          ride.v=Math.min(16+levels.gears,ride.v+.8)
+        }else if(Math.abs(bend.angle)>1.2)score(10,'Sharp turn')
+      }
+      bankDistance=0
+    }
   }
   for(const h of hazards){
     if(h.passed || !h.model.visible || previous>=h.d || ride.d<h.d) continue
@@ -416,7 +431,7 @@ function instructions(){
     message=hazard.dog?(mobile?'Horn or Hop':'H　Horn  /  Space　Hop'):hazard.position>0?'← Pass left':'Pass right →'
   }else if(stairs) message='Steps  ·  '+stairs.count+' treads'
   guide.hidden=!message
-  guide.textContent=message
+  if(guide.textContent!==message)guide.textContent=message
   guide.classList.toggle('urgent',urgent)
 }
 setupTouch(pause,()=>mode==='ride')
@@ -434,6 +449,7 @@ prepare(panel).then(async()=>{
   panel.textContent='Could not load the course. Reload to try again.'
   console.error(error)
 })
+function updateLabel(node,value){if(node.textContent!==value)node.textContent=value}
 let lastMenuFrame=-Infinity
 renderer.setAnimationLoop(now=>{
   if(!ready)return
@@ -472,11 +488,11 @@ renderer.setAnimationLoop(now=>{
       footer.hidden=mobile || elapsed>3
       instructions()
     }
-    clock.textContent=Math.max(0,route.limit-elapsed-penalty).toFixed(1)+' s'
-    stats.textContent=coins+' coins　×'+Math.max(1,combo)
+    updateLabel(clock,Math.max(0,route.limit-elapsed-penalty).toFixed(1)+' s')
+    updateLabel(stats,coins+' coins　×'+Math.max(1,combo))
     chain.hidden=combo===0
     chain.value=Math.max(0,chainTime)
-    tiffin.textContent='Tiffin '+integrity+'%'
+    updateLabel(tiffin,'Tiffin '+integrity+'%')
     tiffin.classList.toggle('damaged',integrity<65)
     if(profile.graph && !profile.clean)trace(ride,now)
     progress.value=ride.d
