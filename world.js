@@ -1,3 +1,4 @@
+import {surfaces} from './surfaces.js'
 import {rise} from './route.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import kitURL from './Blender/Generated/Hillside.glb?url'
@@ -21,10 +22,10 @@ export async function loadTown(){
     map.colorSpace=T.SRGBColorSpace
     map.anisotropy=4
   }
-  kit.wall=new T.MeshStandardMaterial({map:wall,bumpMap:wall,bumpScale:.021,roughness:.95})
+  kit.wall=new T.MeshStandardMaterial({...surfaces.stucco,roughness:.95})
   kit.joinery=new T.MeshStandardMaterial({vertexColors:true,roughness:.64})
   kit.masonry=new T.MeshStandardMaterial({map:wall,bumpMap:wall,bumpScale:.012,vertexColors:true,roughness:.93,side:T.DoubleSide})
-  kit.door=new T.MeshStandardMaterial({vertexColors:true,roughness:.68,map:wall,bumpMap:wall,bumpScale:.006})
+  kit.door=new T.MeshStandardMaterial({vertexColors:true,roughness:.68,...surfaces.wood})
   kit.cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.94,side:T.DoubleSide})
   kit.leaf=new T.MeshLambertMaterial({map:spray,alphaTest:.38,side:T.DoubleSide,alphaToCoverage:true})
 }
@@ -34,75 +35,44 @@ export async function loadTown(){
 function finishes(random) {
   const matte = new T.MeshStandardMaterial({roughness: .88, flatShading: true})
   if (typeof document === 'undefined') return {matte, lime: matte, timber: matte, stone: matte}
-  function texture(kind) {
+  function limewash() {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 384
     const ctx = canvas.getContext('2d')
     ctx.fillStyle = '#faf7f1'
     ctx.fillRect(0, 0, 384, 384)
-    const wood = kind === 'timber'
-    const masonry = kind === 'stone'
-    if (masonry) {
-      ctx.fillStyle = '#75655a'
-      ctx.fillRect(0, 0, 384, 384)
-      for (let row = 0; row < 9; row++) {
-        for (let col = -1; col < 7; col++) {
-          const x = (col + (row % 2) * .5) * 64
-          const y = row * 384 / 9
-          ctx.fillStyle = 'hsl(' + (26 + random()*12) + ' 20% ' + (67 + random()*22) + '%)'
-          ctx.beginPath()
-          ctx.roundRect(x+1, y+1, 62, 40, 3 + random()*5)
-          ctx.fill()
-          ctx.fillStyle = '#fff9df85'
-          ctx.fillRect(x+7, y+2, 49, 2)
-        }
-      }
-    }
     for (let i=0; i<9000; i++) {
       ctx.fillStyle = random() > .52 ? '#32150210' : '#fffdf322'
-      ctx.fillRect(random()*384, random()*384, wood ? 1+random() : 1+random()*4, 1+random()*(wood ? 53 : 4))
+      ctx.fillRect(random()*384, random()*384, 1+random()*4, 1+random()*4)
     }
-    if (kind === 'lime') {
-      for (let i=0; i<100; i++) {
-        const n = random() ** 4
-        ctx.fillStyle = '#62361f0b'
-        ctx.fillRect(random()*384, 370 - 340*n, 5 + random()*28, 14 + random()*52)
-      }
+    for (let i=0; i<100; i++) {
+      const n = random() ** 4
+      ctx.fillStyle = '#62361f0b'
+      ctx.fillRect(random()*384, 370 - 340*n, 5 + random()*28, 14 + random()*52)
     }
-    // Keep material noise independent of town layout randomness.
-    if(wood){
-      for(let i=0;i<88;i++){
-        const x=i*4.4
-        ctx.strokeStyle=i%3?'#60361829':'#33190048'
-        ctx.beginPath()
-        for(let y=0;y<=384;y+=4)ctx.lineTo(x+1.8*Math.sin(y*.044+i*.17)+Math.sin(y*.093+i),y)
-        ctx.stroke()
-      }
-    } else if(!masonry){
-      const wash=ctx.createLinearGradient(0,0,0,384)
-      wash.addColorStop(0,'#4b352630')
-      wash.addColorStop(.18,'#fffadd00')
-      wash.addColorStop(.72,'#fffadd00')
-      wash.addColorStop(1,'#563b2766')
-      ctx.fillStyle=wash
-      ctx.fillRect(0,0,384,384)
-      for(let i=0;i<31;i++){
-        const x=(i*121)%384
-        const run=18+24*(1+Math.sin(i*17))
-        const streak=ctx.createLinearGradient(0,0,0,run)
-        streak.addColorStop(0,'#73553f28')
-        streak.addColorStop(1,'#73553f00')
-        ctx.fillStyle=streak
-        ctx.fillRect(x,0,1+i%5,run)
-      }
+    const wash=ctx.createLinearGradient(0,0,0,384)
+    wash.addColorStop(0,'#4b352630')
+    wash.addColorStop(.18,'#fffadd00')
+    wash.addColorStop(.72,'#fffadd00')
+    wash.addColorStop(1,'#563b2766')
+    ctx.fillStyle=wash
+    ctx.fillRect(0,0,384,384)
+    for(let i=0;i<31;i++){
+      const x=(i*121)%384
+      const run=18+24*(1+Math.sin(i*17))
+      const streak=ctx.createLinearGradient(0,0,0,run)
+      streak.addColorStop(0,'#73553f28')
+      streak.addColorStop(1,'#73553f00')
+      ctx.fillStyle=streak
+      ctx.fillRect(x,0,1+i%5,run)
     }
     const map = new T.CanvasTexture(canvas)
     map.colorSpace = T.SRGBColorSpace
     map.wrapS = map.wrapT = T.RepeatWrapping
     map.anisotropy = 4
-    return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:kind==='stone'?.026:.008,roughness:.94})
+    return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.008,roughness:.94})
   }
-  return {matte, lime: texture('lime'), timber: texture('timber'), stone: texture('stone')}
+  return {matte, lime: limewash(), timber:new T.MeshStandardMaterial({...surfaces.wood}), stone:new T.MeshStandardMaterial({...surfaces.stone})}
 }
 
 export function buildTown(world, route) {

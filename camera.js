@@ -16,9 +16,9 @@ export function headCamera(){
     const impact=dt && now ? damp(now.impact,0,7,dt)+r.bump*.04+Math.min(.4,r.landing*.065) : 0
     const ahead=clamp(3+r.v*.37,4,9)
     const next=r.route.at(r.d+ahead)
-    const yaw=r.heading*.74+road.yaw*.06+next.yaw*.20+r.slip*.16-r.drift*.32
+    const yaw=r.heading*.65+road.yaw*.06+next.yaw*.29+r.slip*.16-r.drift*.32
     const slope=Math.atan((next.y-road.y)/ahead)
-    const tilt=slope-.185-.078*brace+.27*r.pitch+.02*r.lift+.042*posture-.06*impact
+    const tilt=slope-.14-.078*brace+.27*r.pitch+.02*r.lift+.042*posture-.06*impact
     const eyeY=1.46-r.compression*.34-r.duck*.44-.14*posture-.078*brace-.105*impact
     const fov=75+speedView*11+posture*2-brace*3
     const bank=r.lean*.18

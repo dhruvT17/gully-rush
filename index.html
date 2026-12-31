@@ -207,6 +207,7 @@ body[data-helmet="3"]::before{border-radius:6% 6% 13% 13%;outline:4vw solid #101
  .touch #menu[data-screen=shop] #shop span:last-child{margin-top:1px}
  .touch #menu[data-screen=shop] #shop{gap:5px}
 }
+body.clean :is(#hud,#motion,#feedback,#guide,footer){display:none}
 </style>
 </head>
 <body>
@@ -215,7 +216,7 @@ body[data-helmet="3"]::before{border-radius:6% 6% 13% 13%;outline:4vw solid #101
 <div id="guide" hidden></div>
 <div id="feedback" role="status"></div>
 <section id="menu" aria-label="Game menu"><article></article></section>
-<footer hidden><span><kbd>A/D</kbd> Steer</span><span><kbd>W</kbd> Pedal</span><span><kbd>S</kbd> Brake</span><span><kbd>Space</kbd> Hop</span><span><kbd>Shift</kbd> Skid</span><span><kbd>Q</kbd> Lift</span><span><kbd>E</kbd> Duck</span><span><kbd>H</kbd> Horn</span><span><kbd>P</kbd> Pause</span><span><kbd>R</kbd> Retry</span><span><kbd>M</kbd> Sound</span></footer>
+<footer hidden><span><kbd>A/D</kbd> Steer</span><span><kbd>W</kbd> Pedal</span><span><kbd>S</kbd> Brake</span><span><kbd>Space</kbd> Hop</span><span><kbd>Shift</kbd> Skid</span><span><kbd>Q</kbd> Lift</span><span><kbd>E</kbd> Duck</span><span><kbd>H</kbd> Horn</span><span><kbd>P</kbd> Pause</span><span><kbd>R</kbd> Retry</span><span><kbd>M</kbd> Sound</span><span><kbd>V</kbd> HUD</span></footer>
 <div id="controls" hidden><div class="cluster left"><button type="button" class="small" data-key="ShiftLeft" aria-label="Skid">Skid</button><button type="button" class="small" data-key="KeyH" aria-label="Horn">Horn</button><button type="button" class="" data-key="KeyA" aria-label="Steer left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12l8 8"/></svg></button><button type="button" class="" data-key="KeyD" aria-label="Steer right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button></div><div class="cluster right"><button type="button" class="small" data-key="KeyQ" aria-label="Lift">Lift</button><button type="button" class="small" data-key="KeyE" aria-label="Duck">Duck</button><button type="button" class="small" data-key="KeyR" aria-label="Retry">Retry</button><button type="button" class="" data-key="KeyS" aria-label="Brake"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 .01 0M8 12h8"/></svg></button><button type="button" class="" data-key="Space" aria-label="Hop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16Q12 1 20 16M5 20h14M12 4v8"/></svg></button><button type="button" class="" data-key="KeyW" aria-label="Pedal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .01 0M12 12l5-5M12 12l-5 5M15 7h5M4 17h5"/></svg></button></div><button type="button" class="pause" data-key="KeyP" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
 <div id="rotate" hidden><h2>Rotate your phone</h2><p>Play in landscape with both thumbs.</p></div>
 <script type="module" src="/main.js"></script>

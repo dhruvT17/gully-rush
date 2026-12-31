@@ -1,8 +1,7 @@
+import {surfaces} from './surfaces.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {tread,rise} from './route.js'
-import stoneURL from './Blender/Generated/Setts.jpg?url'
-import reliefURL from './Blender/Generated/SettsHeight.jpg?url'
 import mountains from './valley.png'
 import crate from './Blender/Generated/crate.glb?url'
 import barrel from './Blender/Generated/barrel.glb?url'
@@ -12,15 +11,7 @@ import tiffin from './Blender/Generated/tiffin.glb?url'
 
 const loader=new GLTFLoader()
 const models={}
-let stone,relief
 export async function loadArt(){
-  const textures=new T.TextureLoader()
-  ;[stone,relief]=await Promise.all([textures.loadAsync(stoneURL),textures.loadAsync(reliefURL)])
-  for(const map of [stone,relief]){
-    map.wrapT=map.wrapS=T.RepeatWrapping
-    map.anisotropy=8
-  }
-  stone.colorSpace=T.SRGBColorSpace
   await Promise.all(Object.entries({crate,barrel,chevron,rampSign,tiffin}).map(async ([key,url])=>{
     const gltf=await loader.loadAsync(url)
     gltf.scene.traverse(m=>{if(m.isMesh) m.castShadow=m.receiveShadow=true})
@@ -54,7 +45,7 @@ export function street(parent,route){
     for(const u of [-1,-.82,.82,1]){
       const p=route.at(d,width*u/2)
       pos.push(p.x,h,p.z)
-      uv.push(.5+u*width/5.8,d/2.9)
+      uv.push(.5+u*width/4.6,d/2.3)
       const shade=(Math.abs(u)===1?.34:Math.abs(u)>.8?.72:1)*(.94+.045*Math.sin(d*1.2+u)+.025*Math.sin(d*.47))
       colors.push(shade,shade,shade)
     }
@@ -109,7 +100,7 @@ export function street(parent,route){
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   geo.setIndex(indices)
   geo.computeVertexNormals()
-  const road=new T.Mesh(geo,new T.MeshStandardMaterial({color:pavingTint,map:stone,bumpMap:relief,bumpScale:.033,roughness:.86,vertexColors:true}))
+  const road=new T.Mesh(geo,new T.MeshStandardMaterial({color:pavingTint,...surfaces.street,roughness:.86,vertexColors:true}))
   road.receiveShadow=true
   parent.add(road)
   for(const lip of route.ramps){

@@ -17,11 +17,11 @@ def hand(s):
             shader.inputs["Roughness"].default_value = roughness
         return material
 
-    nylon = mat("nylon", "263443", .88)
-    panel = mat("back panel", "b64721" if s<0 else "ce831b", .7)
+    nylon = mat("nylon", "a84121", .88)
+    panel = mat("back panel", "ed6424", .7)
     seam = mat("binding", "e3dabe", .76)
     suede = mat("suede", "22262a", .85)
-    guard = mat("knuckle", "404958", .44)
+    guard = mat("knuckle", "373d42", .44)
     thread = mat("piping", "a6a4a0", .75)
     orange = mat("saffron", "ff6915", .68)
 
@@ -75,12 +75,12 @@ def hand(s):
         radius = [23,24,23,20][i]
         # The index reaches past the grip and hooks over the lever.
         tip = [(-79,2,-115,21,21),(-83,-40,-118,20,21),(-89,-77,-105,18,19),
-               (-90,-90,-85,14,16),(-90,-92,-75,7,8)] if i==0 else [
+               (-90,-85,-83,14,16),(-90,-86,-66,9,9)] if i==0 else [
                (x,-2,-99,radius-2,22),(x,-35,-91,radius-3,21),
                (x,-55,-71,17,19),(x,-58,-47,14,16),(x,-56,-37,9,9)]
         sweep(prefix+" digit",[(x,41,54,radius,21),(x,y-5,26,radius+2,26),
               (x,y,0,radius,24),(x,y-7,-45,radius,22),
-              (x,42,-82,radius-1,22)] + tip,nylon if i%2 else suede,12,.85)
+              (x,42,-82,radius-1,22)] + tip,panel if i in (1,2) else nylon,12,.85)
         sweep(prefix+" armour",[(x,y+20,-12,radius-7,5),(x,y+25,-5,radius-2,10),
               (x,y+23,20,radius-2,12),(x,y+15,36,radius-4,11),
               (x,y+3,43,radius-8,5)],guard,12,.55)
@@ -106,7 +106,7 @@ def hand(s):
         sweep("Palm vent",[(x,83,48,3,2),(x+4,80,62,4,3),
               (x+9,69,79,2,2)],guard,8)
     sweep("Palm padded back",[(0,69,49,79,13),(2,62,68,84,17),
-          (8,45,88,76,14),(17,29,100,60,7)],suede,16,.7)
+          (8,45,88,76,14),(17,29,100,60,7)],nylon,16,.7)
     # Perforated leather reinforcement and a double row of contrast stitches.
     for side in (-1,1):
         for i in range(5):
@@ -126,6 +126,10 @@ def hand(s):
             t=k*7
             sweep("Palm topstitch",[(x+side*25,86-t*.56,49+t,1.3,1.3),
                 (x+side*25,85-t*.56,53+t,1.3,1.3)],seam,6)
+    for k in range(2):
+        z=54+k*10
+        sweep("Palm flash",[(-51,86-k*4,z,2,1),(-31,87-k*4,z+3,3,2),
+              (-11,85-k*4,z+7,2,1)],seam,10)
     sweep("Palm wrist band", [(-35,46,105,9,4),(-15,44,107,16,6),
          (16,39,111,16,6),(50,27,119,12,5)],nylon,16,.6)
     # Raised woven badge on the cuff, with twin seam lines

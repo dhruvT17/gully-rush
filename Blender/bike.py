@@ -23,6 +23,7 @@ blue=mat('Compression dial','258bf4',.4)
 silver=mat('Brushed alloy','c5cdd2',.6)
 jade=mat('Lagoon enamel','00b1ad',.28)
 red=mat('Vermilion','ff5015')
+slate=mat('Shell','495563')
 white=mat('Bone','fff2cc')
 def start():
  global points,faces,colors
@@ -124,7 +125,7 @@ for level in range(4):
  for face in variant.data.polygons:
   x=abs(face.center.x)*2
   if .085<x<.38 and face.material_index==list(variant.data.materials).index(ink):
-   face.material_index=list(variant.data.materials).index([silver,jade,gold,red][level])
+   face.material_index=list(variant.data.materials).index([ink,jade,gold,red][level])
  for side in [-1,1]:
   for j in range(1+level):
    x=.17+.024*j
@@ -273,6 +274,11 @@ for s in [-1,1]:
   new=new.difference(parts)
   bpy.ops.object.join()
   o=bpy.context.object;o.name=prefix+('L' if s<0 else 'R')
+  # Round the glove shells and the edges of each isolated protective pad.
+  mod=o.modifiers.new('Tailored edges','SUBSURF')
+  mod.levels=1
+  mod.render_levels=1
+  bpy.ops.object.modifier_apply(modifier=mod.name)
   pivot=v(s*x*.001,.041,.054) if x is not None else Vector()
   for pt in o.data.vertices:pt.co=pt.co*.5-pivot
   o.location=v(s*.68,.035,.045)+pivot
@@ -343,10 +349,10 @@ for side in (-1,1):
   folds=1+.037*sin(a*5+t*16)+.023*sin(a*8-t*22)
   return (side*t*.65+r*folds*cos(a),-t*.62+.89*r*folds*sin(a),t+.14*r*sin(a*2+t*23))
  rows=[(0,.079,black),(.035,.087,ink),(.06,.089,black),(.1,.085,ink),
-       (.125,.09,red),(.14,.108,red),(.16,.118,red),(.177,.11,red),
-       (.19,.124,red),(.206,.123,red),(.22,.113,red),(.24,.133,red),
-       (.28,.14,red),(.315,.13,red),(.34,.145,red),(.45,.153,red),
-       (.57,.173,red),(.8,.19,red)]
+       (.125,.09,red),(.14,.108,red),(.16,.118,white),(.177,.11,ink),
+       (.19,.124,slate),(.206,.123,slate),(.22,.113,slate),(.24,.133,slate),
+       (.28,.14,slate),(.315,.13,ink),(.34,.145,slate),(.45,.153,slate),
+       (.57,.173,slate),(.8,.19,slate)]
  for j in range(1,len(rows)):
   t0,r0,_=rows[j-1]
   t1,r1,m=rows[j]

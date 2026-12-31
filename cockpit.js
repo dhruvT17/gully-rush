@@ -1,3 +1,5 @@
+import {surfaces} from './surfaces.js'
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {product,finishes,registerEquipment} from './workshop.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import equipment from './Blender/Generated/Equipment.glb?url'
@@ -118,6 +120,12 @@ export async function cockpit(renderer,levels) {
   const loader=new GLTFLoader()
   const [{scene:rig},{scene:library}]=await Promise.all([loader.loadAsync(enduro),loader.loadAsync(equipment)])
   const scene = new T.Scene()
+  const studio=new RoomEnvironment()
+  const pmrem=new T.PMREMGenerator(renderer)
+  scene.environment=pmrem.fromScene(studio,.04).texture
+  scene.environmentIntensity=.46
+  studio.dispose()
+  pmrem.dispose()
   const camera = new T.PerspectiveCamera(40,1,.05,5)
   camera.position.z=1.86
   const light = new T.DirectionalLight(0xffe2bf,3)
@@ -144,8 +152,10 @@ export async function cockpit(renderer,levels) {
   textile.minFilter=T.LinearMipMapLinearFilter
   textile.magFilter=T.LinearFilter
   textile.needsUpdate=true
-  const glove=new T.MeshStandardMaterial({vertexColors:true,map:textile,bumpMap:textile,bumpScale:.0022,roughness:.7})
+  const sleeveFabric=new T.MeshStandardMaterial({vertexColors:true,map:textile,bumpMap:textile,bumpScale:.0022,roughness:.7})
   const frame=group(scene)
+  const glove=new T.MeshStandardMaterial({vertexColors:true,...surfaces.glove,roughness:.87})
+  frame.scale.set(.824,.91,.92)
   const bar=group(frame)
   const fork=group(bar)
   const assembly=batch(bar,anodized)
@@ -155,12 +165,13 @@ export async function cockpit(renderer,levels) {
   function mount(name,parent,material){
     const part=rig.getObjectByName(name)
     if(!part?.geometry?.attributes.color) throw Error('Missing Enduro part or paint: '+name)
-    if(material===glove){
+    if(material===glove || material===sleeveFabric){
+      const frequency=material===glove?8:44
       const pos=part.geometry.attributes.position
       const uv=new Float32Array(pos.count*2)
       for(let i=0;i<pos.count;i++){
-        uv[i*2]=pos.getX(i)*44
-        uv[i*2+1]=(pos.getZ(i)+pos.getY(i)*.53)*44
+        uv[i*2]=pos.getX(i)*frequency
+        uv[i*2+1]=(pos.getZ(i)+pos.getY(i)*.53)*frequency
       }
       part.geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
     }
@@ -199,7 +210,7 @@ export async function cockpit(renderer,levels) {
   // Shorten the projected vertical distance from the grips to the axle
   // for the independent rider camera, while keeping a round wheel.
   wheel.scale.set(.754,.89,.89)
-  wheel.position.set(0,-.347,-.68)
+  wheel.position.set(0,-.255,-.68)
   const lowers=mount('Lowers',fork,anodized)
   lowers.scale.y*=.245
   lowers.scale.z*=1.04
@@ -214,10 +225,10 @@ export async function cockpit(renderer,levels) {
       return lever
     })
     const wrist=group(bar,side*.708,.024,.11)
-    const sleeve=mount('Sleeve'+suffix,wrist,glove)
+    const sleeve=mount('Sleeve'+suffix,wrist,sleeveFabric)
     sleeve.position.set(0,0,0)
     mount('Cable'+suffix,bar,anodized)
-    hands.push({side,wrist,grip,finger,levers,palm})
+    hands.push({side,wrist,grip,finger,restZ:finger.position.z,levers,palm})
     bike.tube(0x163d4a,.011,[[side*.065,-.265,.095],[side*.03,-.24,.117],[0,-.22,.116]],6)
   }
   assembly.puck(black,[0,-.08,.068],.047,.02)
@@ -256,7 +267,7 @@ export async function cockpit(renderer,levels) {
   }
   let equipped=''
   const display=group(bar,0,-.026,.084)
-  display.scale.setScalar(.82)
+  display.scale.setScalar(.72)
   const displayParts=batch(display,anodized)
   const showSpeed=computer(display,displayParts)
   displayParts.finish()
@@ -333,8 +344,8 @@ export async function cockpit(renderer,levels) {
     const slide=Math.sin(d*1.8)*skid*.002
     const dive=ride.dive
     const push=Math.sin(2*ride.crank-.45)*ride.effort
-    frame.position.set(-.084*lean+.035*slip+slide+.012*cadence,(-.69+.14*lift+.05*duck+.032*posture-.036*brace)/width+bob+.105*airborne-.052*impact,duck*.072+.012*push+.023*brace-.028*posture)
-    frame.rotation.set(.09*lift-.104*brace-.35*dive+.066*posture-.089*impact,-slip*.32+.009*cadence,-.27*lean+.016*cadence+.17*airborne*steering)
+    frame.position.set(-.21*lean+.05*slip+slide+.012*cadence,(-.775+.14*lift+.05*duck+.032*posture-.036*brace)/width+bob+.105*airborne-.052*impact,duck*.072+.012*push+.023*brace-.028*posture)
+    frame.rotation.set(.09*lift-.104*brace-.35*dive+.066*posture-.089*impact,-slip*.32+.009*cadence,-.20*lean+.016*cadence+.17*airborne*steering)
     // Rotate around the steering head, not the camera-facing grip centre.
     const lock=.34*Math.tanh((-ride.bar-.014*cadence-.036*steering+.22*slip)/.31)
     const trail=.078
@@ -342,14 +353,16 @@ export async function cockpit(renderer,levels) {
     bar.rotation.set(chatter*.88+.025*airborne,lock,-.046*steering+slide+chatter*.44)
     fork.position.y=ride.front.compression*.91+lift*.052-chatter*.78
     wheel.rotation.x=-ride.front.rotation
-    for (const {side,levers,wrist,grip,finger,palm} of hands) {
+    for (const {side,levers,wrist,grip,finger,restZ,palm} of hands) {
       const squeeze=Math.max(brake,side>0 ? skid : 0)
       levers[levels.brakes].rotation.z=side*.225*squeeze
       const weight=side*lean*.42+brace*.52+impact*.46
       palm.rotation.x=-.056*weight
       palm.rotation.z=side*.034*weight
-      finger.rotation.x=-.24*squeeze
-      finger.rotation.z=side*.037*squeeze
+      // As the knuckle curls, keep the fingertip hooked around the blade.
+      finger.position.z=restZ+.023*squeeze
+      finger.rotation.x=.24*squeeze
+      finger.rotation.z=side*.06*squeeze
       // Three fingers brace around the grip while the index draws the lever.
       const load=side*lean*.5+side*cadence*.32+compression*2
       grip.forEach((joint,i)=>{

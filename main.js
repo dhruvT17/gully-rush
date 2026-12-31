@@ -1,3 +1,4 @@
+import {loadSurfaces} from './surfaces.js'
 import {shopView,renderShop,models} from './workshop.js'
 import {trace,resetTrace} from './telemetry.js'
 import {buildTown,loadTown} from './world.js'
@@ -109,9 +110,16 @@ const button = (action,label,style='') => '<button data-action="'+action+'" clas
 const bank = () => profile.bank+' coins　·　'+(profile[bestKey()] ? 'Best '+profile[bestKey()].toFixed(2)+' s' : 'First delivery')
 const bestLabel = () => '<small>'+bank()+(saved?'':'　·　Session only')+'</small>'
 
+function toggleView(){
+  profile.clean=!profile.clean
+  document.body.classList.toggle('clean',profile.clean)
+  saved=save(profile)
+}
+
 function show(next,html=''){
   if(next==='ride') previousTime=performance.now()
   mode = next
+  document.body.classList.toggle('clean',profile.clean)
   menu.dataset.screen=next
   const playing = mode==='ride'
   document.body.dataset.helmet=playing?levels.kit:0
@@ -151,7 +159,7 @@ function start(){
 function pause(){
   show('paused','<h2>Paused</h2>'+(mobile?'':'<p>'+footer.innerHTML+'</p>')+'<p>'+Object.entries(models).map(([key,names])=>names[levels[key]]).join(' &middot; ')+'</p><p>'+(mobile?'Hold Lift for a wheelie. Duck under laundry. Use Horn to clear a dog.':'Q lifts the front wheel. Hold E to duck. Use H to clear a dog ahead.')+'</p>'+
     button('resume','Resume')+button('lean','Lean '+(profile.lean?'on':'off'),'secondary')+
-    button('assist','Steering assist '+(profile.assist?'strong':'light'),'secondary')+button('blur','Speed blur '+(blur?'on':'off'),'secondary')+button('shake','Stair feedback '+(profile.shake?'on':'off'),'secondary')+button('graph','Motion graph '+(profile.graph?'on':'off'),'secondary')+button('title','Exit ride','secondary'))
+    button('assist','Steering assist '+(profile.assist?'strong':'light'),'secondary')+button('blur','Speed blur '+(blur?'on':'off'),'secondary')+button('shake','Stair feedback '+(profile.shake?'on':'off'),'secondary')+button('view',profile.clean?'Show HUD':'Hide HUD','secondary')+button('graph','Motion graph '+(profile.graph?'on':'off'),'secondary')+button('title','Exit ride','secondary'))
 }
 function finish(success){
   const duration = elapsed + penalty
@@ -175,6 +183,7 @@ function finish(success){
 const actions={start,shop,title,
   nextCourse:()=>{const i=routes.indexOf(route)+1;if(routes[i]&&available(i)){selectCourse(routes[i]);start()}},
   blur:()=>{blur=!blur;pause()},
+  view:()=>{toggleView();pause()},
   graph:()=>{profile.graph=!profile.graph;saved=save(profile);pause()},
   assist:()=>{profile.assist=!profile.assist;saved=save(profile);pause()},
   shake:()=>{profile.shake=!profile.shake;saved=save(profile);pause()},
@@ -248,6 +257,7 @@ window.onkeydown=e=>{
     else title()
   }else if(mode==='ride'){
     if(e.code==='Space'){ e.preventDefault(); ride.hop=.1 }
+    if(e.code==='KeyV')toggleView()
     if(e.code==='KeyH') horn()
   }
 }
@@ -351,7 +361,8 @@ function instructions(){
 setupTouch(pause,()=>mode==='ride')
 let previousTime=performance.now()
 panel.textContent='Loading the hill…'
-prepare(panel).then(()=>{
+prepare(panel).then(async()=>{
+  await loadSurfaces(mobile)
   lightScene=landscape(world,renderer,sun,mobile)
   return Promise.all([loadArt(),cockpit(renderer,levels),loadTown()])
 }).then(([,renderRide])=>{ draw=renderRide
@@ -401,7 +412,7 @@ renderer.setAnimationLoop(now=>{
     }
     clock.textContent=Math.max(0,route.limit-elapsed-penalty).toFixed(1)+' s'
     stats.textContent=coins+' coins　×'+Math.max(1,combo)
-    if(profile.graph)trace(ride,now)
+    if(profile.graph && !profile.clean)trace(ride,now)
     progress.value=ride.d
     if(now>feedbackUntil) feedback.textContent=''
   }
