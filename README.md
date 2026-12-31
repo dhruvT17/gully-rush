@@ -33,7 +33,7 @@ See [the next playtest plan](NEXT.md) for the proposed handling, art and audio w
 
 Open the workshop, choose a component and drag its 3D preview to rotate it. Stock and all three upgrade levels are available for inspection. The arrow compares the equipped part with the preview. Purchases unlock in order, equip automatically and persist in this browser. Select any owned tier and press Fit to swap for free. Fitted and unlocked levels are saved separately.
 
-The workshop and riding view share Blender wheel meshes and Three.js horns. The full-face helmet is a Blender mesh. Other workshop components use procedural Three.js geometry. The rider sees a visor edge and a drivetrain speed count, since the helmet shell and cassette sit outside the first-person view.
+All 24 previews now use Blender geometry. Run Blender in background with --factory-startup -P Blender/equipment.py to regenerate Blender/Generated/Equipment.blend and Equipment.glb. These supply 19 assemblies with separate material finishes. Enduro.glb supplies the four tread choices and full-face helmet. The riding view shares the workshop horn and wheel meshes. Three.js still draws the instruments, cables, dynamic clothing and street scenery. The rider sees a visor edge and a drivetrain speed count, since the helmet shell and cassette sit outside the first-person view.
 
 Steering assist defaults to Light. Press P to switch to Strong for more help following corners, or to toggle stair feedback and the live graph separately. Cyan tracks speed and gold tracks fork response. The front suspension absorbs stair impacts while the camera stays steadier.
 

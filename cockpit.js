@@ -1,5 +1,6 @@
 import {product,finishes,registerEquipment} from './workshop.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import equipment from './Blender/Generated/Equipment.glb?url'
 import enduro from './Blender/Generated/Enduro.glb?url'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -155,7 +156,8 @@ function computer(bar, assembly) {
 }
 
 export async function cockpit(renderer,levels) {
-  const {scene:rig}=await new GLTFLoader().loadAsync(enduro)
+  const loader=new GLTFLoader()
+  const [{scene:rig},{scene:library}]=await Promise.all([loader.loadAsync(enduro),loader.loadAsync(equipment)])
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(40,1,.05,5)
   camera.position.z=1.86
@@ -166,6 +168,20 @@ export async function cockpit(renderer,levels) {
   scene.add(light,rim,new T.HemisphereLight(0xe9f5ff,0xc4a596,1.6))
   const anodized = new T.MeshStandardMaterial({vertexColors:true,roughness:.37,metalness:.33})
   const fabric = new T.MeshStandardMaterial({vertexColors:true,roughness:.82})
+  // The gloves share a mipmapped twill weave anchored in local mesh space.
+  const weave=new Uint8Array(64*64*4)
+  for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+    const thread=Math.sin((x+y)*Math.PI/4)*Math.cos((x-y)*Math.PI/8)
+    const value=208+Math.round(46*thread)
+    weave.set([value,value,value,255],(y*64+x)*4)
+  }
+  const textile=new T.DataTexture(weave,64,64)
+  textile.wrapS=textile.wrapT=T.RepeatWrapping
+  textile.generateMipmaps=true
+  textile.minFilter=T.LinearMipMapLinearFilter
+  textile.magFilter=T.LinearFilter
+  textile.needsUpdate=true
+  const glove=new T.MeshStandardMaterial({vertexColors:true,map:textile,bumpMap:textile,bumpScale:.0016,roughness:.72})
   const frame=group(scene)
   const bar=group(frame)
   const fork=group(bar)
@@ -176,6 +192,15 @@ export async function cockpit(renderer,levels) {
   function mount(name,parent,material){
     const part=rig.getObjectByName(name)
     if(!part?.geometry?.attributes.color) throw Error('Missing Enduro part or paint: '+name)
+    if(material===glove){
+      const pos=part.geometry.attributes.position
+      const uv=new Float32Array(pos.count*2)
+      for(let i=0;i<pos.count;i++){
+        uv[i*2]=pos.getX(i)*26
+        uv[i*2+1]=(pos.getZ(i)+pos.getY(i)*.53)*26
+      }
+      part.geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
+    }
     part.material=material
     part.scale.multiplyScalar(2)
     part.position.multiplyScalar(2)
@@ -194,7 +219,7 @@ export async function cockpit(renderer,levels) {
     tread.position.set(0,0,0)
     profiles.push(tread)
   }
-  registerEquipment(wheel,profiles,rig.getObjectByName("EnduroHelmet"))
+  registerEquipment(wheel,profiles,rig.getObjectByName("EnduroHelmet"),library)
   // Three unevenly spaced witness marks make rotation legible when the knobs alias.
   const marks=batch(wheel,fabric)
   for(const a of [0,.105,2.55,4.15])for(const s of [-1,1]){
@@ -210,9 +235,9 @@ export async function cockpit(renderer,levels) {
   lowers.scale.z*=1.1
   for (const side of [-1,1]) {
     const suffix=side<0?'L':'R'
-    mount('Palm'+suffix,bar,fabric)
-    const finger=mount('Index'+suffix,bar,fabric)
-    const grip=['Middle','RingDigit','Little'].map(name=>mount(name+suffix,bar,fabric))
+    mount('Palm'+suffix,bar,glove)
+    const finger=mount('Index'+suffix,bar,glove)
+    const grip=['Middle','RingDigit','Little'].map(name=>mount(name+suffix,bar,glove))
     const lever=mount('Lever'+suffix,bar,anodized)
     const wrist=sleeveRig(bar,side,fabric)
     hands.push({side,wrist,grip,finger,lever})

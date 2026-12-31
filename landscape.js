@@ -64,6 +64,15 @@ function paving(roof){
     for(let i=0;i<7;i++)pen.lineTo(x+=rand()*12-4,y+=rand()*8)
     pen.stroke()
   }
+  // Dust settles in low spots and along joints, with occasional mineral streaks.
+  for(let k=0;k<185;k++){
+    const x=rand()*1024,y=rand()*1024,r=12+rand()*54
+    const wash=pen.createRadialGradient(x,y,0,x,y,r)
+    wash.addColorStop(0,k%3?'#54392828':'#eedcb345')
+    wash.addColorStop(1,'#917d5e00')
+    pen.fillStyle=wash
+    pen.fillRect(x-r,y-r,2*r,2*r)
+  }
   const pixels=pen.getImageData(0,0,1024,1024)
   for(let i=0;i<pixels.data.length;i+=4){
     const k=(rand()-.5)*22
@@ -151,7 +160,7 @@ export function street(parent,route){
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   geo.setIndex(indices)
   geo.computeVertexNormals()
-  const road=new T.Mesh(geo,new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.026,vertexColors:true}))
+  const road=new T.Mesh(geo,new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.035,roughness:.86,vertexColors:true}))
   road.receiveShadow=true
   parent.add(road)
   for(const lip of route.ramps){
