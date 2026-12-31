@@ -1,5 +1,6 @@
 let context, master, wind, contact, friction, muted = false
-let lastTick = 0, rearTick=0, lastPedal=0, chain, tire
+let hub, treadNoise, scrape, rotor
+let rearTick=0, lastPedal=0, chain, tire
 let haptics=false, lastPulse=0, previousSkid=0
 let ambience, pan, lastBird=0, lastDistance=0
 const heard=new Set()
@@ -47,6 +48,36 @@ function band(buffer, hz, width) {
   return {filter, gain: gain.gain}
 }
 
+// Schedule repeated contacts on the audio clock so fast pawl clicks and
+// tyre blocks stay evenly spaced even if a video frame arrives late.
+function wheelLoop(teeth,decay,frequency,roughness){
+  const rate=context.sampleRate
+  const buffer=context.createBuffer(1,rate,rate)
+  const data=buffer.getChannelData(0)
+  for(let i=0;i<teeth;i++){
+    const start=Math.round((i+Math.random()*roughness)*rate/teeth)
+    const strength=.52+.48*Math.random()
+    const pitch=2*Math.PI*frequency*(.94+.12*Math.random())
+    for(let j=0;j<rate*decay*6;j++){
+      const t=j/rate
+      const grit=Math.random()*2-1
+      data[(start+j)%rate]+=strength*Math.exp(-t/decay)*
+        (.51*grit+.32*Math.sin(t*pitch)+.17*Math.sin(t*pitch*1.76))
+    }
+  }
+  const source=context.createBufferSource()
+  source.buffer=buffer
+  source.loop=true
+  const gain=context.createGain()
+  gain.gain.value=0
+  source.connect(gain).connect(master)
+  source.start()
+  return (speed,volume,now)=>{
+    source.playbackRate.setTargetAtTime(Math.max(.12,speed),now,.035)
+    gain.gain.setTargetAtTime(volume,now,.025)
+  }
+}
+
 export function enable() {
   if (!window.AudioContext) return
   if (!context) {
@@ -62,6 +93,10 @@ export function enable() {
     friction = band(buffer,1700,1.6)
     chain = band(buffer,3200,4)
     tire = band(buffer,710,2)
+    hub=wheelLoop(92,.0017,2260,.035)
+    treadNoise=wheelLoop(153,.0038,247,.32)
+    scrape=wheelLoop(67,.005,653,.85)
+    rotor=band(buffer,1380,19)
     ambience=band(buffer,730,.85)
     pan=context.createStereoPanner?.()
     if(pan) pan.connect(master)
@@ -165,9 +200,17 @@ export function update(ride,playing,braking,pedalling){
   contact.filter.frequency.setTargetAtTime(95+160*speed,t,.03)
   contact.gain.setTargetAtTime(grip*(.52+.07*Math.sin(ride.d*11)),t,.025)
   const slip=ride.skid
-  const [hz,level,spacing]=rolling[surface(ride.route,ride.d,ride.x)]
+  const ground=surface(ride.route,ride.d,ride.x)
+  const [hz,level,spacing]=rolling[ground]
+  const wheelSpeed=Math.abs(ride.rear.spin)*.36
+  const loose=ground==='stone'||ground==='steps'
+  hub(wheelSpeed/11,playing&&!pedalling?.105*Math.min(1,wheelSpeed/4):0,t)
+  treadNoise(ride.v/10,grip*level*1.14*(1-.7*slip),t)
+  scrape(ride.v/10,grip*slip*(loose?.38:.22),t)
+  rotor.filter.frequency.setTargetAtTime(1180+speed*460+Math.sin(ride.d*2.8)*31,t,.025)
+  rotor.gain.setTargetAtTime(grip*ride.brake*(.18+.21*slip),t,.035)
   friction.filter.frequency.setTargetAtTime(980+slip*1220+speed*365,t,.05)
-  friction.gain.setTargetAtTime(grip*(.16*Math.max(ride.brake,braking?.35:0)+slip*.46),t,.04)
+  friction.gain.setTargetAtTime(grip*(.16*Math.max(ride.brake,braking?.35:0)+slip*.31),t,.04)
   tire.filter.frequency.setTargetAtTime(hz+speed*300,t,.045)
   tire.gain.setTargetAtTime(grip*level*(1+.38*Math.sin(ride.d*2*Math.PI/spacing)),t,.025)
   chain.gain.setTargetAtTime(grip*(pedalling?.048:.026),t,.025)
@@ -179,10 +222,4 @@ export function update(ride,playing,braking,pedalling){
     hit(162,70,.07,.064,0,'triangle')
     lastPedal=t
   }
-  const ticks=pedalling?18*grip:ride.rear.spin*5/(2*Math.PI)
-  if(grip && !muted && t-lastTick>1/ticks){
-    hit(pedalling?780:1850,330,pedalling?.063:.037,.016,0,'triangle')
-    lastTick=t
-  }
 }
-

@@ -20,6 +20,10 @@ export function showControls(playing){
 export function setupTouch(pause,isRiding){
   if(!mobile)return
   document.body.classList.add('touch')
+  // The resource prompt can appear before Ride. Use its trusted activation.
+  document.addEventListener('click',event=>{
+    if(event.isTrusted && !document.fullscreenElement)landscapeMode()
+  },{once:true,capture:true})
   const orientation=()=>{
     rotate.hidden=innerWidth>=innerHeight
     if(!rotate.hidden && isRiding())pause()
@@ -45,12 +49,18 @@ export function setupTouch(pause,isRiding){
   pad.addEventListener('contextmenu',event=>event.preventDefault())
 }
 
+let entering=false
 export async function landscapeMode(){
-  if(!mobile || !document.documentElement.requestFullscreen)return
+  if(!mobile || entering)return
+  const root=document.documentElement
+  const request=root.requestFullscreen || root.webkitRequestFullscreen
+  if(!request)return
+  entering=true
   try{
-    if(!document.fullscreenElement)await document.documentElement.requestFullscreen()
+    if(!document.fullscreenElement && !document.webkitFullscreenElement)
+      await request.call(root,{navigationUI:'hide'})
     await screen.orientation?.lock?.('landscape')
   }catch{
-    // The rotate prompt handles browsers that require manual rotation.
-  }
+    // Keep the rotate prompt and allow a retry on Ride.
+  }finally{entering=false}
 }
