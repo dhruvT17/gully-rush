@@ -21,7 +21,7 @@ Use Blender/fit.py in the Blender Scripting workspace for the grip and axle guid
 
 ## Enduro assets
 
-Open Blender/Generated/Enduro.blend for the full bike. Save manual edits separately. Running Blender in background with --factory-startup -P Blender/bike.py rebuilds both the scene and GLB from bike.py and hands.py. The named front assembly meshes, three spare tread profiles and full-face helmet use vertex colours in the GLB. The rear wheel and chassis stay in Blender. Keep the named pivots intact when modifying geometry. The cockpit camera shortens the apparent fork length for tyre visibility. The physics wheelbase is independent of that projection.
+Open Blender/Generated/Enduro.blend for the full bike. Save manual edits separately. Running Blender in background with --factory-startup -P Blender/bike.py rebuilds both the scene and GLB from bike.py and hands.py. The named front assembly meshes, four risers, shifters, brake controls, three spare tread profiles and full-face helmet use vertex colours in the GLB. The rear wheel and chassis stay in Blender. Keep the named pivots intact when modifying geometry. The cockpit camera shortens the apparent fork length for tyre visibility. The physics wheelbase is independent of that projection.
 
 ## Hillside town kit
 
@@ -33,7 +33,7 @@ See [the next playtest plan](NEXT.md) for the proposed handling, art and audio w
 
 Open the workshop, choose a component and drag its 3D preview to rotate it. Stock and all three upgrade levels are available for inspection. The arrow compares the equipped part with the preview. Purchases unlock in order, equip automatically and persist in this browser. Select any owned tier and press Fit to swap for free. Fitted and unlocked levels are saved separately.
 
-All 24 previews now use Blender geometry. Run Blender in background with --factory-startup -P Blender/equipment.py to regenerate Blender/Generated/Equipment.blend and Equipment.glb. These supply 19 assemblies with separate material finishes. Enduro.glb supplies the four tread choices and full-face helmet. The riding view shares the workshop horn and wheel meshes. Three.js animates the wrist pivots, updates the bike computer and places the street meshes. The rider sees a visor edge and a drivetrain speed count, since the helmet shell and cassette sit outside the first-person view.
+All 24 previews now use Blender geometry. Run Blender in background with --factory-startup -P Blender/equipment.py to regenerate Blender/Generated/Equipment.blend and Equipment.glb. These supply 19 assemblies with separate material finishes. Enduro.glb supplies the four tread choices and full-face helmet. The riding view shares the workshop horn, handlebar and wheel meshes. Three.js animates the wrist pivots, updates the bike computer and places the street meshes. The rider sees a visor edge, the matching shifter and a drivetrain speed count, since the helmet shell and cassette sit outside the first-person view.
 
 Steering assist defaults to Light. Press P to switch to Strong for more help following corners, or to toggle stair feedback and the live graph separately. Cyan tracks speed and gold tracks fork response. The front suspension absorbs stair impacts while the camera stays steadier.
 

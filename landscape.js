@@ -25,7 +25,7 @@ export function place(group,route,d,x=0,height=0){
   return group
 }
 
-function paving(roof){
+function paving(roof,temple){
   const tile=document.createElement('canvas')
   tile.width=tile.height=1024
   const pen=tile.getContext('2d')
@@ -73,6 +73,18 @@ function paving(roof){
     pen.fillStyle=wash
     pen.fillRect(x-r,y-r,2*r,2*r)
   }
+  // Irregular stone flecks and worn mortar, baked into one shared tile.
+  for(let i=0;i<21000;i++){
+    const x=rand()*1024,y=rand()*1024
+    pen.fillStyle=rand()>.5?'#2b292631':'#fff4da3a'
+    pen.fillRect(x,y,1+rand()*3,1+rand()*2)
+  }
+  if(temple){
+    pen.globalCompositeOperation='multiply'
+    pen.fillStyle='#dfdbd7'
+    pen.fillRect(0,0,1024,1024)
+    pen.globalCompositeOperation='source-over'
+  }
   const pixels=pen.getImageData(0,0,1024,1024)
   for(let i=0;i<pixels.data.length;i+=4){
     const k=(rand()-.5)*22
@@ -88,7 +100,7 @@ function paving(roof){
 
 export function street(parent,route){
   const roof=route.id==='rooftop'
-  const map=paving(roof)
+  const map=paving(roof,route.id==='temple')
   const pos=[],uv=[],indices=[],colors=[]
   const blocks=[]
   const matrix=new T.Matrix4(),rot=new T.Quaternion()
@@ -106,7 +118,7 @@ export function street(parent,route){
       const p=route.at(d,width*u/2)
       pos.push(p.x,h,p.z)
       uv.push(.5+u*width/5.8,d/2.9)
-      const shade=(Math.abs(u)===1?.4:1)*(.94+.045*Math.sin(d*1.2+u)+.025*Math.sin(d*.47))
+      const shade=(Math.abs(u)===1?.34:Math.abs(u)>.8?.72:1)*(.94+.045*Math.sin(d*1.2+u)+.025*Math.sin(d*.47))
       colors.push(shade,shade,shade)
     }
   }
@@ -121,8 +133,8 @@ export function street(parent,route){
     for(let i=base;i<base+3;i++) indices.push(i,i+1,i+4,i+4,i+1,i+5)
     const road=route.at(a)
     if(s && Math.round((b-s.start)*5)%2===0){
-      block(b,0,rise/2-.018,road.width,rise+.01,.048,0x81694f)
-      block(b-.027,0,rise-.021,road.width,.028,.057,0xeabe80)
+      block(b,0,rise/2-.018,road.width,rise+.01,.048,0x76695d)
+      block(b-.027,0,rise-.021,road.width,.028,.057,0xc9ad85)
     }
     if(roof && n%3===0){
       // Continuous ridge strip, gutters and low pitched tiles on each side.
@@ -195,10 +207,10 @@ export function landscape(world,renderer,sun){
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   sun.castShadow=true
-  sun.shadow.mapSize.set(1536,1536)
+  sun.shadow.mapSize.set(2048,2048)
   Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,far:90})
   sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.normalBias=.022
+  sun.shadow.normalBias=.013
   sun.shadow.bias=-.00012
   world.add(sun.target)
   world.background=new T.Color(0x9dc8e1)

@@ -138,7 +138,7 @@ function start(){
   show('ride')
 }
 function pause(){
-  show('paused','<h2>Paused</h2><p>'+Object.entries(models).map(([key,names])=>names[levels[key]]).join(' &middot; ')+'</p><p>Q lifts the front wheel. Hold E to duck. Use H to clear a dog ahead.</p>'+
+  show('paused','<h2>Paused</h2><p>'+footer.innerHTML+'</p><p>'+Object.entries(models).map(([key,names])=>names[levels[key]]).join(' &middot; ')+'</p><p>Q lifts the front wheel. Hold E to duck. Use H to clear a dog ahead.</p>'+
     button('resume','Resume')+button('lean','Lean '+(profile.lean?'on':'off'),'secondary')+
     button('assist','Steering assist '+(profile.assist?'strong':'light'),'secondary')+button('blur','Speed blur '+(blur?'on':'off'),'secondary')+button('shake','Stair feedback '+(profile.shake?'on':'off'),'secondary')+button('graph','Motion graph '+(profile.graph?'on':'off'),'secondary')+button('title','Exit ride','secondary'))
 }
@@ -368,7 +368,10 @@ renderer.setAnimationLoop(now=>{
       advance(input)
       head.capture(ride,tick)
     }
-    if(mode==='ride') instructions()
+    if(mode==='ride'){
+      footer.hidden=elapsed>3
+      instructions()
+    }
     clock.textContent=Math.max(0,route.limit-elapsed-penalty).toFixed(1)+' s'
     stats.textContent=coins+' coins　×'+Math.max(1,combo)
     if(profile.graph)trace(ride,now)

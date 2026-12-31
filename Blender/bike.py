@@ -65,8 +65,8 @@ for s in (-1,1):
  tube(ink,.032,(0,0,0),(.15*s,0,0),(.29*s,.035,0),(.5*s,.035,.013),(.78*s,.035,.02),n=20)
  for a,b,r,m in [(0,.13,.039,ink),(.34,.36,.034,gold),(.393,.465,.049,ink),(.47,.49,.039,silver),(.5,.78,.045,black),(.499,.522,.049,red),(.77,.79,.049,jade)]:
   ring((a*s,.035,.013),(b*s,.035,.013),r,m,24)
- for k in range(25):
-  x=(.526+k*.0097)*s
+ for k in range(38):
+  x=(.526+k*.0064)*s
   ring((x,.035,.013),(x+.003*s,.035,.013),.046,tread,16)
  block((.425*s,.038,-.025),(.12,.079,.108),ink)
  block((.425*s,.08,-.032),(.105,.008,.075),tread)
@@ -87,11 +87,65 @@ for s in [-1,1]:
  for y in [-.066,.001]:
   ring((s*.055,y,.05),(s*.055,y,.07),.012,silver,12)
   ring((s*.055,y,.07),(s*.055,y,.071),.007,black,6)
-complete('Riser')
-for s in [-1,1]:
- tube(ink,.014,(0,0,0),(s*.035,-.035,0),(s*.112,-.052,.012),(s*.165,-.044,.016),(s*.185,-.022,.012))
- ring((0,0,-.014),(0,0,.02),.02,gold)
- complete('Lever'+('L' if s<0 else 'R'),(.419*s,-.012,-.042))
+riser=complete('Riser')
+# Each fitted bar shares its grip centres with the hand and lever pivots.
+# Vary the sweep between those centres and the stem on the actual mesh.
+original=riser.data.copy()
+for level in range(4):
+ if level:
+  variant=riser.copy()
+  variant.data=original.copy()
+  scene.collection.objects.link(variant)
+  variant.name='Riser'+str(level)
+  variant.location=v(0,level*1.1,-2.4)
+ else:
+  variant=riser
+ for pt in variant.data.vertices:
+  x=abs(pt.co.x)*2
+  if x<.085 or x>.39:continue
+  t=(x-.085)/.305
+  arch=sin(pi*t)
+  pt.co.z+=.5*arch*[-.026,.018,.043,.078][level]
+  pt.co.y-=.5*arch*[0,.012,.055,.028][level]
+ for face in variant.data.polygons:
+  x=abs(face.center.x)*2
+  if .085<x<.38 and face.material_index==list(variant.data.materials).index(ink):
+   face.material_index=list(variant.data.materials).index([silver,jade,gold,red][level])
+ for side in [-1,1]:
+  for j in range(1+level):
+   x=.17+.024*j
+   arch=sin(pi*(x-.085)/.305)
+   y=.035*(x-.15)/.14+arch*[-.026,.018,.043,.078][level]
+   z=arch*[0,.012,.055,.028][level]
+   ring((side*x,y,z),(side*(x+.009),y+.002,z),.036,ink,24)
+ bands=complete('Band'+str(level))
+ bands.location=variant.location.copy()
+for level,metal in enumerate([silver,jade,gold,red]):
+ for s in [-1,1]:
+  suffix='L' if s<0 else 'R'
+  tube(metal,.014,(0,0,0),(s*.035,-.035,0),(s*.112,-.052,.012),(s*.165,-.044,.016),(s*.185,-.022,.012),n=18)
+  ring((0,0,-.014),(0,0,.02),.02,gold)
+  for i in range(3+level):
+   x=(.11+i*.011)*s
+   ring((x,-.05,.013),(x+.006*s,-.05,.013),.015,black)
+  lever=complete('Lever'+suffix+str(level),(.419*s,-.012,-.042))
+  if level:lever.location=v(s*1.3,level*.6,-2)
+  # Raised, colour-coded brake reservoir with a machined bleed port.
+  block((s*.425,.092,-.037),(.106,.018,.087),metal)
+  for x in [.388,.462]:
+   ring((s*x,.102,-.037),(s*x,.109,-.037),.012,ink,12)
+   ring((s*x,.109,-.037),(s*x,.111,-.037),.006,silver,6)
+  for i in range(1+level):
+   block((s*.425,.103,-.055+i*.011),(.034,.004,.004),black)
+ complete('BrakeCap'+str(level),(0,level*.6,-3.1))
+ # The cassette is behind the rider. Show the matching shifter at the grip.
+ block((.367,.047,.051),(.098,.065,.089),ink)
+ block((.368,.082,.051),(.081,.014,.065),metal)
+ for i in range(9+level):
+  block((.336+i*.0058,.091,.051),(.003,.004,.028),black)
+ ring((.406,.045,.084),(.406,.045,.112),.019,metal,16)
+ tube(ink,.012,(.407,.04,.088),(.46,.02,.114),(.457,-.009,.119))
+ complete('Shifter'+str(level),(0,level*.6,-3.6))
 # Double crown and adjustable damper caps
 for s in [-1,1]:
  x=s*.143
@@ -114,18 +168,18 @@ tube(ink,.035,(-.143,-.76,-.51),(-.09,-.57,-.63),(.09,-.57,-.63),(.143,-.76,-.51
 complete('Lowers')
 # Staggered shoulder knobs, bead stripes, rim, crossed spokes, disc and hub
 def hoop(radius,width,height,m,x=0):
- for i in range(80):
-  t=i*pi/40
-  block((x,radius*cos(t),radius*sin(t)),(width,height,(radius+height/2)*.079),m,t)
+ for i in range(112):
+  t=i*pi/56
+  block((x,radius*cos(t),radius*sin(t)),(width,height,(radius+height/2)*.0564),m,t)
 # Rounded casing, with a slightly flatter centre than a slick road tyre.
-for i in range(80):
+for i in range(112):
  for j in range(16):
-  a=i*2*pi/80;b=j*2*pi/16
+  a=i*2*pi/112;b=j*2*pi/16
   R=.643+.055*cos(b)
   points.append(v(.057*sin(b),R*cos(a),R*sin(a)))
-for i in range(80):
+for i in range(112):
  for j in range(16):
-  k=(i+1)%80;l=(j+1)%16
+  k=(i+1)%112;l=(j+1)%16
   faces.append([i*16+j,k*16+j,k*16+l,i*16+l])
   colors.append(black)
 

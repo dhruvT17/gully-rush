@@ -12,10 +12,10 @@ export function headCamera(){
     const ahead=clamp(3+r.v*.32,4,8)
     const next=r.route.at(r.d+ahead)
     const yaw=r.heading*.72+road.yaw*.06+next.yaw*.22+r.slip*.16
-    const tilt=Math.atan((next.y-road.y)/ahead)-.164-.009*r.brake+.16*r.pitch+.02*r.lift
+    const tilt=Math.atan((next.y-road.y)/ahead)-.185-.009*r.brake+.16*r.pitch+.02*r.lift
     const eyeY=1.46-r.compression*.34-r.duck*.44
-    const fov=73+Math.max(0,r.v-7)*.48
-    const bank=r.lean*.113
+    const fov=78+Math.max(0,r.v-7)*.55
+    const bank=r.lean*.159
     const old=dt?now:null
     const pose=prev || {front:{}}
     prev=old

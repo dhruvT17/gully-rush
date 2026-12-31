@@ -1,3 +1,4 @@
+import {rise} from './route.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import kitURL from './Blender/Generated/Hillside.glb?url'
 import plasterURL from './Blender/Generated/Limewash.png?url'
@@ -10,7 +11,7 @@ export async function loadTown(){
   const textures=new T.TextureLoader()
   const [asset,wall,spray]=await Promise.all([new GLTFLoader().loadAsync(kitURL),
     textures.loadAsync(plasterURL),textures.loadAsync(sprayURL)])
-  for(const name of ['Door0','Door1','StreetLamp','Pennant','House','Bay0','Bay1','OakBark','CedarBark','OakLeaves','CedarLeaves']){
+  for(const name of ['Coping','Drain','Door0','Door1','StreetLamp','Pennant','House','Bay0','Bay1','OakBark','CedarBark','OakLeaves','CedarLeaves']){
     const geo=asset.scene.getObjectByName(name)?.geometry
     if(!geo?.attributes.uv || !geo.attributes.color)throw Error('Missing hillside mesh: '+name)
     kit[name]=geo
@@ -22,6 +23,7 @@ export async function loadTown(){
   }
   kit.wall=new T.MeshStandardMaterial({map:wall,bumpMap:wall,bumpScale:.012,roughness:.97})
   kit.joinery=new T.MeshStandardMaterial({vertexColors:true,roughness:.72})
+  kit.door=new T.MeshStandardMaterial({vertexColors:true,roughness:.68,map:wall,bumpMap:wall,bumpScale:.006})
   kit.cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.94,side:T.DoubleSide})
   kit.leaf=new T.MeshLambertMaterial({map:spray,alphaTest:.38,side:T.DoubleSide,alphaToCoverage:true})
 }
@@ -301,7 +303,7 @@ export function buildTown(world, route) {
     } else {
       const door=pt(0,0,0)
       door.yaw+=side*Math.PI/2
-      form(kit['Door'+id%2],door,1,1,1,0xffffff,kit.joinery)
+      form(kit['Door'+id%2],door,1,1,1,0xffffff,kit.door)
       if (temple || id%3===1) {
         part(-.25,2.44,0,.57,.14,1.81,trim,timber)
         for(let j=-7;j<=7;j++) {
@@ -512,7 +514,19 @@ export function buildTown(world, route) {
       const height=route.id==='temple'?1.92:1.15
       const point=(y)=>coordinate(anchor,side,0,y,0)
       form(box,point(height/2-.23),.47,height+.46,.408,0xac9888,stone)
-      form(box,point(height+.02),.52,.12,.41,0x796353)
+      const coping=point(height+.02)
+      coping.yaw+=Math.PI/2
+      form(kit.Coping, coping,.82,1,1.28,0xffffff,kit.joinery)
+      // A continuous grab rail follows the grade, outside the riding line.
+      const rail=coordinate(anchor,side,-.232,1.02,0)
+      const next=route.at(d+.4,side*(route.at(d+.4).width/2+.32))
+      beam(rail,coordinate(next,side,-.232,1.02,0),.049,0x796958)
+      if(j%4===0)beam(rail,coordinate(anchor,side,-.16,.93,0),.034,0x483a2e)
+      if(j%7===2){
+        const drain=route.at(d,side*(route.at(d).width/2-.21))
+        drain.y=route.at(flight.start).y-j*rise+.008
+        form(kit.Drain,drain,.84,1,1,0xffffff,kit.joinery)
+      }
       if(j%5===0) form(kit.OakLeaves,point(height-.12),.14,.078,.21,0xb5cf92,kit.leaf)
     }
   }

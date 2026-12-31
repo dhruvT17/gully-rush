@@ -2,9 +2,9 @@ import * as T from 'three'
 import {parts,prices} from './progress.js'
 
 let wheelParts,inventory
-export function registerEquipment(wheel,profiles,helmet,library){
+export function registerEquipment(wheel,profiles,helmet,library,risers){
   inventory=library
-  wheelParts={helmet,rim:wheel.getObjectByName('Casing'),hub:wheel.getObjectByName('Wheel'),profiles}
+  wheelParts={risers,helmet,rim:wheel.getObjectByName('Casing'),hub:wheel.getObjectByName('Wheel'),profiles}
 }
 export const finishes=[0xc4cbd2,0x43dab8,0xff9930,0xef5246]
 export const models={
@@ -29,9 +29,15 @@ export function product(id,n){
  if(id==='tyres'){
    for(const part of [wheelParts.rim,wheelParts.hub,wheelParts.profiles[n]]){
      const preview=new T.Mesh(part.geometry.clone(),part.material.clone())
-     preview.scale.set(.754+.017*n,.83,.83)
+     preview.scale.set(.754+.017*n,.89,.89)
      preview.rotation.y=-Math.PI/2
      body.add(preview)
+   }
+ }else if(id==='bars'){
+   for(const mesh of wheelParts.risers[n].children){
+     const copy=new T.Mesh(mesh.geometry.clone(),mesh.material.clone())
+     copy.scale.copy(mesh.scale)
+     body.add(copy)
    }
  }else if(id==='kit'&&n===3){
    body.add(new T.Mesh(wheelParts.helmet.geometry.clone(),new T.MeshStandardMaterial({

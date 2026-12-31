@@ -197,6 +197,31 @@ for j in range(8):
  for a,b,col in [(0,.09,210),(.09,.94,255),(.94,1,194)]:
   face([point(j,b),point(j+1,b),point(j+1,a),point(j,a)],(col,col,col))
 finish('Pennant',(6,-3,1))
+# Cast iron storm drain with a recessed grate and raised perimeter.
+iron=(74,80,77)
+box(0,0,-.013,.39,.29,.02,(36,42,44))
+for side in [-1,1]:
+ box(side*.187,0,0,.016,.29,.018,iron)
+ box(0,side*.136,0,.37,.017,.018,iron)
+for i in range(13):
+ box((i-6)*.027,0,0,.013,.26,.016,iron)
+box(0,0,.002,.36,.018,.018,iron)
+finish('Drain',(4,-4,.1))
+# Rough stone coping with chipped edges on the downhill side.
+for i in range(3):
+ x=(i-1)*.164
+ top=.052+r(-.009,.007)
+ shade=r(.81,1.17)
+ col=tuple(c*shade for c in (155,139,120))
+ section=[(-.198,-.055),(.198,-.055),(.198,top-.017),(.175,top),(-.168,top),(-.198,top-.023)]
+ ends=[[(x+dx,y,z) for y,z in section] for dx in [-.081,.081]]
+ for j in range(6):
+  k=(j+1)%6
+  face([ends[0][j],ends[0][k],ends[1][k],ends[1][j]],col)
+ for end in ends:
+  for j in range(1,5):
+   face([end[0],end[j],end[j+1]],col)
+finish('Coping',(5,-4,.1))
 for area in bpy.context.screen.areas:
  if area.type=='VIEW_3D':
   sp=area.spaces.active;sp.shading.type='MATERIAL';sp.overlay.show_overlays=False

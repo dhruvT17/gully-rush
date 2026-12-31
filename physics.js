@@ -74,9 +74,17 @@ function turnBike(r, input, road, pitch, dt) {
   const speedFactor = clamp((r.v - 3) / 8, 0, 1)
   const slipTarget = steering * r.skid * speedFactor * 0.38
   r.slip = damp(r.slip, slipTarget, r.skid > 0.2 ? 8 : 5.5, dt)
+  // Under hard braking the front tyre has less grip available to turn.
+  // The rear can still contribute until a skid unloads it.
   const capacity = (frontGrip * r.frontLoad + rearGrip * (1 - r.frontLoad)) * Math.cos(pitch)
+  const brakingLoad = r.brake * (1 - .3*r.skid)
+  const cornerGrip = capacity * Math.sqrt(1 - .28*brakingLoad**2)
   const steeringRate = r.v * Math.tan(r.bar) / wheelbase
-  const rate = clamp(steeringRate + r.slip * 1.9, -capacity / r.v, capacity / r.v)
+  const demand = steeringRate + r.slip * 1.9
+  const limit = cornerGrip / r.v
+  // Blend into the grip limit so a brake tap does not snap the frame.
+  const blend = clamp((Math.abs(demand) / limit - .8) / .4, 0, 1)
+  const rate = Math.sign(demand) * Math.min(limit, Math.abs(demand) - .2*limit*blend**2)
   r.heading += rate * dt
   // Critically damped bank response keeps one-tick corrections from snapping
   // the bars and camera. The target follows actual lateral acceleration.
@@ -173,10 +181,10 @@ export function step(r, input, dt) {
     r.vy -= r.airGravity * dt
     // Keep orientation responsive while airborne, but preserve the launch
     // vector until the tyres touch down.
-    r.bar = damp(r.bar, .075 * (input.turn || 0), 6, dt)
+    r.bar = damp(r.bar, .21 * (input.turn || 0), 8, dt)
     r.steering = damp(r.steering, r.bar * 2, 6, dt)
     r.rollRate = damp(r.rollRate, 0, 12, dt)
-    r.lean = damp(r.lean, 0, 4, dt)
+    r.lean = damp(r.lean, .22*(input.turn || 0), 5, dt)
     r.slip = damp(r.slip, 0, 5, dt)
     if (r.y <= route.rampHeight(r.d)) {
       if (route.gap?.(r.d)) {
