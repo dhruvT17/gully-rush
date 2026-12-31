@@ -284,7 +284,7 @@ function valleyLight(renderer){
 export function landscape(world,renderer,sun,mobile=false){
   world.environment=valleyLight(renderer)
   world.environmentIntensity=.26
-  sun.shadow.radius=2.1
+  sun.shadow.radius=2.8
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   sun.castShadow=true
@@ -298,7 +298,7 @@ export function landscape(world,renderer,sun,mobile=false){
   world.fog=new T.FogExp2(0xffeed5,.023)
   const skylight=world.children.find(light=>light.isHemisphereLight)
   // Soft light bouncing from the valley reaches shaded timber and stone.
-  const bounce=new T.DirectionalLight(0xb9dafa,.42)
+  const bounce=new T.DirectionalLight(0xb9dafa,.31)
   bounce.position.set(9,10,7)
   world.add(bounce)
   const texture=new T.TextureLoader().load(mountains)
@@ -318,12 +318,12 @@ export function landscape(world,renderer,sun,mobile=false){
     if(lastTrack===track && Math.abs(lastShadow-d)<(mobile?3:1.25)) return
     const temple=track==='temple',roof=track==='rooftop'
     if (lastTrack!==track) {
-      sun.color.setHex(roof?0xffcd8c:temple ? 0xffe7c4 : 0xffefdb)
-      sun.intensity=temple?3.92:3.77
+      sun.color.setHex(roof?0xffcd8c:temple ? 0xffdbad : 0xffe3be)
+      sun.intensity=temple?4.36:4.18
       if (skylight) {
-        skylight.color.setHex(temple ? 0xd8e4ff : 0xe1f1ff)
+        skylight.color.setHex(temple ? 0xc6dbff : 0xd2eaff)
         skylight.groundColor.setHex(temple ? 0xad9a8f : 0xbdab98)
-        skylight.intensity=temple?1.24:1.36
+        skylight.intensity=temple?1.12:1.18
       }
       world.fog.color.setHex(roof?0xf3c8a6:temple ? 0xf5d9c5 : 0xebebde)
       world.fog.density=roof?.0145:temple?.0205:.0178

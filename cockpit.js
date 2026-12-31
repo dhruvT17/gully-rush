@@ -143,8 +143,8 @@ export async function cockpit(renderer,levels,sun,mobile) {
   function mount(name,parent,material){
     const part=rig.getObjectByName(name)
     if(!part?.geometry?.attributes.color) throw Error('Missing Enduro part or paint: '+name)
-    if(material===glove || material===sleeveFabric){
-      const frequency=material===glove?16:26
+    if(material===sleeveFabric){
+      const frequency=26
       const pos=part.geometry.attributes.position
       const uv=new Float32Array(pos.count*2)
       for(let i=0;i<pos.count;i++){
@@ -190,9 +190,28 @@ export async function cockpit(renderer,levels,sun,mobile) {
   mount('Lowers',fork,anodized)
   for (const side of [-1,1]) {
     const suffix=side<0?'L':'R'
-    const palm=mount('Palm'+suffix,bar,glove)
-    const finger=mount('Index'+suffix,bar,glove)
-    const grip=['Middle','RingDigit','Little'].map(name=>mount(name+suffix,bar,glove))
+    const skeleton=rig.getObjectByName('HandRig'+suffix)
+    const skin=skeleton.getObjectByName('Glove'+suffix)
+    if(!skin?.isSkinnedMesh)throw Error('Missing rigged glove '+suffix)
+    const pos=skin.geometry.attributes.position
+    const uv=new Float32Array(pos.count*2)
+    for(let i=0;i<pos.count;i++){
+      uv[i*2]=pos.getX(i)*11
+      uv[i*2+1]=(pos.getZ(i)+pos.getY(i)*.5)*11
+    }
+    skin.geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
+    skin.material=glove
+    skeleton.updateWorldMatrix(true,true)
+    const joints={}
+    for(const bone of skin.skeleton.bones){
+      const inverse=bone.getWorldQuaternion(new T.Quaternion()).invert()
+      const axis=new T.Vector3(1,0,0).applyQuaternion(inverse)
+      const rest=bone.quaternion.clone()
+      joints[bone.name.slice(0,-1)]=angle=>bone.quaternion.copy(rest).multiply(delta.setFromAxisAngle(axis,angle))
+    }
+    const delta=new T.Quaternion()
+    skeleton.scale.setScalar(2)
+    bar.add(skeleton)
     const levers=Array.from({length:4},(_,level)=>{
       const lever=mount('Lever'+suffix+level,bar,anodized)
       lever.position.set(side*.419,-.012,-.042)
@@ -202,7 +221,7 @@ export async function cockpit(renderer,levels,sun,mobile) {
     const sleeve=mount('Sleeve'+suffix,wrist,sleeveFabric)
     sleeve.position.set(0,0,0)
     mount('Cable'+suffix,bar,anodized)
-    hands.push({side,wrist,grip,finger,restZ:finger.position.z,levers,palm,
+    hands.push({side,wrist,joints,levers,
       restAxis:new T.Vector3(side,-.135,.54).normalize()})
   }
   // Solve the elbow in bar space with a fixed grip and a moving shoulder.
@@ -383,22 +402,21 @@ export async function cockpit(renderer,levels,sun,mobile) {
     fork.position.set(0,travel,travel*.49)
     wheel.rotation.x=-ride.front.rotation
     for (const hand of hands) {
-      const {side,levers,grip,finger,restZ,palm}=hand
+      const {side,levers,joints}=hand
       const squeeze=Math.max(brake,side>0 ? skid : 0)
       levers[levels.brakes].rotation.y=-side*.205*squeeze
-      const weight=side*lean*.42+brace*.52+impact*.46
-      palm.rotation.x=-.056*weight
-      palm.rotation.z=side*.034*weight
-      // As the knuckle curls, keep the fingertip hooked around the blade.
-      finger.position.z=restZ+.014*squeeze
-      finger.rotation.x=-.154*squeeze
-      finger.rotation.y=-side*.108*squeeze
-      // Three fingers brace around the grip while the index draws the lever.
-      const load=side*lean*.5+side*cadence*.32+compression*2
-      grip.forEach((joint,i)=>{
-        joint.rotation.x=-(.065*squeeze+.034*load+.026*airborne)*(1-i*.18)
-        joint.rotation.z=side*(i-1)*.018*squeeze
-      })
+      const load=.018*side*lean+.012*cadence+.18*compression
+      joints.Wrist(load+.021*brace)
+      joints.Palm(-.85*load-.019*brace)
+      joints.Index0(-.048*squeeze)
+      joints.Index1(-.134*squeeze)
+      joints.Index2(-.095*squeeze)
+      joints.Thumb1(.046*squeeze)
+      for(const digit of ['Middle','RingDigit','Little']){
+        joints[digit+'0'](-load)
+        joints[digit+'1'](-.041*squeeze+.016*airborne)
+        joints[digit+'2'](-.028*squeeze)
+      }
       aimSleeve(hand,.12+.06*airborne,.07*duck+.06*brace,.1*side*lean+.045*side*cadence)
     }
     if(wide)showSpeed(v,levels.gears)

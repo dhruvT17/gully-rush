@@ -333,26 +333,66 @@ for s in [-1,1]:
  old=set(scene.objects)
  hand(s)
  new=set(scene.objects)-old
- for prefix,x in [('Palm',None),('Index',-75),('Middle',-25),('RingDigit',23),('Little',67)]:
-  parts=[o for o in new if o.name.startswith(prefix)]
-  bpy.ops.object.select_all(action='DESELECT')
-  for o in parts:o.select_set(True)
-  bpy.context.view_layer.objects.active=parts[0]
-  new=new.difference(parts)
-  bpy.ops.object.join()
-  o=bpy.context.object;o.name=prefix+('L' if s<0 else 'R')
-  # Round the glove shells and the edges of each isolated protective pad.
-  mod=o.modifiers.new('Tailored edges','SUBSURF')
-  mod.levels=1
-  mod.render_levels=1
-  bpy.ops.object.modifier_apply(modifier=mod.name)
-  pivot=v(s*x*.00083,.031,.043) if x is not None else Vector()
+ suffix='L' if s<0 else 'R'
+ def local(x,y,z):
+  return v(s*(.651+.00083*x),.035+.00074*y,.022+.0008*z)
+ bones=bpy.data.armatures.new('Skeleton'+suffix)
+ rig=bpy.data.objects.new('HandRig'+suffix,bones)
+ scene.collection.objects.link(rig)
+ rig.show_in_front=True
+ bones.display_type='STICK'
+ bpy.context.view_layer.objects.active=rig
+ bpy.ops.object.mode_set(mode='EDIT')
+ segments={}
+ def joint(name,a,b,parent=None):
+  bone=bones.edit_bones.new(name+suffix)
+  bone.head=local(*a)
+  bone.tail=local(*b)
+  if parent:bone.parent=bones.edit_bones[parent+suffix]
+  segments[name]=(bone.head.copy(),bone.tail.copy())
+ joint('Wrist',(65,-19,139),(24,6,72))
+ joint('Palm',(24,6,72),(0,45,-12),'Wrist')
+ digits={'Thumb':[(-34,-4,76),(-72,-25,46),(-92,-53,1),(-67,-54,-60)],
+         'Index':[(-75,63,6),(-80,29,-74),(-94,-83,-129),(-95,-149,-95)]}
+ for name,x,y in [('Middle',-25,70),('RingDigit',23,66),('Little',67,57)]:
+  digits[name]=[(x,y,5),(x,32,-69),(x,-29,-82),(x,-53,-20)]
+ for name,path in digits.items():
+  for j in range(3):
+   joint(name+str(j),path[j],path[j+1],'Palm' if not j else name+str(j-1))
+ bpy.ops.object.mode_set(mode='OBJECT')
+ bpy.ops.object.select_all(action='DESELECT')
+ for o in sorted(new,key=lambda obj:obj.name):
+  o.select_set(True)
+  part='Thumb' if o.name.startswith('Palm thumb') else o.name.split()[0]
   for pt in o.data.vertices:
-   pt.co.x*=.83
-   pt.co.y*=.80
-   pt.co.z*=.74
-   pt.co=pt.co*.5-pivot
-  o.location=v(s*.651,.035,.022)+pivot
+   x,y,z=pt.co
+   pt.co=local(s*x*1000,z*1000,-y*1000)
+  o.vertex_groups.new(name=part).add(list(range(len(o.data.vertices))),1,'REPLACE')
+ bpy.context.view_layer.objects.active=o
+ bpy.ops.object.join()
+ glove=bpy.context.object
+ glove.name='Glove'+suffix
+ groups={key:glove.vertex_groups.new(name=key+suffix) for key in segments}
+ for pt in glove.data.vertices:
+  part=glove.vertex_groups[pt.groups[0].group].name
+  candidates=['Palm','Wrist'] if part=='Palm' else ['Palm']+[part+str(i) for i in range(3)]
+  weights={}
+  for key in candidates:
+   base_point,end=segments[key]
+   axis=end-base_point
+   t=max(0,min(1,(pt.co-base_point).dot(axis)/axis.length_squared))
+   dist=(pt.co-base_point-axis*t).length
+   weights[key]=1/(dist*dist+.000045)**2
+  total=sum(weights.values())
+  for key,w in weights.items():groups[key].add([pt.index],w/total,'REPLACE')
+ for key in ['Palm',*digits]:
+  glove.vertex_groups.remove(glove.vertex_groups[key])
+ smooth=glove.modifiers.new('Tailored edges','SUBSURF')
+ smooth.levels=smooth.render_levels=1
+ bpy.ops.object.modifier_apply(modifier=smooth.name)
+ for face in glove.data.polygons:face.use_smooth=True
+ glove.parent=rig
+ glove.modifiers.new('Finger articulation','ARMATURE').object=rig
 # Full-face enduro helmet. Cross sections taper into the cheek pads and
 # wrap around a recessed eye port. Shop uses this assembled shell in place.
 shell=mat('Helmet lacquer','ce3922',.22)
@@ -467,6 +507,7 @@ bpy.ops.wm.save_as_mainfile(filepath=str(out/'Enduro.blend'))
 for o in list(scene.objects):
  if o.name=='Chassis' or o.name.startswith('Rear'):continue
  o.select_set(True)
+ if o.type!="MESH":continue
  mesh=o.data
  attr=mesh.color_attributes.new(name='Color',type='BYTE_COLOR',domain='CORNER')
  for poly in mesh.polygons:

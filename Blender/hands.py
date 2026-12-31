@@ -17,9 +17,9 @@ def hand(s):
             shader.inputs["Roughness"].default_value = roughness
         return material
 
-    nylon = mat("nylon", "0c5aaa", .88)
-    panel = mat("back panel", "238fdf", .7)
-    seam = mat("binding", "dae9ef", .76)
+    nylon = mat("nylon", "163c61", .88)
+    panel = mat("back panel", "2372a1", .7)
+    seam = mat("binding", "ffad45", .76)
     suede = mat("suede", "161920", .85)
     guard = mat("knuckle", "22272e", .44)
     thread = mat("piping", "444c57", .75)
@@ -82,6 +82,12 @@ def hand(s):
     for z in (26,41):
         sweep("Palm flash",[(20,95,z,2,2),(44,92,z-8,4,2),
               (63,86,z-14,4,2),(79,78,z-17,2,2)],seam,10)
+    for side in (-1,1):
+        for j in range(8):
+            z=9+j*9
+            x=12+side*74+j*3
+            y=78-j*3
+            sweep("Palm binding",[(x,y,z,1.6,1.6),(x+2,y-2,z+6,1.6,1.6)],thread,6)
     sweep("Palm cuff",[(23,-6,69,91,75),(29,-9,78,105,79),(46,-16,104,112,76),
           (63,-21,122,99,72),(79,-25,129,85,61)],suede,24,.87)
     sweep("Palm strap",[(26,55,73,57,5),(32,59,79,73,10),

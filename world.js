@@ -36,6 +36,16 @@ export async function loadTown(){
     map.anisotropy=4
   }
   kit.wall=new T.MeshStandardMaterial({...surfaces.stucco,roughness:.95})
+  // Offset each facade's scanned plaster and stain the sill and eaves.
+  kit.wall.onBeforeCompile=shader=>{
+    shader.vertexShader='varying float wallLight;\n'+shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+      vec2 offset=fract(instanceMatrix[3].xz*.137);
+      vec2 tile=uv*vec2(1.25,1.6)+offset;
+      vMapUv=vNormalMapUv=vRoughnessMapUv=vAoMapUv=tile;
+      wallLight=.58+.42*smoothstep(0.,.15,min(uv.y,1.-uv.y));`)
+    shader.fragmentShader='varying float wallLight;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      diffuseColor.rgb*=wallLight;`)
+  }
   kit.ivy=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   kit.joinery=new T.MeshStandardMaterial({vertexColors:true,roughness:.64})
   kit.masonry=new T.MeshStandardMaterial({map:wall,bumpMap:wall,bumpScale:.012,vertexColors:true,roughness:.93,side:T.DoubleSide})
@@ -178,6 +188,15 @@ export function buildTown(world, route) {
     part(1.66,-2.75,0,4.76,5.5,span+.025,0xc2a37d,stone)
     part(1.65,-.10,0,4.91,.21,span+.08,0xe6c298,lime)
     form(kit.House,pt(depth/2,height/2,0),depth,height,span,plaster,kit.wall)
+    // Deep cornice, exposed rafter ends and metal flashing.
+    part(-.24,height-.09,0,.58,.115,span+.26,walnut,timber)
+    part(-.48,height-.04,0,.13,.065,span+.34,0x596264)
+    for(let along=-half+.23;along<half;along+=.52)
+      part(-.23,height-.22,along,.54,.15,.095,oak,timber)
+    if(id%3===1){
+      part(-.13,2.78,0,.32,.095,span+.08,walnut,timber)
+      for(let j=0;j<3;j++)ivy(pt(-.29,2.78,half-.66-j*.61),side,.72,.47+.22*j)
+    }
     // Drainpipe, brackets and a rain shoe beside the corner post.
     if(span>3.8){
       const z=half-.24
@@ -257,7 +276,13 @@ export function buildTown(world, route) {
       for(const z of [-span*.26,span*.26]) planter(pt(-.26,3.4,z),0xf53e73)
     }
     if (shop) {
-      part(-.08,1.35,0,.19,2.53,span-.48,0x38221c)
+      part(-.08,1.35,0,.19,2.53,span-.48,0x241e1b,timber)
+      for(const z of [-half+.31,0,half-.31])part(-.22,1.42,z,.18,2.72,.13,walnut,timber)
+      for(const z of [-span*.23,span*.23]){
+        part(-.35,2.46,z,.026,.42,.026,0x28251d)
+        form(vessel,pt(-.35,2.23,z),.24,.16,.24,0x875439)
+        form(vessel,pt(-.35,2.11,z),.14,.13,.14,0xffda93)
+      }
       part(-.24,1.74,0,.43,.095,span-.64,oak)
       part(-.34,.45,0,.68,.91,span-.53,trim,timber)
       part(-.36,.92,0,.79,.09,span-.38,0xd6925d)
@@ -417,11 +442,11 @@ export function buildTown(world, route) {
     }
     for(const a of [-2.25,.56,1.45])ivy(fence(a,height,.132),side,1.14+.32*Math.sin(id+a),high?1:.53)
     const species=id%2?'Cedar':'Oak'
-    const pos=pt(-.72,0,0)
+    const pos=pt(-.83,0,0)
     pos.yaw+=id*2.4
     const h=.97+.075*(id%5)
-    form(kit[species+'Bark'],pos,1.23,h,1.23,0xffffff,kit.joinery)
-    form(kit[species+'Leaves'],pos,1.23,h,1.23,id%2?0x80bfaa:0xfff6c7,kit.leaf)
+    form(kit[species+'Bark'],pos,1.32,h,1.32,0xffffff,kit.joinery)
+    form(kit[species+'Leaves'],pos,1.32,h,1.32,id%2?0x80bfaa:0xfff6c7,kit.leaf)
     for(let n=-1;n<=1;n++){
       const brush=pt(-2.06,-.21,n*1.53)
       brush.yaw+=n*1.8
