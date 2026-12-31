@@ -12,6 +12,11 @@ const breeze={value:0}
 export function animateTown(time){breeze.value=time}
 function wind(material){
   material.onBeforeCompile=shader=>{
+    if(material===kit.leaf){
+      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+        outgoingLight+=diffuseColor.rgb*vec3(1.1,1.,.4)*(.18+rim*.38+float(!gl_FrontFacing)*.26);
+        #include <opaque_fragment>`)
+    }
     shader.uniforms.breeze=breeze
     shader.vertexShader='uniform float breeze;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>',`#include <begin_vertex>
@@ -44,7 +49,9 @@ export async function loadTown(){
       vMapUv=vNormalMapUv=vRoughnessMapUv=vAoMapUv=tile;
       wallLight=.58+.42*smoothstep(0.,.15,min(uv.y,1.-uv.y));`)
     shader.fragmentShader='varying float wallLight;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-      diffuseColor.rgb*=wallLight;`)
+      vec3 patina=texture2D(map,vMapUv*.31+vec2(.2,.7)).rgb;
+      float grime=1.-smoothstep(.0,.37,wallLight-.58);
+      diffuseColor.rgb*=wallLight*mix(vec3(1.),patina*vec3(.91,.84,.71),.24+.64*grime);`)
   }
   kit.ivy=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   kit.joinery=new T.MeshStandardMaterial({vertexColors:true,roughness:.64})

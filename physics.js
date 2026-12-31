@@ -152,7 +152,8 @@ export function step(r, input, dt) {
   const drifting = input.skid && input.turn && r.grounded && r.v > 4.5
   r.skid = damp(r.skid, drifting ? 1 : 0, drifting ? 9 : 6, dt)
   const flight = route.flight(d)
-  const pitch = Math.atan(road.grade - (route.ramp(d) ? rampRise / rampRun : 0))
+  const deck = route.sideDeck(d,r.x)
+  const pitch = Math.atan(road.grade - (deck?.rise ?? (route.ramp(d) ? rampRise : 0))/rampRun)
   if (r.grounded) {
     turnBike(r, input, road, pitch, dt)
     const effort = r.pedal * (2.45 - .075 * r.v)
@@ -172,13 +173,18 @@ export function step(r, input, dt) {
   r.x += velocity * Math.sin(relative) * dt
   const next = route.at(r.d)
   if (r.grounded) {
-    const lip = route.ramps.find(l => d < l && r.d >= l)
+    const lip = deck && r.d >= deck.lip ? deck.lip : route.ramps.find(l => d < l && r.d >= l)
     if (r.hop > 0 || lip !== undefined) {
       r.takeoff = r.hop > 0 ? 'hop' : 'ramp'
       r.airGravity = r.hop > 0 ? hopGravity : gravity
+      // Angle the outside lip toward the landing chord, then fly ballistically.
+      if(deck && !r.hop){
+        const reach=Math.min(6,velocity*.32)
+        r.heading+=.5*(route.at(r.d+reach).yaw-next.yaw)
+      }
       r.airSpeed = velocity
-      r.vy = -r.v * Math.sin(pitch) + (r.hop > 0 ? 4.55 : 1.15)
-      r.y = route.rampHeight(d)
+      r.vy = -r.v * Math.sin(pitch) + (r.hop > 0 ? 4.55 : deck ? .38 : 1.15)
+      r.y = route.rampHeight(d,r.x)
       r.hop = 0
       r.grounded = false
     }
@@ -194,7 +200,7 @@ export function step(r, input, dt) {
     r.rollRate = damp(r.rollRate, 0, 12, dt)
     r.lean = damp(r.lean, .22*(input.turn || 0), 5, dt)
     r.slip = damp(r.slip, 0, 5, dt)
-    if (r.y <= route.rampHeight(r.d)) {
+    if (r.y <= route.rampHeight(r.d,r.x)) {
       if (route.gap?.(r.d)) {
         r.missedGap = true
         return

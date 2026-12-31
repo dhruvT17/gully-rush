@@ -219,6 +219,23 @@ export function street(parent,route){
   }
   buildSurface(stone,new T.MeshStandardMaterial({...surfaces.street,roughness:.91,vertexColors:true}))
   if(cast.pos.length)buildSurface(cast,aggregate())
+  for(const {lip,side,width:w,rise} of route.sideRamps){
+    for(let i=0;i<16;i++){
+      const d=lip-rampRun+(i+.5)*rampRun/16
+      const {width,grade,curve}=route.at(d)
+      const x=side*(width/2-.09-w/2)
+      const h=route.rampHeight(d,x)
+      const arc=1-x*curve
+      const pitch=-Math.atan((grade-rise/rampRun)/arc)
+      const len=rampRun/16*arc/Math.cos(pitch)+.006
+      block(d,x,h/2-.026,w,h+.012,len,0x513522,pitch)
+      block(d,x,h-.011,w,.022,len,i%3?0x906342:0x815539,pitch)
+      for(const edge of [-1,1])
+        block(d,x+edge*(w/2-.05),h+.002,.056,.006,len,0xf3b343,pitch)
+      if(i>10 && i<15)for(const e of [-1,1])
+        block(d,x+e*(14-i)*.064,h+.003,.102,.008,len,0xffedbc,pitch)
+    }
+  }
   for(const lip of route.ramps){
     for(let i=0;i<16;i++){
       const d=lip-rampRun+(i+.5)*rampRun/16
@@ -284,7 +301,7 @@ function valleyLight(renderer){
 export function landscape(world,renderer,sun,mobile=false){
   world.environment=valleyLight(renderer)
   world.environmentIntensity=.26
-  sun.shadow.radius=2.8
+  sun.shadow.radius=2.05
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   sun.castShadow=true
@@ -318,7 +335,7 @@ export function landscape(world,renderer,sun,mobile=false){
     if(lastTrack===track && Math.abs(lastShadow-d)<(mobile?3:1.25)) return
     const temple=track==='temple',roof=track==='rooftop'
     if (lastTrack!==track) {
-      sun.color.setHex(roof?0xffcd8c:temple ? 0xffdbad : 0xffe3be)
+      sun.color.setHex(roof?0xffcd8c:temple ? 0xffe5bf : 0xffebcd)
       sun.intensity=temple?4.36:4.18
       if (skylight) {
         skylight.color.setHex(temple ? 0xc6dbff : 0xd2eaff)
@@ -334,6 +351,6 @@ export function landscape(world,renderer,sun,mobile=false){
     const x=p.x+Math.sin(p.yaw)*9,z=p.z-Math.cos(p.yaw)*9
     sun.target.position.set(x,p.y-2,z)
     // A fixed world-space light direction keeps shadows stable on switchbacks.
-    sun.position.set(x-(temple?20:13),p.y+(roof?18:temple?26:31),z-(temple?15:19))
+    sun.position.set(x-(temple?16:13),p.y+(roof?18:temple?32:34),z-(temple?15:19))
   }
 }

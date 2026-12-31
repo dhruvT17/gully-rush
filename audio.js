@@ -16,9 +16,9 @@ function pulse(duration,priority=false){
   lastPulse=now
 }
 
-export function surface(route,d){
+export function surface(route,d,x=0){
   if(route.flight(d)) return 'steps'
-  if(route.ramp(d)) return 'ramp'
+  if(route.ramp(d)||route.sideDeck?.(d,x)) return 'ramp'
   if(route.id==='rooftop') return 'tile'
   const paved=route.id==='temple'
     ? d<76 || (d>=126 && d<232) || (d>=310 && d<403)
@@ -165,7 +165,7 @@ export function update(ride,playing,braking,pedalling){
   contact.filter.frequency.setTargetAtTime(95+160*speed,t,.03)
   contact.gain.setTargetAtTime(grip*(.52+.07*Math.sin(ride.d*11)),t,.025)
   const slip=ride.skid
-  const [hz,level,spacing]=rolling[surface(ride.route,ride.d)]
+  const [hz,level,spacing]=rolling[surface(ride.route,ride.d,ride.x)]
   friction.filter.frequency.setTargetAtTime(980+slip*1220+speed*365,t,.05)
   friction.gain.setTargetAtTime(grip*(.16*Math.max(ride.brake,braking?.35:0)+slip*.46),t,.04)
   tire.filter.frequency.setTargetAtTime(hz+speed*300,t,.045)

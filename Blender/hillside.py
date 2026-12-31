@@ -49,9 +49,14 @@ def spray(a,angle,length,depth):
    t=angle+sign*r(.51,1.28)
    if depth and i%2==1:spray(c,t,length*(1-f*.51)*r(.43,.54),depth-1)
    else:
-    g=r(.24,.57)*(.76+c[1]/950)
+    g=r(.14,.58)*(.65+c[1]/810)
     l=r(18,41)
-    mark(c,(c[0]+l*cos(t),c[1]+l*sin(t)),r(4,9),(g*.68,g,g*.28))
+    tip=(c[0]+l*cos(t),c[1]+l*sin(t))
+    w=r(5,11)
+    mark(c,tip,w,(g*.55,g*.78,g*.19))
+    mid=(c[0]+w*.43*sin(t),c[1]-w*.43*cos(t))
+    mark(mid,tip,w*.58,(g*.84,g,g*.32))
+    mark(c,tip,.62,(g,g*.95,g*.49))
 spray((256,6),pi/2,426,2)
 leaves=save('Spray',p)
 def material(name,image=None,vertex=True):

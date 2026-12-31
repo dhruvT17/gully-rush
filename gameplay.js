@@ -101,7 +101,7 @@ export function showGhost(ghost,route,samples,time,distance){
   const value=i=>(a[i]+fraction*(b[i]-a[i]))/100
   const d=value(1)
   if(d-distance<2 || d-distance>45) return
-  place(ghost,route,d,value(2),Math.max(value(3),route.rampHeight(d)))
+  place(ghost,route,d,value(2),Math.max(value(3),route.rampHeight(d,value(2))))
   ghost.rotation.x=-Math.atan(route.at(d).grade)
   ghost.visible=true
 }

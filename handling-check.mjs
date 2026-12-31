@@ -140,3 +140,22 @@ for(const [lip,end] of rooftop.gaps){
   assert.ok(r.d>end && r.grounded && !r.missedGap && r.grace>0)
 }
 console.log('Stock replays match at 30/60/120 Hz. Hop:',(airTicks/120).toFixed(2),'s,',high.toFixed(2),'m. Steering and gap recovery passed.')
+
+for(const route of routes)for(const deck of route.sideRamps){
+  const r=newRide(route)
+  r.d=deck.lip-.04
+  const road=route.at(r.d)
+  r.x=deck.side*(road.width/2-.09-deck.width/2)
+  r.heading=road.yaw
+  r.v=10
+  assert.equal(route.rampHeight(r.d,0),0)
+  assert.ok(route.rampHeight(r.d,r.x)>.18)
+  step(r,{},1/120)
+  assert.equal(r.takeoff,'ramp')
+  for(let i=0;i<120&&!r.grounded;i++){
+    step(r,{},1/120)
+    assert.ok(Math.abs(r.x)<route.at(r.d).width/2-.32,route.name+' '+deck.lip)
+  }
+  assert.ok(r.grounded&&!r.missedGap)
+}
+console.log('Optional ramp launches and landings passed')

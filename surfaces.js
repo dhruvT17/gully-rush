@@ -28,7 +28,7 @@ export const surfaces={}
 // Keep paint in the instance/vertex colours. The scans add wear and relief.
 export async function loadSurfaces(mobile){
   const loader=new T.TextureLoader()
-  async function texture(url,albedo){
+  async function texture(url,albedo,name){
     const tex=await loader.loadAsync(url)
     const img=tex.image
     const size=Math.min(img.width,mobile?1024:2048)
@@ -36,7 +36,7 @@ export async function loadSurfaces(mobile){
       const canvas=document.createElement('canvas')
       canvas.width=canvas.height=size
       const ctx=canvas.getContext('2d')
-      if(albedo)ctx.filter='grayscale(85%) brightness(145%)'
+      if(albedo)ctx.filter=name==='street'||name==='stucco'?'grayscale(52%) brightness(121%)':'grayscale(85%) brightness(145%)'
       ctx.drawImage(img,0,0,size,size)
       tex.image=canvas
       tex.needsUpdate=true
@@ -47,8 +47,8 @@ export async function loadSurfaces(mobile){
     return tex
   }
   for(const [name,urls] of Object.entries(sets)){
-    const [map,normalMap,arm]=await Promise.all(urls.map((url,i)=>texture(url,i===0)))
-    const strength={street:.76,glove:.42,wood:.56,stucco:.63,stone:.86}[name]
+    const [map,normalMap,arm]=await Promise.all(urls.map((url,i)=>texture(url,i===0,name)))
+    const strength={street:1.05,glove:.42,wood:.56,stucco:.63,stone:.86}[name]
     surfaces[name]={map,normalMap,normalScale:new T.Vector2(strength,strength),
       roughnessMap:arm,aoMap:arm,aoMapIntensity:.68}
   }

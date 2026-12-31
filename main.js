@@ -485,7 +485,7 @@ renderer.setAnimationLoop(now=>{
   const roll=profile.lean?pose.bank:0
   const shock=profile.shake?(pose.roadFeel*.22+pose.rumble*.0024):0
   const crash=Math.max(0,1-(elapsed-crashedAt)*3)
-  const altitude=p.y+Math.max(y,route.rampHeight(d))
+  const altitude=p.y+Math.max(y,route.rampHeight(d,x))
   const preview=mode==='title'
   const sway=preview?0:pose.effort*.009*Math.sin(pose.crank)+pose.lean*.082
   const forward=preview?0:pose.brace*.114+pose.posture*.058

@@ -94,9 +94,25 @@ export function makeRoute(def){
   }
   const flight=d=>stairs.find(s=>d>=s.start && d<s.end)
   const ramp=d=>def.ramps.find(lip=>d>=lip-rampRun && d<lip)
-  const rampHeight=d=>{const lip=ramp(d);return lip===undefined?0:rampRise*(1-(lip-d)/rampRun)}
+  // Optional outside lines. Curved decks exit near the tangent for a short landing.
+  const lines={
+    bazaar:[[42,-1],[145,-1],[215,-1],[301,1],[383,-1]],
+    temple:[[46,1],[161,-1],[203,1],[259,1],[371,-1]],
+    rooftop:[[78,-1],[127,1],[198,1],[309,-1],[462,-1]]
+  }
+  const sideRamps=lines[def.id].map(([lip,side])=>({
+    lip,side,width:Math.min(.91,at(lip).width/2-.42),rise:.19
+  }))
+  const sideDeck=(d,x)=>sideRamps.find(s=>d>=s.lip-rampRun && d<s.lip &&
+    x*s.side>=at(d).width/2-.09-s.width)
+  const rampHeight=(d,x=0)=>{
+    const deck=sideDeck(d,x)
+    if(deck)return deck.rise*(1-(deck.lip-d)/rampRun)
+    return fullHeight(d)
+  }
+  const fullHeight=d=>{const lip=ramp(d);return lip===undefined?0:rampRise*(1-(lip-d)/rampRun)}
   const gap=d=>gaps.find(([a,b])=>d>=a && d<b)
-  return {...def,gaps,gap,turns,stairs,at,flight,ramp,rampHeight}
+  return {...def,gaps,gap,turns,stairs,at,flight,ramp,rampHeight,sideDeck,sideRamps}
 }
 export const routes=[bazaar,temple,rooftop].map(makeRoute)
 
