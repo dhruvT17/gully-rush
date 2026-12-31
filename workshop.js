@@ -1,3 +1,4 @@
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import * as T from 'three'
 import {parts,prices} from './progress.js'
 
@@ -20,7 +21,7 @@ const metric={
  gears:n=>((16+n)*3.6).toFixed(1)+' km/h top speed',
  brakes:n=>(9.4+n*1.15).toFixed(2)+' m/s² braking',
  bars:n=>(12+2*n)+' /s steering response',
- kit:n=>(8*(1-n*.1)).toFixed(1)+' s crash penalty',
+ kit:n=>(3*(1-n*.1)).toFixed(1)+' s animal penalty',
  horn:n=>(9+n*2)+' m range · '+(3-.45*n).toFixed(2)+' s cooldown'
 }
 // Normalize Blender assemblies without changing the source scale or materials.
@@ -28,14 +29,18 @@ export function product(id,n){
  const body=new T.Group()
  if(id==='tyres'){
    for(const part of [wheelParts.rim,wheelParts.hub,wheelParts.profiles[n]]){
-     const preview=new T.Mesh(part.geometry.clone(),part.material.clone())
+     const preview=new T.Mesh(part.geometry.clone(),new T.MeshStandardMaterial({
+       vertexColors:true,roughness:part===wheelParts.hub?.32:.74,metalness:part===wheelParts.hub?.65:.06
+     }))
      preview.scale.set(1+.024*n,1,1)
      preview.rotation.y=-Math.PI/2
      body.add(preview)
    }
  }else if(id==='bars'){
    for(const mesh of wheelParts.risers[n].children){
-     const copy=new T.Mesh(mesh.geometry.clone(),mesh.material.clone())
+     const copy=new T.Mesh(mesh.geometry.clone(),new T.MeshStandardMaterial({
+       vertexColors:true,metalness:.41,roughness:.35
+     }))
      copy.scale.copy(mesh.scale)
      body.add(copy)
    }
@@ -68,15 +73,46 @@ let selection='tyres',stage,level=1
 function studio(){
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true})
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.1,20)
+ const environment=new RoomEnvironment()
+ const pmrem=new T.PMREMGenerator(renderer)
+ scene.environment=pmrem.fromScene(environment,.04).texture
+ scene.environmentIntensity=.53
+ environment.dispose()
+ pmrem.dispose()
  renderer.toneMapping=T.ACESFilmicToneMapping
- renderer.toneMappingExposure=1.16
+ renderer.toneMappingExposure=.93
  cam.position.z=3.18
  scene.add(new T.HemisphereLight(0xe2f6ff,0xcda994,.98))
  for(const [x,y,z,c,power] of [[-3,5,4,0xffebd4,3.7],[4,2,-3,0x75ffe8,5.4],[3,-1,4,0xa1cfff,1.4]]){
    const lamp=new T.DirectionalLight(c,power)
    lamp.position.set(x,y,z);scene.add(lamp)
  }
- let part,angle=0,pitch=0,drag=false
+ let part,angle=0,pitch=0,drag=false,slot
+ const cache=new Map()
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const point=new T.Vector3()
+ function fit(){
+   if(!part)return
+   const halfFov=T.MathUtils.degToRad(cam.fov/2)
+   const limiting=Math.atan(Math.tan(halfFov)*Math.min(1,cam.aspect))
+   cam.position.z=part.userData.radius/(Math.sin(limiting)*.88)
+   if(slot==='bars'){
+     // Fit the current silhouette of the long bar, including its depth.
+     part.updateMatrixWorld(true)
+     let reach=0
+     const slope=Math.tan(halfFov)*.85
+     part.traverse(mesh=>{
+       if(!mesh.isMesh)return
+       if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox()
+       const {min,max}=mesh.geometry.boundingBox
+       for(let i=0;i<8;i++){
+         point.set(i&1?max.x:min.x,i&2?max.y:min.y,i&4?max.z:min.z).applyMatrix4(mesh.matrixWorld)
+         reach=Math.max(reach,point.z+Math.max(Math.abs(point.x)/cam.aspect,Math.abs(point.y))/slope)
+       }
+     })
+     cam.position.z=Math.max(reach,1.36)
+   }
+ }
  const canvas=renderer.domElement
  canvas.setAttribute('aria-label','Rotatable 3D component')
  canvas.onpointerdown=e=>{drag=true;canvas.setPointerCapture(e.pointerId)}
@@ -84,12 +120,30 @@ function studio(){
  canvas.onpointermove=e=>{if(drag){angle+=e.movementX*.012;pitch=T.MathUtils.clamp(pitch+e.movementY*.009,-1.2,1.2)}}
  return {
    mount(el,id,n){
-     if(part){
-       scene.remove(part)
-       part.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}})
+     if(part)scene.remove(part)
+     const key=id+n
+     if(!cache.has(key)){
+       const item=product(id,n)
+       item.updateMatrixWorld(true)
+       let radius=0
+       item.traverse(mesh=>{
+         if(!mesh.isMesh)return
+         const pos=mesh.geometry.attributes.position
+         for(let i=0;i<pos.count;i++)
+           radius=Math.max(radius,point.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld).length())
+       })
+       item.userData.radius=radius
+       cache.set(key,item)
      }
-     part=product(id,n);scene.add(part)
-     angle=id==='bars'?-.19:-.49;pitch=id==='kit'?.19:.23
+     part=cache.get(key)
+     scene.add(part)
+     if(slot!==id){
+       angle=({bars:-.14,tyres:-.54,kit:-.64,brakes:-.32,gears:-.45,horn:-.48})[id]
+       pitch=id==='bars'?.38:id==='kit'?.12:.28
+     }
+     slot=id
+     renderer.toneMappingExposure=id==='gears'?.63:.93
+     fit()
      el.append(canvas)
    },
    render(dt){
@@ -99,11 +153,12 @@ function studio(){
      if(Math.floor(w*ratio)!==canvas.width||Math.floor(h*ratio)!==canvas.height){
        renderer.setPixelRatio(ratio)
        renderer.setSize(w,h,false);cam.aspect=w/h
-       cam.position.z=3.18/Math.min(1,cam.aspect)
+       fit()
        cam.updateProjectionMatrix()
      }
-     if(!drag&&!matchMedia('(prefers-reduced-motion: reduce)').matches)angle+=dt*.23
+     if(!drag&&!reduced.matches)angle+=dt*.14
      part.rotation.set(pitch,angle,0)
+     if(slot==='bars')fit()
      renderer.render(scene,cam)
    }
  }

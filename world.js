@@ -690,7 +690,7 @@ export function buildTown(world, route,mobile=false) {
   const depth=new T.MeshBasicMaterial({colorWrite:false})
   const live=new Map()
   let last=-Infinity
-  return function stream(d){
+  function populate(d){
     const current=Math.floor(d/32)
     if(current===last)return
     last=current
@@ -719,6 +719,15 @@ export function buildTown(world, route,mobile=false) {
           // Solid facades and retaining walls occlude the expensive leaf cards.
           mesh.renderOrder=finish===kit.leaf?12:shape===kit.House?-10:0
           mesh.computeBoundingSphere()
+          // Long batches around switchbacks have loose spheres. Test the
+          // tighter bounds of each parcel without rewriting GPU buffers.
+          if(instances.length>=6){
+            if(!shape.boundingBox)shape.computeBoundingBox()
+            const bounds=new T.Box3()
+            for(const [matrix] of instances)
+              bounds.union(shape.boundingBox.clone().applyMatrix4(matrix))
+            mesh.viewBounds=bounds.expandByScalar(.065)
+          }
           group.add(mesh)
           if(shape===kit.House || (shape===box && finish!==kit.cloth)){
             const occluder=new T.InstancedMesh(shape,depth,0)
@@ -729,6 +738,7 @@ export function buildTown(world, route,mobile=false) {
             occluder.boundingSphere=mesh.boundingSphere
             occluder.renderOrder=-100
             occluder.matrixAutoUpdate=false
+            mesh.depthTwin=occluder
             group.add(occluder)
           }
         }
@@ -737,7 +747,20 @@ export function buildTown(world, route,mobile=false) {
       }
       live.get(key).renderOrder=Math.max(0,key-current)
       for(const mesh of live.get(key).children){
-        mesh.visible=key<=current+1 || !fine.has(mesh.geometry)
+        mesh.visible=mesh.active=key<=current+1 || !fine.has(mesh.geometry)
+      }
+    }
+  }
+  const frustum=new T.Frustum(), projection=new T.Matrix4()
+  return function stream(d,camera,shadows){
+    populate(d)
+    if(!camera)return
+    camera.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    for(const group of live.values())for(const mesh of group.children){
+      if(mesh.viewBounds && mesh.instanceColor){
+        mesh.visible=mesh.active && (shadows || frustum.intersectsBox(mesh.viewBounds))
+        if(mesh.depthTwin)mesh.depthTwin.visible=mesh.visible
       }
     }
   }

@@ -74,6 +74,14 @@ for n,accent in enumerate(paint):
             a=tau*j/5+i*.14
             rod((.12*cos(a),.12*sin(a),z),(r*.84*cos(a+.21),r*.84*sin(a+.21),z),.031,ink,6)
     rim(.151,.079,z/2,z/2+.03,ink,24);rim(.138,.055,z+.038,.013,accent,24)
+    # Recessed lockring, tool splines and spoke carrier rivets.
+    rim(.15,.024,z+.058,.014,steel,60)
+    for i in range(12):
+        a=i*tau/12
+        circle(.011,z+.071,ink,.118*cos(a),.118*sin(a),.014,8)
+    for i in range(5):
+        a=i*tau/5+.16
+        circle(.027,-.025,steel,.56*cos(a),.56*sin(a),.046,12)
     save()
     part('brakes',1)
     rim(.98,.157,0,.023,steel,80);rim(.813,.028,0,.022,accent)
@@ -93,6 +101,13 @@ for n,accent in enumerate(paint):
     for j in range(3+n):
         y=.18+j*.031
         rod((.75,y,.246),(.94,y,.246),.011,ink,6)
+    rim(.969,.007,.024,.002,ink,96)
+    rim(.839,.006,.024,.002,ink,96)
+    for i in range(6+n):
+        a=i*tau/(6+n)
+        circle(.023,.05,ink,.25*cos(a),.25*sin(a),.018,6)
+    rod((.81,.45,.09),(.74,.61,.09),.042,steel)
+    line([(.74,.61,.09),(.68,.76,.1),(.62,.88,.06)],.022,rubber)
     save()
     part('bars',2)
     for s in (-1,1):
@@ -121,6 +136,14 @@ for n,accent in enumerate(paint):
             annulus([(.455,.52),(.48,.545),(.469,.577),(.433,.58)],bronze,40,x)
             circle(.142,-.24,ink,x);circle(.202,-.65,ink,x,h=.23)
         rod((-.55,-.15,-.62),(.55,-.15,-.62),.09,ink)
+    # Clamp and pinch bolt beneath the bell or trumpet.
+    y=-.4 if n<2 else -.32
+    z=0 if n<2 else -.62
+    rod((0,y+.05,z),(0,-.13,z),.086,ink)
+    for j in range(24):
+        a=j*tau/24;b=(j+1)*tau/24
+        rod((0,y+.15*cos(a),z+.15*sin(a)),(0,y+.15*cos(b),z+.15*sin(b)),.03,ink,8)
+    rod((-.13,y-.14,z),(.13,y-.14,z),.028,steel,8)
     save()
     if n==3:continue
     part('kit',4)
@@ -143,6 +166,11 @@ for n,accent in enumerate(paint):
     line([(-.58,-.81,.1),(0,-.97,.18),(.58,-.81,.1)],.034,ink)
     if n:
         loft([[(i*.04,.32-.19*(i/20)**2+h+.12*z,z) for h,z in [(0,.23),(.064,.23),(.064,1.36-.18*(i/20)**2),(0,1.36-.18*(i/20)**2)]] for i in range(-20,21)],ink)
+    for s in (-1,1):
+        rod((s*.88,.15,.19),(s*.90,.15,.19),.041,ink,6)
+        line([(s*.78,-.12,.26),(s*.59,-.76,.12),(s*.70,-.29,-.43)],.012,accent)
+    rod((-.14,-.94,.18),(.14,-.94,.18),.068,rubber,8)
+    rod((-.05,-.94,.18),(.05,-.94,.18),.071,accent,8)
     if n==2:
         for r,m in [(.21,rubber),(.163,lens)]:
             loft([[ (x,-.124+r*cos(i*tau/20),1.01-.56*x*x+r*.5*sin(i*tau/20)+(.085 if m==lens else 0)) for i in range(20)] for x in [j*.072 for j in range(-10,11)]],m)

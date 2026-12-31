@@ -28,7 +28,7 @@ Numbers follow the supplied checklist. Approximations are identified so future w
 |22|Camera damping|Interpolated rider camera with braking and landing response.|
 |23|Squash and stretch|Suspension compression and rebound substitute for deforming rigid parts.|
 |24|Coyote time|75 ms late hop window on side decks. Mandatory roof launches keep their original trajectory.|
-|25|Hitstop|50 ms simulation hold on hard crashes with camera shake enabled.|
+|25|Hitstop|50 ms initial impact hold before the rider falls. Hard collisions end the run.|
 |26|Secondary motion|Suspension and rider motion respond to road inputs.|
 
 ## Optional lines

@@ -430,7 +430,7 @@ export async function cockpit(renderer,levels,sun,mobile) {
         for(const hand of hands)hand.levers[i].visible=cap.visible
       })
       profiles.forEach((obj,i)=>obj.visible=i===levels.tyres)
-      wheel.scale.x=1+.024*levels.tyres
+      wheel.scale.set(.82*(1+.024*levels.tyres),.89,.89)
       for(const [obj,key] of accents){
         obj.material.color.setHex(trim[levels[key]])
         obj.visible=levels[key]>0
@@ -462,7 +462,7 @@ export async function cockpit(renderer,levels,sun,mobile) {
     camera.position.set((wide?.28:.165)*lean-.11*slip-.018*cadence,h,reach)
     camera.rotation.set(-base-lookDown*(wide?1:.52)+.025*speedView,-ride.gaze,.055*lean,'YXZ')
     display.visible=wide
-    frame.position.set(0,chatter-.26*compression+.009*push,0)
+    frame.position.set(0,chatter-.26*compression+.009*push-2.6*(ride.throwOff||0),0)
     frame.rotation.set(.085*lift-.65*dive+.047*airborne,-slip*.34,-.255*lean+.019*cadence+.095*airborne*steering,'YXZ')
     // The headset axis runs up and back through the two fork crowns.
     const lock=.375*Math.tanh((-ride.bar-.009*cadence-.012*steering+.16*slip)/.363)

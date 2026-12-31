@@ -5,7 +5,7 @@ import {feedback as rideFeedback} from './feedback.js'
 import {buildTown,loadTown,animateTown} from './world.js'
 import {readProfile,save,buy,equip} from './progress.js'
 import * as sound from './audio.js'
-import {step,newRide,respawn} from './physics.js'
+import {step,newRide} from './physics.js'
 import {routes,clamp} from './route.js'
 import {cockpit} from './cockpit.js'
 import {groundMarks,landscape,street,loadArt,prop,place} from './landscape.js'
@@ -40,7 +40,7 @@ const sun=new T.DirectionalLight(0xffe2b6,3.15)
 world.add(sun,new T.HemisphereLight(0xf8faff,0xe0bba2,1.56))
 let lightScene
 let draw
-let blur=true
+const blur=true
 let splits=[]
 let integrity,recording,lanes,peakCombo,wheelie,roughSteps
 const scenes=new Map()
@@ -103,14 +103,12 @@ function resetRide(){
     moveObstacle(h,route,0,0)
   }
   guide.hidden=true
-  crashedAt=-100
-  impactHold=0
+  crashTime=0
   bankDistance=0
   brokenTurn=null
 }
-let impactHold=0
 let bankDistance=0
-let crashedAt=-100,brokenTurn=null
+let crashTime=0,brokenTurn=null
 const bestKey=(course=route)=>['best','templeBest','roofBest'][routes.indexOf(course)]
 const available=i=>i===0 || !!profile[bestKey(routes[i-1])] || !!profile[bestKey(routes[i])]
 const keys = new Set()
@@ -172,7 +170,7 @@ function title(){
     const detail=available(i)?(best?'Best '+best.toFixed(2)+' s':course.length+' m · '+course.limit+' s'):'Finish '+routes[i-1].name
     return '<button data-route="'+i+'" aria-pressed="'+(course===route)+'" '+(available(i)?'':'disabled')+'><strong>'+course.name+'</strong><small>'+detail+'</small></button>'
   }).join('')
-  show('title',bestLabel()+'<h1>Gully <em>Rush</em></h1><p>Get the tiffin home before it goes cold.</p><div id="routes">'+choices+'</div>'+
+  show('title',bestLabel()+'<h1>Gully <em>Rush</em></h1><p>Deliver within '+route.limit+' seconds. A crash ends your run.</p><div id="routes">'+choices+'</div>'+
     button('start',mobile?'Ride':'Ride　↵')+button('shop','Shop','secondary')+
     (mobile?'<p><small>Steer on the left · Pedal, brake and hop on the right</small></p>':'<p><small>A/D steer　 W pedal　 S brake　 Space hop</small></p>'))
 }
@@ -185,11 +183,10 @@ function start(){
   show('ride')
 }
 function pause(){
-  show('paused','<h2>Paused</h2>'+(mobile?'':'<p>'+footer.innerHTML+'</p>')+'<p>'+Object.entries(models).map(([key,names])=>names[levels[key]]).join(' &middot; ')+'</p><p>'+(mobile?'Hold Lift for a wheelie. Duck under laundry. Use Horn to clear a dog.':'Q lifts the front wheel. Hold E to duck. Use H to clear a dog ahead.')+'</p>'+
-    button('resume','Resume')+button('lean','Lean '+(profile.lean?'on':'off'),'secondary')+
-    button('camera',profile.wide?'View · Helmet':'View · Cockpit','secondary')+button('assist','Steering assist '+(profile.assist?'strong':'light'),'secondary')+button('blur','Speed blur '+(blur?'on':'off'),'secondary')+button('shake','Stair feedback '+(profile.shake?'on':'off'),'secondary')+button('view',profile.clean?'Show HUD':'Hide HUD','secondary')+button('graph','Motion graph '+(profile.graph?'on':'off'),'secondary')+button('title','Exit ride','secondary'))
+  show('paused','<h2>Paused</h2><p>'+route.name+' · '+Math.max(0,route.limit-elapsed-penalty).toFixed(1)+' s left</p>'+
+    button('resume','Resume')+button('start','Retry','secondary')+button('title','Exit ride','secondary'))
 }
-function finish(success){
+function finish(success,crashed=false){
   const duration = elapsed + penalty
   const stars = grade(route,duration,integrity)
   const record=profile[bestKey()]
@@ -205,7 +202,7 @@ function finish(success){
   }
   profile.bank+=coins
   saved=save(profile)
-  const result = success ? '<h2>Delivered!</h2><div class="star">'+ '★'.repeat(stars)+'☆'.repeat(3-stars)+'</div>' : '<h2>Too cold!</h2>'
+  const result = success ? '<h2>Delivered!</h2><div class="star">'+ '★'.repeat(stars)+'☆'.repeat(3-stars)+'</div>' : crashed?'<h2>Crashed!</h2>':'<h2>Too cold!</h2>'
   const chase=success && record ? (duration<record?'Personal best · '+(record-duration).toFixed(2)+' s faster':(duration-record).toFixed(2)+' s from your best') : ''
   const nextButton=success && nextCourse ? button('nextCourse','Ride '+nextCourse.name,'secondary'):''
   show('results',bestLabel()+result+(chase?'<p>'+chase+'</p>':'')+'<p>Tiffin '+integrity+'% · Best combo ×'+peakCombo+'<br>'+duration.toFixed(2)+' s including '+penalty.toFixed(1)+' s in penalties<br>+'+coins+' coins'+(success?' including 50 for delivery':'')+'</p>'+
@@ -213,17 +210,8 @@ function finish(success){
 }
 const actions={start,shop,title,
   nextCourse:()=>{const i=routes.indexOf(route)+1;if(routes[i]&&available(i)){selectCourse(routes[i]);start()}},
-  blur:()=>{blur=!blur;pause()},
-  view:()=>{toggleView();pause()},
-  camera:()=>{changeCamera();pause()},
-  graph:()=>{profile.graph=!profile.graph;saved=save(profile);pause()},
-  assist:()=>{profile.assist=!profile.assist;saved=save(profile);pause()},
-  shake:()=>{profile.shake=!profile.shake;saved=save(profile);pause()},
-  resume:()=>show('ride'),lean:()=>{
-  profile.lean=!profile.lean
-  saved=save(profile)
-  pause()
-}}
+  resume:()=>show('ride')
+}
 panel.onclick=e=>{
   const target=e.target.closest('button')
   if(!target) return
@@ -252,6 +240,14 @@ function score(amount,label){
   sound.cue('reward')
 }
 function hit(cost){
+  if(cost===8){
+    sound.cue('impact',1)
+    crashTime=0
+    show('crash')
+    menu.hidden=true
+    ghost.visible=false
+    return
+  }
   const loss=cost*(1-levels.kit*.1)
   penalty+=loss
   integrity=Math.max(0,integrity-Math.round(loss*3))
@@ -259,12 +255,6 @@ function hit(cost){
   combo=slideTime=bankDistance=0
   slideLock=1
   brokenTurn=route.turns.find(t=>ride.d>=t.start && ride.d<=t.end)
-  if(cost===8){
-    respawn(ride)
-    head.capture(ride,0)
-    impactHold=profile.shake?.05:0
-    crashedAt=elapsed
-  }
   sound.cue('impact',cost===3?.45:1)
   say('−'+Number(loss.toFixed(1))+' s · Tiffin '+integrity+'%')
 }
@@ -307,12 +297,7 @@ function advance(input){
   step(ride,input,tick)
   elapsed+=tick
   for(const h of hazards) moveObstacle(h,route,elapsed,tick)
-  if(ride.missedGap){
-    hit(8)
-    recordPose(recording,ride,elapsed+penalty)
-    if(elapsed+penalty>=route.limit) finish(false)
-    return
-  }
+  if(ride.missedGap)return hit(8)
   chainTime-=tick
   slideLock-=tick
   hornTime-=tick
@@ -339,13 +324,12 @@ function advance(input){
   }else wheelie=0
   const road=route.at(ride.d)
   const edge=road.width/2-.32
-  if(Math.abs(ride.x)>edge && ride.grace<=0) hit(8)
+  if(Math.abs(ride.x)>edge && ride.grace<=0)return hit(8)
   for(const lane of lanes){
     if(ride.d<lane.start || previous>=lane.end) continue
     const inside=ride.x*lane.side
     if(lane.split && Math.abs(inside-.89)<.34 && !ride.grace && ride.y<.34){
-      hit(8)
-      lane.clean=false
+      return hit(8)
     }
     if(inside<(lane.split?1.27:.63) || ride.grace>0 || !ride.grounded) lane.clean=false
     if(lane.clean && ride.d>=lane.end){
@@ -382,14 +366,15 @@ function advance(input){
     if(h.kind==='laundry'){
       if(ride.grace<=0){
         if(ride.duck>.55 && ride.grounded) score(10,'Duck')
-        else hit(8)
+        else return hit(8)
       }
       continue
     }
     const gap=Math.abs(ride.x-h.position)-h.radius
     if(gap<0 && ride.grace<=0){
       if(h.dog && ride.y>(h.kind==='rabbit'?.43:.57)) score(15,h.kind==='rabbit'?'Rabbit jump':'Dog jump')
-      else hit(h.dog?3:8)
+      else if(h.dog)hit(3)
+      else return hit(8)
     }else if(gap>=0 && gap<.27) score(5,'Near miss')
     if(h.dog) h.cleared=true
   }
@@ -458,7 +443,7 @@ renderer.setAnimationLoop(now=>{
     previousTime=now
     return
   }
-  if(mode!=='ride' && now-lastMenuFrame<100)return
+  if(mode!=='ride' && mode!=='crash' && now-lastMenuFrame<100)return
   lastMenuFrame=now
   const dt=Math.max(0,Math.min(.2,(now-previousTime)/1000))
   previousTime=now
@@ -480,7 +465,6 @@ renderer.setAnimationLoop(now=>{
     accumulator+=dt
     while(accumulator>=tick && mode==='ride'){
       accumulator-=tick
-      if(impactHold>0){impactHold=Math.max(0,impactHold-tick);continue}
       advance(input)
       head.capture(ride,tick)
     }
@@ -504,7 +488,11 @@ renderer.setAnimationLoop(now=>{
   const p=route.at(d,x)
   const roll=profile.lean?pose.bank:0
   const shock=profile.shake?(pose.roadFeel*.22+pose.rumble*.0024):0
-  const crash=Math.max(0,1-(elapsed-crashedAt)*3)
+  if(mode==='crash'){
+    crashTime+=dt
+    if(crashTime>=.82)finish(false,true)
+  }
+  const crash=profile.shake?clamp((crashTime-.05)/.72,0,1):0
   const altitude=p.y+Math.max(y,route.rampHeight(d,x))
   const preview=mode==='title'
   const sway=preview?0:pose.effort*.009*Math.sin(pose.crank)+pose.lean*.082
@@ -514,16 +502,25 @@ renderer.setAnimationLoop(now=>{
     cam.fov=pose.fov
     cam.updateProjectionMatrix()
   }
-  cam.rotation.set(pose.tilt+(preview?.035:0),-pose.yaw+(preview?.21:0),-roll+crash*.05,'YXZ')
+  cam.rotation.set(pose.tilt+(preview?.035:0),-pose.yaw+(preview?.21:0),-roll,'YXZ')
+  if(crash>0){
+    const fall=crash*crash
+    cam.position.y+=.43*Math.sin(Math.PI*crash)-fall*.84
+    cam.position.x+=Math.sin(pose.yaw)*crash*.52
+    cam.position.z-=Math.cos(pose.yaw)*crash*.52
+    cam.rotation.x-=.48*Math.sin(Math.PI*crash)
+    cam.rotation.z+=(ride.x>0?-1:1)*fall*1.03
+  }
   for(const h of hazards){
     if(h.dog && h.model.visible && Math.abs(d-h.d)<46) animateDog(h.model,elapsed,true)
   }
   sound.update(ride,mode==='ride',input.brake||ride.skid>.3,input.pedal)
-  scenes.get(route).stream(d)
+  lightScene(p,route.id,d)
+  scenes.get(route).stream(d,cam,renderer.shadowMap.needsUpdate)
   scenes.get(route).marks()
   animateTown(now/1000)
   updateFeedback(ride,dt,mode==='ride')
-  lightScene(p,route.id,d)
+  pose.throwOff=crash
   draw(world,cam,profile.shake?pose:{...pose,shake:0,roadFeel:0,impact:0,rumble:0},dt,blur && mode==="ride",preview,profile.wide)
 })
 

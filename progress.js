@@ -3,7 +3,7 @@ export const parts = [
   ['gears','Gears','Top speed'],
   ['brakes','Disc brakes','Braking power'],
   ['bars','Handlebar','Steering response'],
-  ['kit','Safety kit','Lower time penalty'],
+  ['kit','Safety kit','Lower animal penalty'],
   ['horn','Horn','Range and cooldown']
 ]
 export const prices = [100,250,500]
