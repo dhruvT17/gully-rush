@@ -43,11 +43,11 @@ export function feedback(world,mobile){
     const sin=Math.sin(road.yaw),cos=Math.cos(road.yaw)
     for(let i=0;i<count && particles.length<capacity;i++){
       const side=(Math.random()-.5)*(.44+skid*.7)
-      const forward=Math.random()*.65
+      const forward=.95+Math.random()*.68
       const spray=side*3-ride.slip*3
       particles.push({
-        x:road.x+cos*side+sin*forward,y:height+.075,z:road.z+sin*side-cos*forward,
-        vx:cos*spray+sin*2,vy:.4+Math.random()*.88,vz:sin*spray-cos*2,age:0
+        x:road.x+cos*side+sin*forward,y:height+.13-forward*road.grade,z:road.z+sin*side-cos*forward,
+        vx:cos*spray+sin*2,vy:.7+Math.random()*1.3,vz:sin*spray-cos*2,age:0
       })
     }
   }

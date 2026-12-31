@@ -117,6 +117,7 @@ const clock = document.querySelector('#clock')
 const stats = document.querySelector('#stats')
 const tiffin = document.querySelector('#tiffin')
 const progress = document.querySelector('progress')
+const chain=document.getElementById('chain')
 const feedback = document.querySelector('#feedback')
 const footer = document.querySelector('footer')
 const tick = 1/120
@@ -334,10 +335,15 @@ function advance(input){
   if(Math.abs(ride.x)>edge && ride.grace<=0) hit(8)
   for(const lane of lanes){
     if(ride.d<lane.start || previous>=lane.end) continue
-    if(ride.x*lane.side<.63 || ride.grace>0 || !ride.grounded) lane.clean=false
+    const inside=ride.x*lane.side
+    if(lane.split && Math.abs(inside-.89)<.34 && !ride.grace && ride.y<.34){
+      hit(8)
+      lane.clean=false
+    }
+    if(inside<(lane.split?1.27:.63) || ride.grace>0 || !ride.grounded) lane.clean=false
     if(lane.clean && ride.d>=lane.end){
       ride.v=Math.min(16+levels.gears,ride.v+1.5)
-      score(12,'Inside shortcut')
+      score(lane.split?25:12,lane.split?'Shortcut':'Inside line')
     }
   }
   if(ride.skid>.45 && ride.grounded && slideLock<=0 && Math.abs(road.curve)>.015){
@@ -387,7 +393,7 @@ function instructions(){
   const bend=route.turns.find(t=>t.start<ride.d+25 && t.end>ride.d)
   const stairs=route.stairs.find(t=>t.start<ride.d+12 && t.end>ride.d)
   const hazard=hazards.find(h=>!h.cleared && h.d>ride.d && h.d<ride.d+13)
-  const lane=lanes.find(l=>l.start>ride.d && l.start-ride.d<18)
+  const lane=lanes.find(l=>l.end>ride.d && l.start-ride.d<18)
   let message=''
   let urgent=false
   const gap=route.gaps?.find(([a])=>a>ride.d&&a-ride.d<17)
@@ -402,7 +408,7 @@ function instructions(){
   }else if(bend && Math.abs(bend.angle)>.55 && (!hazard || bend.start<ride.d+6)){
     const direction=bend.angle>0?'↱ Right':'↰ Left'
     urgent=ride.v>bend.speed
-    message=direction+(urgent?' · Brake '+Math.round(bend.speed*3.6)+' km/h':lane?' · Gold shortcut':' · Easy bend')
+    message=direction+(urgent?' · Brake '+Math.round(bend.speed*3.6)+' km/h':lane?.split?' · Gold shortcut':lane?' · Inside line':' · Easy bend')
   }else if(hazard){
     message=hazard.dog?(mobile?'Horn or Hop':'H　Horn  /  Space　Hop'):hazard.position>0?'← Pass left':'Pass right →'
   }else if(stairs) message='Steps  ·  '+stairs.count+' treads'
@@ -464,6 +470,8 @@ renderer.setAnimationLoop(now=>{
     }
     clock.textContent=Math.max(0,route.limit-elapsed-penalty).toFixed(1)+' s'
     stats.textContent=coins+' coins　×'+Math.max(1,combo)
+    chain.hidden=combo===0
+    chain.value=Math.max(0,chainTime)
     tiffin.textContent='Tiffin '+integrity+'%'
     tiffin.classList.toggle('damaged',integrity<65)
     if(profile.graph && !profile.clean)trace(ride,now)

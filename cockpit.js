@@ -144,7 +144,7 @@ export async function cockpit(renderer,levels,sun,mobile) {
     const part=rig.getObjectByName(name)
     if(!part?.geometry?.attributes.color) throw Error('Missing Enduro part or paint: '+name)
     if(material===glove || material===sleeveFabric){
-      const frequency=material===glove?8:44
+      const frequency=material===glove?16:26
       const pos=part.geometry.attributes.position
       const uv=new Float32Array(pos.count*2)
       for(let i=0;i<pos.count;i++){
@@ -198,7 +198,7 @@ export async function cockpit(renderer,levels,sun,mobile) {
       lever.position.set(side*.419,-.012,-.042)
       return lever
     })
-    const wrist=group(bar,side*.692,.022,.106)
+    const wrist=group(bar,side*.703,.014,.115)
     const sleeve=mount('Sleeve'+suffix,wrist,sleeveFabric)
     sleeve.position.set(0,0,0)
     mount('Cable'+suffix,bar,anodized)
@@ -216,9 +216,10 @@ export async function cockpit(renderer,levels,sun,mobile) {
     axis.normalize()
     pole.set(side,-.48,-.37+flare)
     pole.addScaledVector(axis,-pole.dot(axis)).normalize()
-    const forearm=.64, upper=.88
+    const forearm=.71, upper=.8
     const along=(distance*distance+forearm*forearm-upper*upper)/(2*distance)
-    axis.multiplyScalar(along).addScaledVector(pole,Math.sqrt(forearm*forearm-along*along)).normalize()
+    axis.multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,forearm*forearm-along*along))).normalize()
+    axis.lerp(restAxis,.28).normalize()
     wrist.quaternion.setFromUnitVectors(restAxis,axis)
   }
   const accents=[]
@@ -245,8 +246,8 @@ export async function cockpit(renderer,levels,sun,mobile) {
       hardware.remove(old)
     }
     const horn=product('horn',level)
-    horn.scale.multiplyScalar(level<2?.048:.076)
-    horn.position.set(-.313,.072,.012)
+    horn.scale.multiplyScalar(level<2?.036:.062)
+    horn.position.set(-.321,.004,.034)
     if(level>=2)horn.rotation.set(-.16,Math.PI,0)
     hardware.add(horn)
   }
@@ -389,8 +390,8 @@ export async function cockpit(renderer,levels,sun,mobile) {
       palm.rotation.x=-.056*weight
       palm.rotation.z=side*.034*weight
       // As the knuckle curls, keep the fingertip hooked around the blade.
-      finger.position.z=restZ+.018*squeeze
-      finger.rotation.x=-.127*squeeze
+      finger.position.z=restZ+.014*squeeze
+      finger.rotation.x=-.154*squeeze
       finger.rotation.y=-side*.108*squeeze
       // Three fingers brace around the grip while the index draws the lever.
       const load=side*lean*.5+side*cadence*.32+compression*2

@@ -5,13 +5,29 @@ import {place} from './landscape.js'
 // exit carries extra speed onto the next straight.
 export function shortcuts(group,course){
   const lanes=course.turns.filter(turn=>Math.abs(turn.angle)>1.2).map(turn=>({
-    start:turn.start+2,end:turn.end-2,side:Math.sign(turn.angle)
+    start:turn.start+(turn.split?6:2),end:turn.end-(turn.split?6:2),side:Math.sign(turn.angle),split:turn.split
   }))
   const vertices=[]
   for(const lane of lanes){
+    if(lane.split){
+      const count=Math.round((lane.end-lane.start)*2)
+      const island=new T.InstancedMesh(new T.BoxGeometry(.24,.34,.51),new T.MeshStandardMaterial(),count)
+      const pose=new T.Object3D()
+      for(let i=0;i<count;i++){
+        const d=lane.start+i*.5+.25
+        place(pose,course,d,lane.side*.89,.14)
+        pose.rotation.order='YXZ'
+        pose.rotation.x=-Math.atan(course.at(d).grade)
+        pose.updateMatrix()
+        island.setMatrixAt(i,pose.matrix)
+        island.setColorAt(i,new T.Color(i%4<2?0xedb239:0x363831))
+      }
+      island.castShadow=island.receiveShadow=true
+      group.add(island)
+    }
     for(let d=lane.start;d<lane.end;d+=1){
       for(const [along,offset] of [[0,.63],[0,.92],[.74,.63],[.74,.63],[0,.92],[.74,.92]]){
-        const point=course.at(d+along,offset*lane.side)
+        const point=course.at(d+along,(offset+(lane.split?.78:0))*lane.side)
         vertices.push(point.x,point.y+.035,point.z)
       }
     }

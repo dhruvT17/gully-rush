@@ -17,9 +17,9 @@ def hand(s):
             shader.inputs["Roughness"].default_value = roughness
         return material
 
-    nylon = mat("nylon", "1479ca", .88)
-    panel = mat("back panel", "1885d6", .7)
-    seam = mat("binding", "53729a", .76)
+    nylon = mat("nylon", "0c5aaa", .88)
+    panel = mat("back panel", "238fdf", .7)
+    seam = mat("binding", "dae9ef", .76)
     suede = mat("suede", "161920", .85)
     guard = mat("knuckle", "22272e", .44)
     thread = mat("piping", "444c57", .75)
@@ -60,13 +60,12 @@ def hand(s):
 
     # The back of the hand is one continuous textile surface over the
     # metacarpals. Its welt and abrasion patch follow the same crown.
-    sweep("Palm underlay",[(-1,26,-83,87,18),(-1,29,-59,107,57),
-          (0,18,-17,117,72),(6,8,30,118,78),(16,-1,69,110,79),
-          (43,-14,105,101,68),(58,-19,120,85,56)],suede,24,.78)
-    sweep("Palm shell",[(-5,24,-102,68,6),(-1,43,-96,91,15),
-          (-3,58,-77,103,30),(-4,66,-46,111,37),(1,62,-4,119,44),
-          (9,45,37,119,52),(22,29,70,112,51),(42,17,95,105,47),
-          (56,3,115,85,40)],nylon,28,.76)
+    sweep("Palm underlay",[(0,29,-47,81,24),(0,25,-25,99,42),
+          (4,14,9,107,56),(12,9,41,103,64),(28,1,79,97,64),
+          (45,-8,108,88,59),(59,-16,128,73,54)],suede,24,.89)
+    sweep("Palm shell",[(-6,57,-42,79,9),(-3,64,-24,95,19),
+          (1,62,2,109,31),(10,51,36,109,39),(23,34,69,101,42),
+          (41,18,97,91,41),(59,6,119,74,32)],nylon,28,.87)
     sweep("Palm heel",[(75,25,-76,23,24),(89,20,-53,28,42),
           (100,17,-12,26,48),(103,7,33,24,55),(99,-5,72,22,52),
           (96,-16,101,13,32)],suede,20,.88)
@@ -75,14 +74,14 @@ def hand(s):
     sweep("Palm thumb gusset",[(-93,21,-74,16,15),(-97,26,-31,27,31),
           (-96,18,7,28,36),(-81,5,50,32,40),(-56,-8,81,30,33)],patch,20,.74)
     # A flush leather knuckle reinforcement with a double seam, not rigid pads.
-    sweep("Palm saddle",[(28,98,-55,28,3),(25,101,-49,39,5),(18,104,-31,46,6),
-          (8,107,-7,50,5),(-1,105,13,50,5),(-9,99,32,45,5),(-11,94,37,37,3)],patch,24,.66)
-    for edge in (-1,1):
-        for j in range(9):
-            z=-42+8*j
-            x=21-.45*(z+42)+edge*40
-            y=110-.004*(z+12)**2
-            sweep("Palm saddle stitch",[(x,y,z,1,1),(x-2,y-.37,z+4,1,1)],thread,6)
+    # Stretch fabric follows each tendon. Paired diagonal reflective
+    # strips are sewn to the outer half of the back.
+    for i,x in enumerate((-74,-25,22,65)):
+        sweep("Palm tendon",[(x,76,-18,16,7),(x,89,9,19,7),
+             (x+7,86,37,14,6),(x+21,76,61,8,4)],panel,16)
+    for z in (26,41):
+        sweep("Palm flash",[(20,95,z,2,2),(44,92,z-8,4,2),
+              (63,86,z-14,4,2),(79,78,z-17,2,2)],seam,10)
     sweep("Palm cuff",[(23,-6,69,91,75),(29,-9,78,105,79),(46,-16,104,112,76),
           (63,-21,122,99,72),(79,-25,129,85,61)],suede,24,.87)
     sweep("Palm strap",[(26,55,73,57,5),(32,59,79,73,10),
@@ -92,14 +91,17 @@ def hand(s):
         sweep("Palm cuff rib",[(x,67,84,1.4,1.5),(x+14,64,101,1.5,1.5)],thread,8)
     for i,(prefix,x) in enumerate(zip(("Index","Middle","RingDigit","Little"),(-75,-25,23,67))):
         radius=(26,27,26,23)[i]
-        y=(69,71,68,62)[i]
+        y=(65,70,66,57)[i]
         # A relaxed index covers the lever. The other three fingers close
         # underneath the grip so only their folded edges face the lens.
-        tip=[(-89,26,-136,25,22),(-98,-4,-155,24,21),(-98,-37,-162,22,20),
-             (-107,-115,-167,23,22),(-110,-166,-165,21,21),(-109,-189,-152,20,20),(-106,-196,-130,13,14)] if not i else [
+        tip=[(-80,4,-83,25,24),(-85,-31,-99,25,24),(-89,-62,-117,24,24),
+             (-93,-106,-133,24,23),(-94,-141,-130,22,22),(-95,-151,-111,19,17),(-95,-146,-94,13,14)] if not i else [
              (x,-7,-93,radius-2,22),(x,-34,-79,radius-3,20),
              (x,-53,-51,19,18),(x,-54,-27,17,16),(x,-52,-14,12,12)]
         sweep(prefix+" digit",[(x,36,35,radius,20),(x,y-10,8,radius+1,27),
-              (x,y-3,-38,radius,25),(x,41,-76,radius,24)]+tip,suede,16,.78)
-        sweep(prefix+" gusset",[(x,73,-51,radius-3,6),(x,65,-69,radius-2,11),
-             (x,51,-86,radius-3,10),(x,33,-94,radius-6,6)],panel,14,.77)
+              (x,y-3,-38,radius,25),(x,32,-69,radius,21)]+tip,suede,16,.78)
+        sweep(prefix+" gusset",[(x,y+17,4,radius-6,8),(x,y+18,-19,radius-1,11),(x,y+14,-38,radius-2,10),
+             (x,y-4,-58,radius-3,11),(x,36,-79,radius-5,7)],panel,14,.77)
+        for z in (-25,-33):
+            sweep(prefix+" flex seam",[(x-15,y+20,z,1,1),(x,y+29,z-2,2,1.5),
+                (x+15,y+20,z,1,1)],patch,8)

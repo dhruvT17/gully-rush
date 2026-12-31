@@ -172,7 +172,7 @@ for level,trim in enumerate(levelTrim):
   suffix='L' if s<0 else 'R'
   # Forged blade hooks around the index. The contact remains fixed for
   # all tiers. Rotation actuates the entire lever about the piston pin.
-  sweep([(s*x,y,z,h,w) for x,y,z,h,w in [
+  sweep([(s*x,y*.59,z*.65,h,w) for x,y,z,h,w in [
    (0,0,0,.017,.018),(.019,-.006,-.007,.013,.014),
    (.046,-.034,-.031,.011,.012),(.074,-.056,-.051,.01,.011),
    (.096,-.068,-.057,.009,.011),(.119,-.076,-.056,.009,.012),
@@ -423,10 +423,10 @@ for side in (-1,1):
   u=r*folds*cos(a);v1=r*folds*sin(a)
   return (side*(t+.49*u+.064*v1),-.135*t+.986*v1,.54*t-.872*u+.093*v1)
  rows=[(-.077,.074,black),(-.043,.08,ink),(.015,.079,black),(.05,.078,black),
-       (.057,.082,ink),(.064,.08,black),(.11,.083,black),(.118,.094,ink),
-       (.135,.098,black),(.151,.094,ink),(.166,.098,ink),(.21,.109,ink),
+       (.057,.082,ink),(.064,.08,black),(.11,.083,black),(.118,.089,ink),
+       (.135,.092,black),(.151,.09,blue),(.166,.093,black),(.21,.106,ink),
        (.229,.116,ink),(.242,.113,ink),(.265,.12,ink),(.321,.126,ink),
-       (.34,.135,ink),(.36,.132,ink),(.47,.155,ink),(.68,.178,ink),(.95,.18,ink)]
+       (.34,.135,ink),(.36,.132,ink),(.39,.139,ink),(.405,.13,ink),(.43,.148,ink),(.47,.149,ink),(.68,.178,ink),(.95,.18,ink)]
  n=40
  for j,(t,r,m) in enumerate(rows):
   base=len(points)

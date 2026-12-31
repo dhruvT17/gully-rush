@@ -41,6 +41,9 @@ export function makeRoute(def){
     curvature:degrees*radians/(len+transition-4),
     speed:Math.sqrt(9*(len+transition-4)/Math.abs(degrees*radians))
   }))
+  // Flare a single bend on each route to accommodate a divided inside cut.
+  const fork=turns.find(turn=>Math.abs(turn.angle)>1.2)
+  if(fork)fork.split=true
   const stairs=def.stairs.map(([start,count])=>({start,count,end:start+count*tread}))
   const gaps=def.gaps||[]
   const data=[]
@@ -67,7 +70,8 @@ export function makeRoute(def){
       }
     }
     const pinch = ease((grade-.22)/.145)
-    const width=def.width-.25+.12*Math.sin(d/10)-.55*pinch
+    const flare= fork ? ease((d-fork.start+5)/8)*ease((fork.end+5-d)/8) : 0
+    const width=def.width-.25+.12*Math.sin(d/10)-.55*pinch+flare*2.2
     data.push({x,y,z,yaw,width,grade,curve})
     const mid=yaw+curve*stride/2
     x+=Math.sin(mid)*stride
