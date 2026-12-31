@@ -117,26 +117,45 @@ def hoop(radius,width,height,m,x=0):
  for i in range(80):
   t=i*pi/40
   block((x,radius*cos(t),radius*sin(t)),(width,height,(radius+height/2)*.079),m,t)
-hoop(.652,.117,.092,black)
+# Rounded casing, with a slightly flatter centre than a slick road tyre.
+for i in range(80):
+ for j in range(16):
+  a=i*2*pi/80;b=j*2*pi/16
+  R=.643+.055*cos(b)
+  points.append(v(.057*sin(b),R*cos(a),R*sin(a)))
+for i in range(80):
+ for j in range(16):
+  k=(i+1)%80;l=(j+1)%16
+  faces.append([i*16+j,k*16+j,k*16+l,i*16+l])
+  colors.append(black)
+
 hoop(.588,.067,.04,ink)
 for s in (-1,1):
- hoop(.646,.004,.009,gold,.059*s)
+ hoop(.646,.003,.009,gold,.057*s)
  for i in range(16):
   t=i*pi/8+s*.07
   ring((s*.071,0,0),(s*.018,.575*cos(t),.575*sin(t)),.0028,silver,5)
-for i in range(64):
- t=i*pi/32
+# Separated tread is exchangeable in the browser workshop.
+complete('Casing')
+for i in range(36):
+ t=i*pi/18
  for s in (-1,1):
-  a=t+.021*s
-  block((s*.02,.703*cos(a),.703*sin(a)),(.034,.019,.028),tread,a)
-  a+=.04
-  block((s*.055,.691*cos(a),.691*sin(a)),(.022,.026,.041),tread,a)
+  a=t+.019*s
+  block((s*.019,.699*cos(a),.699*sin(a)),(.032,.018,.053),tread,a)
+  a+=.072
+  block((s*.047,.678*cos(a),.678*sin(a)),(.021,.021,.045),tread,a)
+complete('StockTread')
 ring((-.147,0,0),(.147,0,0),.043,ink,20)
 hoop(.18,.007,.036,silver,-.09)
 for i in range(6):
  t=i*pi/3
  ring((-.09,0,0),(-.09,.18*cos(t),.18*sin(t)),.009,silver,6)
 wheel=complete('Wheel',(0,-1.34,-.69))
+for name in ['Casing','StockTread']:
+ item=bpy.data.objects[name]
+ item.location=wheel.location.copy()
+ rearPart=item.copy();scene.collection.objects.link(rearPart)
+ rearPart.name='Rear'+name;rearPart.location=v(0,-1.34,1.79)
 rear=wheel.copy();scene.collection.objects.link(rear);rear.name='Rear';rear.location=v(0,-1.34,1.79)
 # Linkage frame and drivetrain
 bb=(0,-1.39,.91);head=(0,-.42,-.11);seat=(0,-.6,1.21)
@@ -183,7 +202,7 @@ bpy.ops.object.select_all(action='DESELECT')
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'Enduro.blend'))
 # Bake per-face colours on the export copy only.
 for o in list(scene.objects):
- if o.name in ('Chassis','Rear'):continue
+ if o.name=='Chassis' or o.name.startswith('Rear'):continue
  o.select_set(True)
  mesh=o.data
  attr=mesh.color_attributes.new(name='Color',type='BYTE_COLOR',domain='CORNER')

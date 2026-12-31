@@ -21,8 +21,8 @@ article:before{content:"DOWNHILL   /   DELIVERY";color:var(--paper);display:inli
 article>small:first-child{float:right;margin-top:5px;color:var(--gold);font:700 12px/22px var(--mono);letter-spacing:.01em}
 article>small:first-child:before,#stats:before{content:"";display:inline-block;width:.68em;height:.68em;margin-right:.48em;border-radius:50%;background:#e99219;box-shadow:0 0 0 2px #ffd16a,inset 0 0 0 1.5px #ac5e14;vertical-align:.015em}
 h1,h2{margin:clamp(14px,2.6vh,28px) 0 14px;line-height:1;font:italic 1000 clamp(32px,3.6vw,56px)/1 var(--display);text-transform:uppercase;letter-spacing:-.05em}
-h1{clear:both;width:100%;aspect-ratio:630/104;font-size:0;filter:drop-shadow(0 5px 0 #041a1c);margin-bottom:clamp(20px,3.5vh,40px);
- background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 630 104'%3E%3Cg transform='translate(21 2) skewX(-11)' fill='%23fff6dd'%3E%3Cpath d='M0 18 17 0H64V23H28L24 28V76H40V61H32V42H64V100H14L0 86ZM72 0H96V76H111V0H135V84L119 100H87L72 85ZM143 0H167V76H194V100H143ZM201 0H225V76H253V100H201ZM242 0H267L278 35 289 0H314L290 61V100H266V61Z'/%3E%3Cg fill='%23ffb530'%3E%3Cpath fill-rule='evenodd' d='M332 0H382L396 14V50L384 62 399 100H372L360 66H356V100H332ZM356 22V45H372V22Z'/%3E%3Cpath d='M404 0H428V76H443V0H467V84L451 100H419L404 85ZM475 15 490 0H536V23H499V37L536 50V85L521 100H475V77H512V64L475 51ZM544 0H568V38H584V0H608V100H584V62H568V100H544Z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")}
+h1{clear:both;white-space:nowrap;font:italic 1000 clamp(58px,6.8vw,106px)/1 system-ui;letter-spacing:-.075em;margin:18px 0 16px;color:#fff7e0;filter:drop-shadow(0 4px 0 #092527)}
+h1 em{color:var(--gold)}
 article:has(h1) h2{font-size:clamp(26px,2.45vw,38px);margin:18px 0 5px}
 p{font-size:clamp(15px,1.17vw,18px);max-width:49ch;line-height:1.52;color:#f2f1e6;margin:14px 0 19px}
 small{font-size:13px;color:var(--mint);letter-spacing:.025em}
@@ -112,10 +112,34 @@ kbd{font:bold 1em/1.2 var(--mono);display:inline-block;text-align:center;color:v
  footer{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}button:enabled:hover{transform:none}}
-</style>
+
+#menu[data-screen=shop]{background:radial-gradient(ellipse at 67% 40%,#16454a,#061d22 70%);padding:3vh 6vw}
+#menu[data-screen=shop] article{width:min(1080px,100%);margin:auto}
+.bench{display:grid;grid-template-columns:.95fr 1.25fr;gap:24px;margin:0 0 16px}
+#shop{margin:0;align-content:stretch}
+#shop button[aria-pressed=true],.tiers button[aria-pressed=true]{background:#184944;color:var(--gold);border-color:var(--gold)}
+.display{overflow:hidden;border:1px solid #4a7475;border-radius:14px;background:radial-gradient(ellipse at 52% 25%,#326068,#132e33 62%);text-align:center}
+#stage{height:clamp(175px,34vh,375px);position:relative;background:repeating-radial-gradient(ellipse at center,#ffffff09 0 1px,transparent 2px 50px)}
+#stage canvas{width:100%;height:100%;cursor:grab;touch-action:none}
+#stage canvas:active{cursor:grabbing}
+.spec{padding:0 14px 14px}
+.spec small{font:700 10px var(--mono);color:var(--mint);letter-spacing:2px}
+.spec h3{font:italic 900 26px/1 system-ui;margin:6px 0}
+.spec p{font-size:14px;margin:5px 0 12px}
+.tiers button{margin:0 3px 10px;padding:7px 14px;font-size:13px;min-width:42px}
+.spec button[data-part]{width:min(95%,310px);margin:0;padding:12px}
+.spec button:disabled{color:#b7cace;background:#1e393f;border:1px solid #517174}
+#motion{position:absolute;pointer-events:none;bottom:10%;left:2.5vw;width:185px;border-radius:8px;background:#04191def;padding:10px 13px;color:var(--mint);font:700 12px var(--mono)}
+#motion span{float:right;color:var(--gold);font-size:11px}
+#trace{width:100%;height:42px;margin-top:5px}
+@media(max-width:850px){.bench{gap:10px;grid-template-columns:1fr 1fr}#shop{grid-template-columns:1fr}#shop button{padding:6px 10px}#shop span{display:inline;margin-left:6px}#motion{width:140px}h1{font-size:54px}}
+@media(max-width:610px){.bench{display:flex;flex-direction:column}#shop{grid-template-columns:repeat(2,1fr)}h1{font-size:12vw}}
+@media(max-height:640px){#motion{bottom:15%}#stage{height:155px}.spec h3{font-size:21px}.spec p{margin:3px}.spec{padding-bottom:6px}#menu[data-screen=shop] h2{margin:4px 0;font-size:26px}}
+.spec p{max-width:none;margin-inline:auto}</style>
 </head>
 <body>
 <div id="hud" hidden><div><span id="trackName">Bazaar Lane</span><progress aria-label="Route progress" max="420" value="0"></progress></div><div id="clock" role="timer"></div><div id="stats"></div></div>
+<aside id="motion" hidden><b id="velocity"></b><span>FORK</span><canvas id="trace" width="360" height="96" aria-label="Speed and fork response over the last five seconds"></canvas></aside>
 <div id="guide" hidden></div>
 <div id="feedback" role="status"></div>
 <section id="menu" aria-label="Game menu"><article></article></section>

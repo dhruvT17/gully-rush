@@ -8,7 +8,7 @@ export const parts = [
 ]
 export const prices = [100,250,500]
 export function readProfile() {
-  const profile = { bank:0, splits:{}, best:null, lean:true, shake:true, roofBest:null, templeBest:null, levels:{} }
+  const profile = { graph:true, bank:0, splits:{}, best:null, lean:true, shake:true, roofBest:null, templeBest:null, levels:{} }
   try {
     const data = JSON.parse(localStorage.getItem('gullyRush.v1') || '{}') || {}
     for(const key of ['bazaar','temple','rooftop']){
@@ -19,6 +19,7 @@ export function readProfile() {
     const best = Number(data.best ?? localStorage.getItem('bazaarBest'))
     if(best > 0 && best <= 60) profile.best = best
     if(Number.isSafeInteger(data.bank) && data.bank>=0) profile.bank=data.bank
+    profile.graph=data.graph!==false
     profile.lean=data.lean !== false
     profile.shake=data.shake !== false
     if (Number(data.templeBest)>0 && Number(data.templeBest)<=70) profile.templeBest=Number(data.templeBest)

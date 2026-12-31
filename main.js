@@ -1,5 +1,7 @@
+import {shopView,renderShop} from './workshop.js'
+import {trace,resetTrace} from './telemetry.js'
 import {buildTown,loadTown} from './world.js'
-import {parts,prices,readProfile,save,buy} from './progress.js'
+import {readProfile,save,buy} from './progress.js'
 import * as sound from './audio.js'
 import {step,newRide,respawn} from './physics.js'
 import {routes,clamp} from './route.js'
@@ -63,6 +65,7 @@ function selectCourse(course){
   resetRide()
 }
 function resetRide(){
+  resetTrace()
   splits=[]
   ride=newRide(route)
   head.capture(ride,0)
@@ -105,7 +108,9 @@ function show(next,html=''){
   menu.dataset.screen=next
   const playing = mode==='ride'
   if(playing) document.activeElement?.blur()
+  else sound.update(ride,false,false,false)
   menu.hidden = playing
+  document.getElementById('motion').hidden=!playing || !profile.graph
   hud.hidden = footer.hidden = !playing
   feedback.textContent=''
   guide.hidden=true
@@ -120,20 +125,12 @@ function title(){
     const detail=available(i)?(best?'Best '+best.toFixed(2)+' s':course.length+' m · '+course.limit+' s'):'Finish '+routes[i-1].name
     return '<button data-route="'+i+'" aria-pressed="'+(course===route)+'" '+(available(i)?'':'disabled')+'><strong>'+course.name+'</strong><small>'+detail+'</small></button>'
   }).join('')
-  show('title',bestLabel()+'<h1>Gully<br>Rush</h1><p>Get the tiffin home before it goes cold.</p><div id="routes">'+choices+'</div>'+
+  show('title',bestLabel()+'<h1>Gully <em>Rush</em></h1><p>Get the tiffin home before it goes cold.</p><div id="routes">'+choices+'</div>'+
     button('start','Ride　↵')+button('shop','Shop','secondary')+
     '<p><small>A/D steer　 W pedal　 S brake　 Space hop</small></p>')
 }
-function shop(){
-  const choices = parts.map(([id,name,description])=>{
-    const level=levels[id]
-    const price=prices[level]
-    const state=price ? price+' coins' : 'Max'
-    const disabled=(!price || price>profile.bank) ? ' disabled' : ''
-    return '<button data-part="'+id+'"'+disabled+'>'+name+' · '+level+'/3<span>'+description+'</span><span>'+state+'</span></button>'
-  }).join('')
-  show('shop',bestLabel()+'<h2>Upgrade shop</h2><div id="shop">'+choices+'</div>'+
-    button('start','Ride')+button('title','Back','secondary'))
+function shop(id,n){
+  shopView(panel,profile,show,button,bestLabel,id,n)
 }
 function start(){
   resetRide()
@@ -142,7 +139,7 @@ function start(){
 function pause(){
   show('paused','<h2>Paused</h2><p>Q lifts the front wheel. Hold E to duck. Use H to clear a dog ahead.</p>'+
     button('resume','Resume')+button('lean','Lean '+(profile.lean?'on':'off'),'secondary')+
-    button('blur','Speed blur '+(blur?'on':'off'),'secondary')+button('shake','Stair shake '+(profile.shake?'on':'off'),'secondary')+button('title','Exit ride','secondary'))
+    button('blur','Speed blur '+(blur?'on':'off'),'secondary')+button('shake','Stair feedback '+(profile.shake?'on':'off'),'secondary')+button('graph','Motion graph '+(profile.graph?'on':'off'),'secondary')+button('title','Exit ride','secondary'))
 }
 function finish(success){
   const duration = elapsed + penalty
@@ -166,6 +163,7 @@ function finish(success){
 const actions={start,shop,title,
   nextCourse:()=>{const i=routes.indexOf(route)+1;if(routes[i]&&available(i)){selectCourse(routes[i]);start()}},
   blur:()=>{blur=!blur;pause()},
+  graph:()=>{profile.graph=!profile.graph;saved=save(profile);pause()},
   shake:()=>{profile.shake=!profile.shake;saved=save(profile);pause()},
   resume:()=>show('ride'),lean:()=>{
   profile.lean=!profile.lean
@@ -177,10 +175,12 @@ panel.onclick=e=>{
   if(!target) return
   sound.enable()
   if(target.dataset.route!==undefined){const i=Number(target.dataset.route);if(routes[i]&&available(i)){selectCourse(routes[i]);title()}return}
+  if(target.dataset.inspect){shop(target.dataset.inspect);return}
+  if(target.dataset.tier!==undefined){shop(undefined,Number(target.dataset.tier));return}
   if(target.dataset.part && buy(profile,target.dataset.part)){
     saved=save(profile)
     sound.cue('reward')
-    shop()
+    shop(target.dataset.part,levels[target.dataset.part])
   }else actions[target.dataset.action]?.()
 }
 function say(message){
@@ -335,7 +335,7 @@ function instructions(){
 }
 let previousTime=performance.now()
 panel.textContent='Loading the hill…'
-Promise.all([loadArt(),cockpit(renderer),loadTown()]).then(([,renderRide])=>{ draw=renderRide
+Promise.all([loadArt(),cockpit(renderer,levels),loadTown()]).then(([,renderRide])=>{ draw=renderRide
   selectCourse(route)
   ready=true
   title()
@@ -345,7 +345,13 @@ Promise.all([loadArt(),cockpit(renderer),loadTown()]).then(([,renderRide])=>{ dr
 })
 let lastMenuFrame=-Infinity
 renderer.setAnimationLoop(now=>{
-  if(!ready || (mode!=='ride' && now-lastMenuFrame<100)) return
+  if(!ready)return
+  if(mode==='shop'){
+    renderShop(Math.min(.06,(now-previousTime)/1000))
+    previousTime=now
+    return
+  }
+  if(mode!=='ride' && now-lastMenuFrame<100)return
   lastMenuFrame=now
   const dt=Math.max(0,Math.min(.2,(now-previousTime)/1000))
   previousTime=now
@@ -361,6 +367,7 @@ renderer.setAnimationLoop(now=>{
     if(mode==='ride') instructions()
     clock.textContent=Math.max(0,route.limit-elapsed-penalty).toFixed(1)+' s'
     stats.textContent=coins+' coins　×'+Math.max(1,combo)
+    if(profile.graph)trace(ride,now)
     progress.value=ride.d
     if(now>feedbackUntil) feedback.textContent=''
   }
@@ -368,20 +375,22 @@ renderer.setAnimationLoop(now=>{
   const {d,x,y}=pose
   const p=route.at(d,x)
   const roll=profile.lean?pose.bank:0
-  const shock=profile.shake?pose.shake*.18:0
+  const shock=profile.shake?pose.roadFeel*.22:0
   const crash=Math.max(0,1-(elapsed-crashedAt)*3)
   const altitude=p.y+Math.max(y,route.rampHeight(d))
-  cam.position.set(p.x,altitude+pose.eyeY+shock-crash*.18,p.z)
+  const preview=mode==='title'
+  const sway=preview?0:pose.effort*.009*Math.sin(pose.crank)+pose.lean*.082
+  cam.position.set(p.x+sway*Math.cos(p.yaw),altitude+pose.eyeY+shock-crash*.18+(preview?.65:0),p.z+sway*Math.sin(p.yaw))
   if(Math.abs(cam.fov-pose.fov)>.001){
     cam.fov=pose.fov
     cam.updateProjectionMatrix()
   }
-  cam.rotation.set(pose.tilt,-pose.yaw,-roll+crash*.05,'YXZ')
+  cam.rotation.set(pose.tilt+(preview?.035:0),-pose.yaw+(preview?.21:0),-roll+crash*.05,'YXZ')
   for(const h of hazards){
     if(h.dog && h.model.visible && Math.abs(d-h.d)<46) animateDog(h.model,elapsed,h.cleared)
   }
   sound.update(ride,mode==='ride',input.brake||ride.skid>.3,input.pedal)
   lightScene(p,route.id,d)
-  draw(world,cam,profile.shake?pose:{...pose,shake:0},dt,blur && mode==="ride")
+  draw(world,cam,profile.shake?pose:{...pose,shake:0,roadFeel:0},dt,blur && mode==="ride",preview)
 })
 

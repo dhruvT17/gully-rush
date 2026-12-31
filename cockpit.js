@@ -151,7 +151,7 @@ function computer(bar, assembly) {
   }
 }
 
-export async function cockpit(renderer) {
+export async function cockpit(renderer,levels) {
   const {scene:rig}=await new GLTFLoader().loadAsync(enduro)
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(40,1,.05,5)
@@ -181,11 +181,34 @@ export async function cockpit(renderer) {
   }
   mount('Riser',bar,anodized)
   mount('Crown',bar,anodized)
-  const wheel=mount('Wheel',fork,fabric)
+  const wheel=group(fork)
+  const stock=mount('StockTread',wheel,fabric)
+  for(const part of [stock,mount('Wheel',wheel,anodized),mount('Casing',wheel,fabric)])part.position.set(0,0,0)
+  const trim=[0xd8b074,0x43dab8,0xff9930,0xef5246]
+  const profiles=[stock]
+  for(let level=1;level<=3;level++){
+    const root=group(wheel)
+    const blocks=batch(root,fabric)
+    const count=[36,34,40,28][level]
+    for(let i=0;i<count;i++)for(const s of [-1,1]){
+      const a=i*tau/count+s*.016,b=a+.074
+      const tint=i%9===0?0x545759:0x343b40
+      blocks.block(tint,[s*.018,.698*Math.cos(a),.698*Math.sin(a)],[.033,.014+.005*level,.053],0,[a,s*.15*level,0])
+      blocks.block(i%8===0?trim[level]:0x242831,[s*.046,.68*Math.cos(b),.68*Math.sin(b)],[.022+.003*level,.023,.052],0,[b,-s*.14,0])
+    }
+    blocks.finish()
+    profiles.push(root)
+  }
+  // Three unevenly spaced witness marks make rotation legible when the knobs alias.
+  const marks=batch(wheel,fabric)
+  for(const a of [0,.105,2.55,4.15])for(const s of [-1,1]){
+    marks.block(a===0?orange:0xc5ae82,[.052*s,.685*Math.cos(a),.685*Math.sin(a)],[.013,.012,.046],0,[a,0,0])
+  }
+  marks.finish()
   // Shorten the projected vertical distance from the grips to the axle
   // for the independent rider camera, while keeping a round wheel.
-  wheel.scale.multiplyScalar(.84)
-  wheel.position.set(0,-.4,-.76)
+  wheel.scale.set(.754,.83,.83)
+  wheel.position.set(0,-.398,-.775)
   const lowers=mount('Lowers',fork,anodized)
   lowers.scale.y*=.302
   lowers.scale.z*=1.1
@@ -204,6 +227,22 @@ export async function cockpit(renderer) {
   assembly.bolt(0,-.08,.09,.018)
   bike.tube(enamel,.079,[[0,-.72,.36],[0,-.29,.094],[0,-.184,.016],[0,-.092,-.024]])
   bike.puck(black,[0,-.12,0],.076,.052,'y')
+  const accents=[]
+  function detail(parent,levelKey,geo,x,y,z,rx=0,rz=0){
+    const item=new T.Mesh(geo,new T.MeshStandardMaterial({metalness:.38,roughness:.37}))
+    item.position.set(x,y,z);item.rotation.set(rx,0,rz)
+    parent.add(item);accents.push([item,levelKey])
+  }
+  for(const side of [-1,1]){
+    detail(bar,'bars',new T.CylinderGeometry(.048,.048,.014,20),side*.482,.035,.013,0,Math.PI/2)
+    detail(bar,'brakes',new T.CylinderGeometry(.058,.058,.013,20),side*.143,-.154,-.095,-.42)
+    detail(bar,'kit',new T.TorusGeometry(.088,.008,8,22),side*.717,.017,.139,.32,side*.34)
+  }
+  detail(bar,'horn',new T.SphereGeometry(.039,20,12),-.326,.075,.012)
+  assembly.puck(black,[-.326,.044,.012],.043,.015,'y')
+  assembly.puck(steel,[-.326,.113,.012],.007,.006,'y')
+  detail(bar,'gears',new T.CylinderGeometry(.049,.049,.013,24),0,-.08,.071,Math.PI/2)
+  let equipped=''
   const showSpeed=computer(bar,assembly)
   assembly.finish()
   bike.finish()
@@ -226,9 +265,24 @@ export async function cockpit(renderer) {
       #include <colorspace_fragment>
     }`
   })))
-  let effort=0
+
   renderer.autoClear=false
-  return (world,view,ride,dt,blur) => {
+  return (world,view,ride,dt,blur,preview=false) => {
+    if(preview){
+      renderer.clear()
+      renderer.render(world,view)
+      return
+    }
+    const signature=Object.values(levels).join('')
+    if(signature!==equipped){
+      equipped=signature
+      profiles.forEach((obj,i)=>obj.visible=i===levels.tyres)
+      wheel.scale.x=.754+.017*levels.tyres
+      for(const [obj,key] of accents){
+        obj.material.color.setHex(trim[levels[key]])
+        obj.visible=key==='horn'||levels[key]>0
+      }
+    }
     const {v,d,steering,lean,slip,brake,lift,duck,compression,skid,shake,pedal}=ride
     if (camera.aspect!==view.aspect || camera.fov===40) {
       camera.aspect=view.aspect
@@ -237,14 +291,13 @@ export async function cockpit(renderer) {
     }
     const width=Math.min(1.95,view.aspect)
     const airborne=ride.grounded ? 0 : Math.min(1,ride.y)
-    effort=T.MathUtils.damp(effort,pedal,8,dt)
-    const cadence=Math.sin(d*1.24)*effort
-    const bob=.004*cadence+.24*shake-.25*compression
+    const cadence=Math.sin(ride.crank)*ride.effort
+    const bob=.005*Math.sin(2*ride.crank)*ride.effort+.32*shake+.48*ride.roadFeel-.24*compression
     const slide=Math.sin(d*1.8)*skid*.002
-    frame.position.set(.037*slip+slide,(-.645+.14*lift+.05*duck)/width+bob+.025*airborne,duck*.072)
-    frame.rotation.set(.09*lift-.03*brake,-slip*.32,-.078*lean+.006*cadence)
-    bar.rotation.set(.025*airborne,-.58*ride.bar-.058*steering+.22*slip,-.025*steering+slide)
-    fork.position.y=ride.front.compression*.58+lift*.052
+    frame.position.set(-.041*lean+.035*slip+slide+.012*cadence,(-.645+.14*lift+.05*duck)/width+bob+.025*airborne,duck*.072)
+    frame.rotation.set(.09*lift-.03*brake,-slip*.32,-.134*lean+.016*cadence)
+    bar.rotation.set(.025*airborne,-.72*ride.bar-.042*steering+.22*slip,-.025*steering+slide)
+    fork.position.y=ride.front.compression*.68+lift*.052+ride.roadFeel*.82
     wheel.rotation.x=-ride.front.rotation
     for (const {side,lever,wrist,finger} of hands) {
       const squeeze=Math.max(brake,side>0 ? skid : 0)

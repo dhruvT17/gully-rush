@@ -16,7 +16,7 @@ export function newRide(route = routes[0], d = 0) {
     slip: 0, skid: 0, brake: 0, lift: 0, duck: 0, pedal: 0, shake: 0, bump: 0,
     y: 0, vy: 0, hop: 0, grounded: true, takeoff: '', landing: 0, airGravity: gravity, airSpeed: 0, missedGap: false,
     compression: 0, compressionVelocity: 0, grace: 0,
-    front: wheel(), rear: wheel(), pitch: 0, frontLoad: .47, rollRate: 0
+    vibration:0, roadFeel:0, crank:0, effort:0, front: wheel(), rear: wheel(), pitch: 0, frontLoad: .47, rollRate: 0
   }
 }
 
@@ -35,7 +35,16 @@ function turnBike(r, input, road, pitch, dt) {
   const steering = r.inputTurn * (0.52 + 0.48 * Math.abs(r.inputTurn))
   // Follow the tangent a short distance ahead. Lateral placement stays with the rider.
   const look = r.route.at(r.d + r.v * 0.16)
-  const desiredYaw = look.yaw + steering * clamp(3.7 / r.v, 0.18, 0.46)
+  // Ease off outward lock as the predicted contact patch nears the kerb.
+  // Keep full authority when steering away. This does not move the bike sideways.
+  const half = Math.max(.5,Math.min(look.width,road.width)*.5-.32)
+  const predicted = r.x + Math.sin(r.heading-road.yaw)*r.v*.22
+  const pressure = clamp((Math.abs(predicted)/half-.69)/.31,0,1)
+  const outside = Math.sign(predicted)
+  const lock = steering*outside>0 ? 1-.78*pressure : 1
+  const release = 1-Math.min(1,Math.abs(steering)*2)
+  const recover = outside*pressure*(.68+release*.65)*(1-.8*r.skid)
+  const desiredYaw = look.yaw + steering*lock*clamp(3.7/r.v,.18,.46) - recover/Math.max(5,r.v)
   // Curvature is measured on the horizontal centreline. Preview provides
   // most of the required yaw, so adding the entire turn rate again would
   // drag the bike into the inside wall at a walking pace.
@@ -101,8 +110,13 @@ function suspension(r, d, pitch, dt) {
   r.compression = r.front.compression * 0.78 + r.rear.compression * 0.22
   r.compressionVelocity = r.front.velocity * 0.78 + r.rear.velocity * 0.22
   r.pitch = Math.atan((r.rear.compression - r.front.compression) / wheelbase)
-  const impulse = r.front.bump + r.rear.bump * 0.52
-  r.shake = damp(r.shake, 0, 30, dt) + impulse * 0.009
+  // A signed, damped impact signal avoids accumulating a constant upward offset.
+  const impulse=r.front.bump+.42*r.rear.bump
+  r.shake = damp(r.shake,0,44,dt)+impulse*.014
+  r.vibration = (r.vibration||0)*Math.exp(-dt*12)+impulse*.003
+  r.roadFeel = r.grounded ? Math.sin(r.d*2*Math.PI/tread)*Math.min(.011,r.vibration) : 0
+  r.crank = ((r.crank||0)+r.pedal*dt*(5.2+r.v*.34))%(Math.PI*2)
+  r.effort = damp(r.effort||0,r.pedal,9,dt)
 }
 
 export function step(r, input, dt) {
