@@ -59,7 +59,9 @@ export async function prepare(panel){
         await navigator.serviceWorker.register('./sw.js')
         await navigator.serviceWorker.ready
       }
-      for(const url of files){
+      // Bound simultaneous downloads and wait for every in-flight request
+      // before showing Retry so an earlier attempt cannot overwrite its URLs.
+      const loadFile=async url=>{
         const saved=await cache?.match(url)
         const response=saved??await fetch(url)
         if(!response.ok)throw Error('Resource unavailable')
@@ -75,6 +77,11 @@ export async function prepare(panel){
         bytes+=blob.size
         meter.value++
         status.textContent=(offline?'Saving':'Loading')+' · '+(bytes/1e6).toFixed(1)+' MB · '+meter.value+' / '+files.length
+      }
+      for(let i=0;i<files.length;i+=5){
+        const batch=await Promise.allSettled(files.slice(i,i+5).map(loadFile))
+        const failure=batch.find(result=>result.status==='rejected')
+        if(failure)throw failure.reason
       }
       if(offline && !installed){
         const worker=(await navigator.serviceWorker.ready).active
