@@ -38,13 +38,16 @@ function turnBike(r, input, road, pitch, dt) {
   // Ease off outward lock as the predicted contact patch nears the kerb.
   // Keep full authority when steering away. This does not move the bike sideways.
   const half = Math.max(.5,Math.min(look.width,road.width)*.5-.32)
-  const predicted = r.x + Math.sin(r.heading-road.yaw)*r.v*.22
-  const pressure = clamp((Math.abs(predicted)/half-.69)/.31,0,1)
+  // Line up before takeoff. Once airborne the bike cannot steer its velocity.
+  const gap = r.route.gaps?.find(([lip]) => lip >= r.d && lip-r.d < r.v*.85)
+  const approach = gap ? clamp(1-(gap[0]-r.d)/(r.v*.85),0,1) : 0
+  const predicted = r.x + Math.sin(r.heading-road.yaw)*r.v*(.22+.55*approach)
+  const pressure = clamp((Math.abs(predicted)/half-.69+.34*approach)/(.31+.34*approach),0,1)
   const outside = Math.sign(predicted)
   const lock = steering*outside>0 ? 1-.78*pressure : 1
   const release = 1-Math.min(1,Math.abs(steering)*2)
   const recover = outside*pressure*(.68+release*.65)*(1-.8*r.skid)
-  const desiredYaw = look.yaw + steering*lock*clamp(3.7/r.v,.18,.46) - recover/Math.max(5,r.v)
+  const desiredYaw = look.yaw + steering*lock*(1-.85*approach*approach)*clamp(3.7/r.v,.18,.46) - recover/Math.max(5,r.v)
   // Curvature is measured on the horizontal centreline. Preview provides
   // most of the required yaw, so adding the entire turn rate again would
   // drag the bike into the inside wall at a walking pace.

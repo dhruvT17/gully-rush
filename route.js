@@ -35,10 +35,11 @@ export const rampRise=.55
 const stride=.2
 
 export function makeRoute(def){
+  const transition=def.id==="rooftop"?4:2
   const turns=def.turns.map(([start,len,degrees])=>({
-    start,end:start+len,angle:degrees*radians,
-    curvature:degrees*radians/(len-2),
-    speed:Math.sqrt(9*(len-2)/Math.abs(degrees*radians))
+    start:start-(transition-2),end:start+len+(transition-2),angle:degrees*radians,
+    curvature:degrees*radians/(len+transition-4),
+    speed:Math.sqrt(9*(len+transition-4)/Math.abs(degrees*radians))
   }))
   const stairs=def.stairs.map(([start,count])=>({start,count,end:start+count*tread}))
   const gaps=def.gaps||[]
@@ -47,7 +48,7 @@ export function makeRoute(def){
   for(let i=0;i<=(def.length+30)/stride;i++){
     const d=i*stride
     const turn=turns.find(t=>d>=t.start && d<t.end)
-    const curve=turn ? turn.curvature*ease((d-turn.start)/2)*ease((turn.end-d)/2) : 0
+    const curve=turn ? turn.curvature*ease((d-turn.start)/transition)*ease((turn.end-d)/transition) : 0
     let grade=.327+.075*Math.cos(d/13)+.034*Math.sin(d/7)
     for(const t of turns){
       const approach=ease((d-t.start+7)/7)*ease((t.end+5-d)/5)
