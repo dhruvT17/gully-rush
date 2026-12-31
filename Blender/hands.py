@@ -17,9 +17,11 @@ def hand(s):
             shader.inputs["Roughness"].default_value = roughness
         return material
 
-    nylon = mat("nylon", "262429", .88)
-    suede = mat("suede", "17171c", .85)
-    guard = mat("knuckle", "50535b", .49)
+    nylon = mat("nylon", "263443", .88)
+    panel = mat("back panel", "b64721" if s<0 else "ce831b", .7)
+    seam = mat("binding", "e3dabe", .76)
+    suede = mat("suede", "22262a", .85)
+    guard = mat("knuckle", "404958", .44)
     thread = mat("piping", "a6a4a0", .75)
     orange = mat("saffron", "ff6915", .68)
 
@@ -90,6 +92,10 @@ def hand(s):
         for k in (0,1):
             sweep(prefix+" rib",[(x,y+20-k*4,-22-k*12,radius-5,3),
                   (x,y+19-k*4,-27-k*12,radius-5,3)],guard,8,.6)
+        for j in range(3):
+            offset=-39-j*9
+            sweep(prefix+" grip crease",[(x-radius+6,y+11-j*4,offset,1.3,1.3),
+                  (x,y+17-j*4,offset+2,1.3,1.3),(x+radius-6,y+11-j*4,offset,1.3,1.3)],nylon,6)
         # Split protective shells leave a flex joint over each knuckle.
         sweep(prefix+" ridge",[(x-11,y+26,21,2,2),(x,y+34,24,3,2),
               (x+11,y+26,21,2,2)],orange,8)
@@ -110,6 +116,18 @@ def hand(s):
             x=side*(67-i*2)
             sweep("Palm edge binding",[(x,73-i*5,63+i*7,1.7,2),
                   (x-side,71-i*5,68+i*7,1.7,2)],orange,6)
+    # The back panel follows the metacarpals, with a shallow channel
+    # between the two protective pads and a reinforced outer edge.
+    for side in (-1,1):
+        x=side*33
+        sweep("Palm panel",[(x,79,47,28,6),(x,78,59,31,8),
+             (x+3,72,71,32,8),(x+7,62,85,29,7),(x+9,50,97,25,5)],panel,18,.68)
+        for k in range(7):
+            t=k*7
+            sweep("Palm topstitch",[(x+side*25,86-t*.56,49+t,1.3,1.3),
+                (x+side*25,85-t*.56,53+t,1.3,1.3)],seam,6)
+    sweep("Palm wrist band", [(-35,46,105,9,4),(-15,44,107,16,6),
+         (16,39,111,16,6),(50,27,119,12,5)],nylon,16,.6)
     # Raised woven badge on the cuff, with twin seam lines
     sweep("Palm tab", [(-32,48,109,8,4),(-26,47,113,16,6),
           (35,29,135,16,6),(41,26,135,10,4)],guard,12,.52)

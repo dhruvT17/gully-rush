@@ -34,7 +34,7 @@ const sun=new T.DirectionalLight(0xffe2b6,3.15)
 world.add(sun,new T.HemisphereLight(0xf8faff,0xe0bba2,1.56))
 let lightScene
 let draw
-let blur=false
+let blur=!mobile
 let splits=[]
 const scenes=new Map()
 let route=routes[0], hazards=[], ready=false
@@ -414,7 +414,7 @@ renderer.setAnimationLoop(now=>{
   const altitude=p.y+Math.max(y,route.rampHeight(d))
   const preview=mode==='title'
   const sway=preview?0:pose.effort*.009*Math.sin(pose.crank)+pose.lean*.082
-  const forward=preview?0:pose.brake*.088+pose.posture*.048
+  const forward=preview?0:pose.brace*.114+pose.posture*.058
   cam.position.set(p.x+sway*Math.cos(p.yaw)+forward*Math.sin(p.yaw),altitude+pose.eyeY+shock-crash*.18+(preview?.65:0),p.z+sway*Math.sin(p.yaw)-forward*Math.cos(p.yaw))
   if(Math.abs(cam.fov-pose.fov)>.001){
     cam.fov=pose.fov
@@ -426,6 +426,6 @@ renderer.setAnimationLoop(now=>{
   }
   sound.update(ride,mode==='ride',input.brake||ride.skid>.3,input.pedal)
   lightScene(p,route.id,d)
-  draw(world,cam,profile.shake?pose:{...pose,shake:0,roadFeel:0},dt,blur && mode==="ride",preview)
+  draw(world,cam,profile.shake?pose:{...pose,shake:0,roadFeel:0,impact:0},dt,blur && mode==="ride",preview)
 })
 

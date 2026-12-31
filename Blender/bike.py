@@ -67,7 +67,11 @@ for s in (-1,1):
   ring((a*s,.035,.013),(b*s,.035,.013),r,m,24)
  for k in range(38):
   x=(.526+k*.0064)*s
-  ring((x,.035,.013),(x+.003*s,.035,.013),.046,tread,16)
+  ring((x,.035,.013),(x+.003*s,.035,.013),.046,tread,20)
+ for x in [.497,.52,.772,.79]:
+  ring((s*x,.035,.013),(s*(x+.004),.035,.013),.051,ink,32)
+ for y in [.022,.048]:
+  ring((s*.51,y,.057),(s*.51,y,.061),.007,silver,8)
  block((.425*s,.038,-.025),(.12,.079,.108),ink)
  block((.425*s,.08,-.032),(.105,.008,.075),tread)
  for x in [.388,.462]:
@@ -82,7 +86,17 @@ for s in (-1,1):
   x=(.21+.012*k)*s
   ring((x,.035*(abs(x)-.15)/.14,0),(x+.004*s,.035*(abs(x)+.004-.15)/.14,0),.0345,jade if k<3 else white)
  tube(ink,.023,(.419*s,.04,-.04),(.419*s,-.012,-.042))
+# A four-bolt faceplate and stepped stem collar.
 block((0,-.035,.002),(.152,.122,.109),ink)
+block((0,-.035,.058),(.147,.113,.018),black)
+block((0,-.035,.068),(.089,.039,.009),ink)
+for k in range(3):
+ block((0,-.045+.009*k,.073),(.042,.004,.003),silver)
+for s in [-1,1]:
+ for y in [-.066,.001]:
+  ring((s*.055,y,.069),(s*.055,y,.075),.014,ink,20)
+  ring((s*.055,y,.075),(s*.055,y,.078),.011,silver,20)
+  ring((s*.055,y,.078),(s*.055,y,.079),.006,black,6)
 for s in [-1,1]:
  for y in [-.066,.001]:
   ring((s*.055,y,.05),(s*.055,y,.07),.012,silver,12)
@@ -125,6 +139,10 @@ for level,metal in enumerate([silver,jade,gold,red]):
   suffix='L' if s<0 else 'R'
   tube(metal,.014,(0,0,0),(s*.035,-.035,0),(s*.112,-.052,.012),(s*.165,-.044,.016),(s*.185,-.022,.012),n=18)
   ring((0,0,-.014),(0,0,.02),.02,gold)
+  ring((0,0,.019),(0,0,.027),.013,ink,16)
+  ring((0,0,.027),(0,0,.029),.007,silver,6)
+  ring((s*.059,-.044,.009),(s*.086,-.047,.012),.016,ink,16)
+  ring((s*.066,-.044,.011),(s*.072,-.045,.012),.017,metal,16)
   for i in range(3+level):
    x=(.11+i*.011)*s
    ring((x,-.05,.013),(x+.006*s,-.05,.013),.015,black)
@@ -138,6 +156,7 @@ for level,metal in enumerate([silver,jade,gold,red]):
   for i in range(1+level):
    block((s*.425,.103,-.055+i*.011),(.034,.004,.004),black)
  complete('BrakeCap'+str(level),(0,level*.6,-3.1))
+ # Anodized pivot with a threaded reach adjuster behind each blade.
  # The cassette is behind the rider. Show the matching shifter at the grip.
  block((.367,.047,.051),(.098,.065,.089),ink)
  block((.368,.082,.051),(.081,.014,.065),metal)
@@ -342,6 +361,8 @@ for side in (-1,1):
  for i in range(7):
   t=.016+i*.009
   tube(ink,.0025,*[sleeve_point(t,k*pi/12,.087+.003*sin(t*22)) for k in range(25)],n=5)
+ for t in [.108,.114,.119]:
+  tube(gold if t==.114 else ink,.004,*[sleeve_point(t,k*pi/16,.091) for k in range(33)],n=6)
  for a in [7*pi/16,10*pi/16]:
   tube(white,.0025,*[sleeve_point(t,a,rad+.002) for t,rad,_ in rows[10:]],n=6)
  obj=complete('Sleeve'+suffix,(side*1.6,0,-1))

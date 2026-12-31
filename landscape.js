@@ -142,10 +142,10 @@ export function landscape(world,renderer,sun,mobile=false){
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   sun.castShadow=true
-  sun.shadow.mapSize.setScalar(mobile?1024:2048)
+  sun.shadow.mapSize.setScalar(mobile?1536:3072)
   Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,far:90})
   sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.normalBias=.013
+  sun.shadow.normalBias=.009
   sun.shadow.bias=-.00012
   world.add(sun.target)
   world.background=new T.Color(0x9dc8e1)
@@ -173,11 +173,11 @@ export function landscape(world,renderer,sun,mobile=false){
     const temple=track==='temple',roof=track==='rooftop'
     if (lastTrack!==track) {
       sun.color.setHex(roof?0xffcd8c:temple ? 0xffce92 : 0xffe1b9)
-      sun.intensity=temple?3.72:3.46
+      sun.intensity=temple?3.55:3.33
       if (skylight) {
         skylight.color.setHex(temple ? 0xd8e4ff : 0xe1f1ff)
         skylight.groundColor.setHex(temple ? 0xe2b59a : 0xe6bc96)
-        skylight.intensity=temple?1.37:1.46
+        skylight.intensity=temple?1.14:1.27
       }
       world.fog.color.setHex(roof?0xf3c8a6:temple ? 0xf5d9c5 : 0xebebde)
       world.fog.density=roof?.0145:temple?.0205:.0178

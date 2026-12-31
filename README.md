@@ -10,7 +10,7 @@ Use Node 22.14 or compatible. Run npm ci and npm run dev. For static hosting run
 
 Serve the production build over HTTPS or localhost. Choose Play online to load assets for the current session. Download for offline play saves the current build and assets in browser storage. Reopen the same address to use the saved version. The standalone HTML includes the assets directly. On mobile, hold the steering buttons on the left and use the right controls for brake, hop and pedal. Pause is at the top right. The game requests landscape fullscreen when supported and prompts for rotation otherwise.
 
-Render resolution adapts to measured frame time. Mobile uses smaller sun shadows and updates them less frequently. Physics runs at 120 Hz. Blender/paving.py generates the two shared 2048-pixel stone maps. Blender/hillside.py builds the storefronts, awnings, trays, street lamps and trees.
+Render resolution adapts to measured frame time. Mobile uses smaller sun shadows and updates them less frequently. Physics runs at 120 Hz. Blender/paving.py generates the two shared 2048-pixel stone maps. Blender/hillside.py builds the storefronts, awnings, trays, street lamps, trees, retaining stones and rain channels. The camera adjusts the road view and cockpit independently using the same rider posture, brake pressure and suspension response.
 
 ## Ride
 

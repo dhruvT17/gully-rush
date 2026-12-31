@@ -11,7 +11,7 @@ export async function loadTown(){
   const textures=new T.TextureLoader()
   const [asset,wall,spray]=await Promise.all([new GLTFLoader().loadAsync(kitURL),
     textures.loadAsync(plasterURL),textures.loadAsync(sprayURL)])
-  for(const name of ['Awning','ProduceTray','Fruit','Coping','Drain','Door0','Door1','StreetLamp','Pennant','House','Bay0','Bay1','OakBark','CedarBark','OakLeaves','CedarLeaves']){
+  for(const name of ['Masonry0','Masonry1','Masonry2','Channel','Awning','ProduceTray','Fruit','Coping','Drain','Door0','Door1','StreetLamp','Pennant','House','Bay0','Bay1','OakBark','CedarBark','OakLeaves','CedarLeaves']){
     const geo=asset.scene.getObjectByName(name)?.geometry
     if(!geo?.attributes.uv || !geo.attributes.color)throw Error('Missing hillside mesh: '+name)
     kit[name]=geo
@@ -21,8 +21,9 @@ export async function loadTown(){
     map.colorSpace=T.SRGBColorSpace
     map.anisotropy=4
   }
-  kit.wall=new T.MeshStandardMaterial({map:wall,bumpMap:wall,bumpScale:.012,roughness:.97})
-  kit.joinery=new T.MeshStandardMaterial({vertexColors:true,roughness:.72})
+  kit.wall=new T.MeshStandardMaterial({map:wall,bumpMap:wall,bumpScale:.021,roughness:.95})
+  kit.joinery=new T.MeshStandardMaterial({vertexColors:true,roughness:.64})
+  kit.masonry=new T.MeshStandardMaterial({map:wall,bumpMap:wall,bumpScale:.012,vertexColors:true,roughness:.93,side:T.DoubleSide})
   kit.door=new T.MeshStandardMaterial({vertexColors:true,roughness:.68,map:wall,bumpMap:wall,bumpScale:.006})
   kit.cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.94,side:T.DoubleSide})
   kit.leaf=new T.MeshLambertMaterial({map:spray,alphaTest:.38,side:T.DoubleSide,alphaToCoverage:true})
@@ -99,7 +100,7 @@ function finishes(random) {
     map.colorSpace = T.SRGBColorSpace
     map.wrapS = map.wrapT = T.RepeatWrapping
     map.anisotropy = 4
-    return new T.MeshStandardMaterial({map, roughness: .94})
+    return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:kind==='stone'?.026:.008,roughness:.94})
   }
   return {matte, lime: texture('lime'), timber: texture('timber'), stone: texture('stone')}
 }
@@ -517,7 +518,10 @@ export function buildTown(world, route) {
       const anchor=route.at(d,side*(route.at(d).width/2+.32))
       const height=route.id==='temple'?1.92:1.15
       const point=(y)=>coordinate(anchor,side,0,y,0)
-      form(box,point(height/2-.23),.47,height+.46,.408,0xac9888,stone)
+      form(box,point(height/2-.23),.47,height+.46,.408,0x766f68,matte)
+      const facing=coordinate(anchor,side,-.238,-.012,0)
+      facing.yaw+=side*Math.PI/2
+      form(kit['Masonry'+(j+index)%3],facing,.405,height,1,j%3===1?0xe1dfd9:0xffffff,kit.masonry)
       const coping=point(height+.02)
       coping.yaw+=Math.PI/2
       form(kit.Coping, coping,.82,1,1.28,0xffffff,kit.joinery)
@@ -526,6 +530,12 @@ export function buildTown(world, route) {
       const next=route.at(d+.4,side*(route.at(d+.4).width/2+.32))
       beam(rail,coordinate(next,side,-.232,1.02,0),.049,0x796958)
       if(j%4===0)beam(rail,coordinate(anchor,side,-.16,.93,0),.034,0x483a2e)
+      if(j%7!==2){
+        const channel=route.at(d,side*(route.at(d).width/2-.18))
+        channel.y=route.at(flight.start).y-j*rise+.002
+        channel.yaw+=Math.PI/2
+        form(kit.Channel,channel,.396,1,.72,0xffffff,kit.joinery)
+      }
       if(j%7===2){
         const drain=route.at(d,side*(route.at(d).width/2-.21))
         drain.y=route.at(flight.start).y-j*rise+.008

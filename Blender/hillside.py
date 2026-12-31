@@ -262,6 +262,41 @@ for j in range(5):
     face([skin(a,u),skin(a,v),skin(b,v),skin(b,u)],(231,210,175))
   stick((x,y,z+radius*.9),(x+.01,y,z+radius*1.22),.008,.005,(91,75,45),5)
 finish('Fruit',(9,-4,0))
+# Three modular courses of hand-cut stone. The visible faces have a
+# beveled perimeter and an uneven centre, with deep mortar behind them.
+for variant in range(3):
+ for row in range(9):
+  base=row/9
+  width=.48 if (row+variant)%2 else .64
+  left=-.5-((row+variant)%3)*.11
+  while left<.5:
+   right=min(.5,left+width*r(.78,1.24))
+   a=max(-.5,left)+.004
+   b=right-.004
+   left=right
+   if b-a<.04:continue
+   low=base+.004
+   high=base+1/9-.004
+   depth=r(.011,.025)
+   tint=r(.81,1.09)
+   color=tuple(t*tint for t in (155,142,126))
+   outline=[(a,low+.013),(a+.021,low),(b-.015,low),(b,low+.013),
+            (b,high-.014),(b-.017,high),(a+.012,high),(a,high-.016)]
+   mid=(a+b)/2
+   outer=[(x,-.003,z) for x,z in outline]
+   inner=[(x+(mid-x)*.06,-depth*r(.95,1.05),z+((low+high)/2-z)*.19) for x,z in outline]
+   for k in range(8):
+    n=(k+1)%8
+    face([outer[k],outer[n],inner[n],inner[k]],tuple(t*.95 for t in color))
+   face(inner,color,[(x+.5,z) for x,y,z in inner])
+ finish('Masonry'+str(variant),(variant*1.4,-5,0))
+# A rain channel runs along the curb. The trough is sunk between two lips.
+for j in range(8):
+ x=j/8-.5
+ box(x+.0625,0,-.017,.121,.31,.032,(91,87,75))
+ for side in (-1,1):
+  box(x+.0625,side*.149,.002,.121,.042,.025,(162,151,130))
+finish('Channel',(4,-5,.1))
 for area in bpy.context.screen.areas:
  if area.type=='VIEW_3D':
   sp=area.spaces.active;sp.shading.type='MATERIAL';sp.overlay.show_overlays=False
