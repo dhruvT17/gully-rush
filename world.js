@@ -1,3 +1,4 @@
+import {bakeLane} from './radiosity.js'
 import {sunlight} from './sunlight.js'
 import {surfaces} from './surfaces.js'
 import {rise} from './route.js'
@@ -136,13 +137,15 @@ export function buildTown(world, route,mobile=false) {
   const glazing=new T.MeshStandardMaterial({roughness:.19,metalness:.16,envMapIntensity:1.55})
   const roof = [0x9b4832,0x456472,0x854032,0x796d62]
   const parcel = 6.4
+  const parcels=[]
+  let receiver=null
   let section = 0
 
   function store(shape, paint, finish) {
     const key = section + '/' + shape.id + '/' + finish.id
     if (!batches.has(key)) batches.set(key,{shape,finish,section,instances:[]})
     transform.updateMatrix()
-    batches.get(key).instances.push([transform.matrix.clone(),paint])
+    batches.get(key).instances.push([transform.matrix.clone(),paint,receiver])
   }
   function form(shape, pos, w, h, length, paint, finish=matte, rx=0, rz=0) {
     transform.position.copy(pos)
@@ -190,6 +193,7 @@ export function buildTown(world, route,mobile=false) {
     const height = (upper ? 5.84 : 3.23) + .17*(id%3) + (tall ? 2.35 : 0)
     const trim = temple ? [0x942f1d,walnut,0x673029][id%3] : [lapis,walnut,0x256b63,0x743426][id%4]
     const plaster = walls[id%walls.length]
+    parcels.at(-1).push({height,paint:plaster,opacity:1})
     const paint = roof[(id+1)%roof.length]
     const pt = (out,y,z)=>coordinate(origin,side,out,y,z)
     const part = (out,y,z,w,h,l,c,finish=matte,angle=0)=>
@@ -426,6 +430,7 @@ export function buildTown(world, route,mobile=false) {
     form(kit.TrailingIvy,origin,scale,drop,1,0xffffff,kit.ivy)
   }
   function garden(d,side,id) {
+    parcels.at(-1).push({height:6.4,paint:0x668342,opacity:.55})
     const road=route.at(d)
     const origin=route.at(d,side*(road.width/2+3.34))
     const pt=(x,y,z)=>coordinate(origin,side,x,y,z)
@@ -451,11 +456,11 @@ export function buildTown(world, route,mobile=false) {
     }
     for(const a of [-2.25,.56,1.45])ivy(fence(a,height,.132),side,1.14+.32*Math.sin(id+a),high?1:.53)
     const species=id%2?'Cedar':'Oak'
-    const pos=pt(-.83,0,0)
+    const pos=pt(-.49,0,0)
     pos.yaw+=id*2.4
-    const h=.97+.075*(id%5)
-    form(kit[species+'Bark'],pos,1.32,h,1.32,0xffffff,kit.joinery)
-    form(kit[species+'Leaves'],pos,1.32,h,1.32,id%2?0x80bfaa:0xfff6c7,kit.leaf)
+    const h=1.06+.075*(id%5)
+    form(kit[species+'Bark'],pos,1.44,h,1.44,0xffffff,kit.joinery)
+    form(kit[species+'Leaves'],pos,1.44,h,1.44,id%2?0x779c83:0xe0d996,kit.leaf)
     for(let n=-1;n<=1;n++){
       const brush=pt(-2.06,-.21,n*1.53)
       brush.yaw+=n*1.8
@@ -482,9 +487,11 @@ export function buildTown(world, route,mobile=false) {
     }
     for(let i=-1;i<route.length/6+1;i++){
       const d=i*6
+      if(i>=0)parcels.push([-1,1].map(()=>({height:.35,paint:0x95604a,opacity:.25})))
       section=Math.floor(d/32)
       const path=route.at(d)
       for(const side of [-1,1]){
+        receiver={d,face:side<0?1:2}
         const row=side===1?0:1
         const id=i+row+2+row*4
         for(let layer=0;layer<2;layer++){
@@ -496,6 +503,7 @@ export function buildTown(world, route,mobile=false) {
           const span=Math.max(3,5.76*(1-path.curve*offset))
           const pt=(x,y,z)=>coordinate(pos,side,x,top+y,z)
           const paint=walls[(id+layer)%walls.length]
+          if(i>=0 && !layer)parcels[i][side<0?0:1]={height:Math.max(.35,top+1),paint,opacity:.58}
           form(kit.House,pt(0,-5,0),5.1,10,span,paint,kit.wall)
           form(box,pt(0,0,0),5.35,.23,span+.25,cream,kit.wall)
           for(const along of [-1,1]){
@@ -555,6 +563,7 @@ export function buildTown(world, route,mobile=false) {
         }
       }
     }
+    receiver=null
     for(const [lip,end] of route.gaps){
       section=Math.floor(lip/32)
       const mid=route.at((lip+end)/2)
@@ -570,13 +579,16 @@ export function buildTown(world, route,mobile=false) {
   else {
   for(let i=0;i<Math.ceil(route.length/parcel)+1;i++){
     const d=i*parcel
+    parcels.push([])
     section=Math.floor(d/32)
     const edge=route.at(d)
     for(const side of [-1,1]){
       const id=i+(side===1?8:3)+(route.id==='temple'?2:0)
       const gardenPlot = (side*edge.curve < -.019 && i%3!==0) || id%11===0 || id%13===5
+      receiver={d,face:side<0?1:2}
       if (gardenPlot) garden(d,side,id)
       else building(d,side,id)
+      receiver=null
     }
   }
   // Independently sampled retaining stones follow steep flights and bends.
@@ -664,6 +676,8 @@ export function buildTown(world, route,mobile=false) {
   }
   // Keep placement records on the CPU. Populate instance buffers for
   // nearby parcels only, and release them once the rider has passed.
+  const bounce=bakeLane(route,parcels,route.id==='rooftop'?6:parcel)
+  world.userData.bounce=bounce
   const chunks=new Map()
   const fine=new Set([kit.TrailingIvy,kit.Fruit,kit.ProduceTray,kit.Drain,crown])
   for(const batch of batches.values()){
@@ -690,9 +704,11 @@ export function buildTown(world, route,mobile=false) {
         for(const {shape,finish,instances} of chunks.get(key)){
           if(finish.isMeshStandardMaterial) sunlight(finish,mobile)
           const mesh=new T.InstancedMesh(shape,finish,instances.length)
-          instances.forEach(([matrix,paint],i)=>{
+          instances.forEach(([matrix,paint,patch],i)=>{
             mesh.setMatrixAt(i,matrix)
-            mesh.setColorAt(i,color.setHex(paint))
+            color.setHex(paint)
+            if(patch)color.multiply(bounce(patch.d,patch.face))
+            mesh.setColorAt(i,color)
           })
           mesh.castShadow=mesh.receiveShadow=true
           mesh.computeBoundingSphere()

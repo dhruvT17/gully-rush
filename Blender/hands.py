@@ -17,13 +17,13 @@ def hand(s):
             shader.inputs["Roughness"].default_value = roughness
         return material
 
-    nylon = mat("nylon", "195083", .88)
-    panel = mat("back panel", "3283bf", .7)
-    seam = mat("binding", "d2e2ed", .76)
+    nylon = mat("nylon", "747c3e", .88)
+    panel = mat("back panel", "89934e", .7)
+    seam = mat("binding", "def544", .76)
     suede = mat("suede", "161920", .85)
-    guard = mat("knuckle", "22272e", .44)
+    guard = mat("knuckle", "343a24", .44)
     thread = mat("piping", "444c57", .75)
-    patch = mat("knit", "222a31", .94)
+    patch = mat("knit", "515b32", .94)
 
     # Dimensions in thousandths of the cockpit's local unit.
     def sweep(name, rows, material, sides=10, exponent=1):
@@ -79,10 +79,14 @@ def hand(s):
     # A broad tapered suede yoke follows the metacarpals.
     sweep("Palm yoke",[(-7,81,-18,73,4),(0,89,3,91,8),
           (7,91,22,86,7),(17,87,42,68,6),(23,79,56,39,3)],patch,28,.81)
-    for j in range(3):
-        x=21+j*12
-        sweep("Palm piping",[(x,98,13,2,1),(x+8,97,23,3,2),
-              (x+15,93,33,2,1)],seam,10)
+    # Lime binding along the dorsal reinforcement and twin stitch lines.
+    for z in (12,37):
+        for j in range(13):
+            x=-59+10*j
+            y=(99 if z==12 else 95)-.0015*(x-10)**2
+            sweep("Palm stitch",[(x,y,z,1,1),(x+6,y,z,1,1)],thread,6)
+    sweep("Palm stripe",[(-51,94,18,1,1),(-33,98,21,4,2),
+          (4,99,24,5,2),(37,98,21,4,2),(58,94,16,1,1)],seam,12)
     for side in (-1,1):
         for j in range(8):
             z=9+j*9
@@ -107,7 +111,7 @@ def hand(s):
              (x,-53,-51,19,18),(x,-54,-27,17,16),(x,-52,-14,12,12)]
         sweep(prefix+" digit",[(x,36,35,radius,20),(x,y-10,8,radius+1,27),
               (x,y-3,-38,radius,25),(x,32,-69,radius,21)]+tip,suede,16,.78)
-        sweep(prefix+" gusset",[(x,y+17,4,radius-6,8),(x,y+18,-19,radius-1,11),(x,y+14,-38,radius-2,10),
+        sweep(prefix+" gusset",[(x,y+17,4,radius-6,8),(x,y+18,-19,radius-2,9),(x,y+14,-38,radius-2,10),
              (x,y-4,-58,radius-3,11),(x,36,-79,radius-5,7)],panel,14,.77)
         for z in (-25,-33):
             sweep(prefix+" flex seam",[(x-15,y+20,z,1,1),(x,y+29,z-2,2,1.5),

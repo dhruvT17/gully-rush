@@ -28,7 +28,7 @@ export function headCamera(){
     const tilt=slope-.282-.074*brace+.24*r.pitch+.045*r.lift+.051*posture-.072*impact
     const eyeY=1.56-r.compression*.34-r.duck*.44-.14*posture-.078*brace-.105*impact
     const fov=77+speedView*6+posture*2-brace*2+airborne*1.6
-    const bank=r.lean*.255
+    const bank=r.lean*.255+Math.sign(road.curve)*r.route.bank(r.d,r.x)*.12
     const old=dt?now:null
     const pose=prev || {front:{}}
     prev=old

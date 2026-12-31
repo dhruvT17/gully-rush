@@ -162,7 +162,7 @@ for(const route of routes)for(const deck of route.sideRamps){
 console.log('Optional ramp launches and landings passed')
 
 const deckRide=newRide(routes[0],routes[0].sideRamps[0].lip-.01)
-deckRide.x=-.88
+deckRide.x=.88*routes[0].sideRamps[0].side
 step(deckRide,{},1/120)
 assert.ok(deckRide.lipGrace>0)
 const launchSpeed=deckRide.vy
@@ -170,3 +170,15 @@ deckRide.hop=.1
 step(deckRide,{},1/120)
 assert.ok(deckRide.vy>launchSpeed+3)
 assert.equal(deckRide.lipGrace,0)
+
+for(const route of routes)for(const turn of route.turns){
+  const d=(turn.start+turn.end)/2
+  const outside=-Math.sign(turn.angle)*(route.at(d).width/2-.36)
+  assert.ok(route.bank(d,outside)>.23)
+  assert.equal(route.bank(d,-outside),0)
+  for(let t=turn.start;t<turn.end;t+=.1){
+    assert.equal(route.sideDeck(t,outside),undefined)
+    assert.ok(Math.abs(route.bank(t+.1,outside)-route.bank(t,outside))<.04)
+  }
+}
+console.log('All corner banks rise outside and blend into the straights')

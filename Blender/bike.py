@@ -231,7 +231,7 @@ complete('Lowers')
 
 # Hydroformed frame, with a tapered shoulder, headset seals and graphics
 # laid into the paint on a bias. It stays with the chassis during steering.
-citron=mat('Ochre lacquer','ffc51b',.14)
+citron=mat('Glacier teal','12b9ae',.21)
 carbon=mat('Carbon inset','222932',.20)
 for y,r,m in [(-.121,.061,black),(-.14,.064,tread),(-.159,.066,black),(-.178,.073,ink)]:
  ring((0,y,.107+(y+.121)*.63),(0,y-.019,.107+(y+.102)*.63),r,m,40)
@@ -250,7 +250,7 @@ for j,(z,y,w,h) in enumerate(rings):
   if j:
    m=start_index+i;n=start_index+(i+1)%48
    faces.append([m-48,n-48,n,m])
-   colors.append(carbon if j in (4,6) else citron)
+   colors.append(carbon if j==3 else citron)
 top=complete('TopTube')
 for poly in top.data.polygons:poly.use_smooth=len(poly.vertices)==4
 # Staggered shoulder knobs, bead stripes, rim, crossed spokes, disc and hub
@@ -464,7 +464,7 @@ for side in (-1,1):
   return (side*(t+.49*u+.064*v1),-.135*t+.986*v1,.54*t-.872*u+.093*v1)
  rows=[(-.077,.074,black),(-.043,.08,ink),(.015,.079,black),(.05,.078,black),
        (.057,.082,ink),(.064,.08,black),(.11,.083,black),(.118,.089,ink),
-       (.135,.092,black),(.151,.09,blue),(.166,.093,black),(.21,.106,ink),
+       (.135,.092,black),(.151,.09,black),(.166,.093,tread),(.21,.106,ink),
        (.229,.116,ink),(.242,.113,ink),(.265,.12,ink),(.321,.126,ink),
        (.34,.135,ink),(.36,.132,ink),(.39,.139,ink),(.405,.13,ink),(.43,.148,ink),(.47,.149,ink),(.68,.178,ink),(.95,.18,ink)]
  n=40

@@ -85,7 +85,7 @@ export function makeRoute(def){
     const a=data[i],b=data[i+1],f=u-i
     const yaw=a.yaw+f*(b.yaw-a.yaw)
     return {
-      x:a.x+f*(b.x-a.x)+offset*Math.cos(yaw),
+      d,x:a.x+f*(b.x-a.x)+offset*Math.cos(yaw),
       z:a.z+f*(b.z-a.z)+offset*Math.sin(yaw),
       y:a.y+f*(b.y-a.y),yaw,
       width:a.width+f*(b.width-a.width),
@@ -94,12 +94,17 @@ export function makeRoute(def){
   }
   const flight=d=>stairs.find(s=>d>=s.start && d<s.end)
   const ramp=d=>def.ramps.find(lip=>d>=lip-rampRun && d<lip)
-  // Optional outside lines. Curved decks exit near the tangent for a short landing.
-  const lines={
-    bazaar:[[42,-1],[145,-1],[215,-1],[301,1],[383,-1]],
-    temple:[[46,1],[161,-1],[203,1],[259,1],[371,-1]],
-    rooftop:[[78,-1],[127,1],[198,1],[309,-1],[462,-1]]
+  // Smoothly raise the outside of each turn. The inner line stays level.
+  function bank(d,x){
+    const t=turns.find(t=>d>t.start && d<t.end)
+    if(!t)return 0
+    const outside=-Math.sign(t.angle)*x
+    if(outside<=0)return 0
+    const half=at(d).width*.5
+    const u=Math.min(1,outside/half)
+    return ease((d-t.start)/5)*ease((t.end-d)/5)*u*u*Math.min(.84,half*.56)
   }
+  const lines={bazaar:[[301,1]],temple:[[23,1]],rooftop:[[171,-1]]}
   const sideRamps=lines[def.id].map(([lip,side])=>({
     lip,side,width:Math.min(1.29,at(lip).width/2-.35),rise:.53,run:4.6
   }))
@@ -108,11 +113,11 @@ export function makeRoute(def){
   const rampHeight=(d,x=0)=>{
     const deck=sideDeck(d,x)
     if(deck)return deck.rise*(1-(deck.lip-d)/deck.run)
-    return fullHeight(d)
+    return fullHeight(d)+bank(d,x)
   }
   const fullHeight=d=>{const lip=ramp(d);return lip===undefined?0:rampRise*(1-(lip-d)/rampRun)}
   const gap=d=>gaps.find(([a,b])=>d>=a && d<b)
-  return {...def,gaps,gap,turns,stairs,at,flight,ramp,rampHeight,sideDeck,sideRamps}
+  return {...def,gaps,gap,turns,stairs,at,flight,ramp,rampHeight,bank,sideDeck,sideRamps}
 }
 export const routes=[bazaar,temple,rooftop].map(makeRoute)
 

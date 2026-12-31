@@ -81,7 +81,10 @@ function turnBike(r, input, road, pitch, dt) {
   const cornerGrip = capacity * Math.sqrt(1 - .28*brakingLoad**2)
   const steeringRate = r.v * Math.tan(r.bar) / wheelbase
   const demand = steeringRate + r.slip * 1.9
-  const limit = cornerGrip / r.v
+  // A tilted contact patch supports inward cornering under rear-wheel slip.
+  const cross=(r.route.bank(r.d,r.x-.02)-r.route.bank(r.d,r.x+.02))/.04
+  const support=gravity*cross/Math.hypot(1,cross)
+  const limit = Math.max(2,cornerGrip+support*Math.sign(demand)*.56)/r.v
   // Blend into the grip limit so a brake tap does not snap the frame.
   const blend = clamp((Math.abs(demand) / limit - .8) / .4, 0, 1)
   const rate = Math.sign(demand) * Math.min(limit, Math.abs(demand) - .2*limit*blend**2)
@@ -153,7 +156,9 @@ export function step(r, input, dt) {
   r.skid = damp(r.skid, drifting ? 1 : 0, drifting ? 9 : 6, dt)
   const flight = route.flight(d)
   const deck = route.sideDeck(d,r.x)
-  const pitch = Math.atan(road.grade - (deck?.rise ?? (route.ramp(d) ? rampRise : 0))/(deck?.run ?? rampRun))
+  const lateral=Math.sin(r.heading-road.yaw-r.drift)*.05
+  const bankGrade=(route.bank(d+.05,r.x+lateral)-route.bank(d-.05,r.x-lateral))/.1
+  const pitch = Math.atan(road.grade - bankGrade - (deck?.rise ?? (route.ramp(d) ? rampRise : 0))/(deck?.run ?? rampRun))
   if (r.grounded) {
     turnBike(r, input, road, pitch, dt)
     const effort = r.pedal * (2.45 - .075 * r.v)

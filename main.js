@@ -24,10 +24,10 @@ world.add(ghost)
 const cam=new T.PerspectiveCamera(74,1,.04,170)
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
 document.body.append(renderer.domElement)
-let resolution=mobile?1:Math.min(2,devicePixelRatio)
+let resolution=Math.min(mobile?1.35:2,devicePixelRatio)
 let frameTime=0,frameCount=0
 function resize(){
-  const maxPixels=mobile?1600000:4200000
+  const maxPixels=mobile?1800000:5400000
   const ratio=Math.min(resolution,Math.sqrt(maxPixels/(innerWidth*innerHeight)))
   renderer.setPixelRatio(ratio)
   renderer.setSize(innerWidth,innerHeight)
@@ -40,7 +40,7 @@ const sun=new T.DirectionalLight(0xffe2b6,3.15)
 world.add(sun,new T.HemisphereLight(0xf8faff,0xe0bba2,1.56))
 let lightScene
 let draw
-let blur=!mobile
+let blur=false
 let splits=[]
 let integrity,recording,lanes,peakCombo,wheelie,roughSteps
 const scenes=new Map()
@@ -50,8 +50,8 @@ const trackName=document.getElementById('trackName')
 
 function buildCourse(course){
   const group=new T.Group()
-  street(group,course,mobile)
   const stream=buildTown(group,course,mobile)
+  street(group,course,mobile)
   stream(0)
   const finish=place(createObstacle('finish'),course,course.length+1.2)
   const lunch=prop('tiffin')
@@ -455,7 +455,7 @@ renderer.setAnimationLoop(now=>{
       if(++frameCount===90){
         const average=frameTime/frameCount
         const previous=resolution
-        if(average>.023)resolution=Math.max(.65,resolution*.87)
+        if(average>.023)resolution=Math.max(mobile?.9:1,resolution*.94)
         else if(average<.018)resolution=Math.min(mobile?1.5:2,devicePixelRatio,resolution+.1)
         frameTime=frameCount=0
         if(previous!==resolution)resize()

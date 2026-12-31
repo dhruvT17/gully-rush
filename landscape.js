@@ -25,7 +25,7 @@ export async function loadArt(){
 export function prop(name){return models[name].clone()}
 export function place(group,route,d,x=0,height=0){
   const p=route.at(d,x)
-  group.position.set(p.x,p.y+height,p.z)
+  group.position.set(p.x,p.y+height+route.bank(d,x),p.z)
   group.rotation.y=-p.yaw
   return group
 }
@@ -56,7 +56,7 @@ export function groundMarks(group,route,hazards){
   const pose=new T.Object3D()
   function stamp(i,d,x,w,h){
     const point=route.at(d,x)
-    pose.position.set(point.x,point.y+.008,point.z)
+    pose.position.set(point.x,point.y+route.bank(d,x)+.008,point.z)
     pose.rotation.set(-Math.PI/2-Math.atan(point.grade),-point.yaw,0,'YXZ')
     pose.scale.set(w,h,1)
     pose.updateMatrix()
@@ -90,7 +90,8 @@ export function street(parent,route,mobile=false){
   function point(batch,road,x,y,u,v,shade){
     batch.pos.push(road.x+x*Math.cos(road.yaw),y,road.z+x*Math.sin(road.yaw))
     batch.uv.push(u,v)
-    batch.colors.push(tint.r*shade,tint.g*shade,tint.b*shade)
+    const fill=parent.userData.bounce(road.d)
+    batch.colors.push(tint.r*shade*fill.r,tint.g*shade*fill.g,tint.b*shade*fill.b)
   }
   const blocks=[]
   const matrix=new T.Matrix4(),rot=new T.Quaternion()
@@ -98,7 +99,7 @@ export function street(parent,route,mobile=false){
   function block(d,offset,dy,w,h,len,color,pitch=0){
     const p=route.at(d,offset)
     rot.setFromEuler(new T.Euler(pitch,-p.yaw,0,'YXZ'))
-    matrix.compose(vec.set(p.x,p.y+dy,p.z),rot,size.set(w,h,len))
+    matrix.compose(vec.set(p.x,p.y+dy+route.bank(d,offset),p.z),rot,size.set(w,h,len))
     blocks.push([matrix.clone(),color])
   }
   // Long settled sections of small pavers meet occasional resurfaced runs.
@@ -108,13 +109,21 @@ export function street(parent,route,mobile=false){
   function strip(batch,d,h,shade){
     const road=route.at(d)
     const scale=batch===stone?(roof?2.1:1.43):2.65
-    for(const u of [-1,-.84,-.6,-.27,.27,.6,.84,1]){
+    for(const u of [-1,-.94,-.92,-.89,-.87,-.84,-.72,-.6,-.45,-.27,0,.27,.45,.6,.72,.84,.87,.89,.92,.94,1]){
       const x=u*road.width/2
       const f=Math.abs(u)
       // Dark debris beside the drains with a paler, traffic-worn centre.
       const wear=f===1?.16:f>.8?.60:f>.5?.85:1
       const variation=.95+.04*Math.sin(2.8*d+6*x)+.055*Math.sin(.77*d+2*x)
-      point(batch,road,x,h,.5+x/scale,d/scale,shade*wear*variation)
+      const bank=route.bank(d,x)
+      const stripe=(f===.89 || f===.92) && bank>.045
+      point(batch,road,x,h+bank,.5+x/scale,d/scale,shade*wear*variation)
+      if(stripe){
+        const i=batch.colors.length-3
+        batch.colors[i]=1.35
+        batch.colors[i+1]=.72
+        batch.colors[i+2]=.12
+      }
     }
   }
   // A kerb follows the real cross section even through switchbacks. Include
@@ -127,7 +136,7 @@ export function street(parent,route,mobile=false){
     for(let j=0;j<kerb.length;j++){
       const [dx,y,shade]=kerb[side===1?j:kerb.length-1-j]
       const x=side*(road.width/2+dx)
-      point(cast,road,x,road.y+y+(y>.1?lift:0),(dx+y)*.88,d*.72,shade*light)
+      point(cast,road,x,road.y+y+(y>.1?lift:0)+route.bank(d,side*road.width/2),(dx+y)*.88,d*.72,shade*light)
     }
   }
   for(let n=-25;n<(route.length+9)*5;n++){
@@ -343,7 +352,7 @@ export async function landscape(world,renderer,sun,mobile=false){
   world.fog=new T.FogExp2(0xffeed5,.023)
   const skylight=world.children.find(light=>light.isHemisphereLight)
   // Soft light bouncing from the valley reaches shaded timber and stone.
-  const bounce=new T.DirectionalLight(0xffdda8,.36)
+  const bounce=new T.DirectionalLight(0xc6d9b4,.15)
   bounce.position.set(9,10,7)
   world.add(bounce)
   const texture=new T.TextureLoader().load(mountains)
@@ -368,7 +377,7 @@ export async function landscape(world,renderer,sun,mobile=false){
       if (skylight) {
         skylight.color.setHex(temple ? 0xc6dbff : 0xd2eaff)
         skylight.groundColor.setHex(temple ? 0xad9a8f : 0xbdab98)
-        skylight.intensity=temple?.78:.85
+        skylight.intensity=temple?.68:.76
       }
       world.fog.color.setHex(roof?0xf3c8a6:temple ? 0xf5d9c5 : 0xebebde)
       world.fog.density=roof?.0145:temple?.016:.014

@@ -137,7 +137,37 @@ export async function cockpit(renderer,levels,sun,mobile) {
   const glove=new T.MeshStandardMaterial({vertexColors:true,...surfaces.glove,roughness:.87})
   const bar=group(frame)
   const fork=group(bar)
-  mount('TopTube',frame,anodized)
+  // Keep trail spray fixed to the enamel as the bike pitches and banks.
+  const enamel=anodized.clone()
+  const tube=mount('TopTube',frame,enamel)
+  const paint=document.createElement('canvas')
+  paint.width=paint.height=512
+  const ctx=paint.getContext('2d')
+  ctx.fillStyle='#d8e4dd'
+  ctx.fillRect(0,0,512,512)
+  let seed=237
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  for(let i=0;i<110;i++){
+    const x=rand()*512,y=rand()*512
+    for(let j=0;j<8;j++){
+      ctx.fillStyle=rand()<.7?'#362f28cc':'#8b72589c'
+      const radius=.6+rand()**5*4
+      ctx.beginPath()
+      ctx.ellipse(x+rand()*26,y+rand()*42,radius,radius*1.45,.3,0,Math.PI*2)
+      ctx.fill()
+    }
+  }
+  enamel.map=new T.CanvasTexture(paint)
+  enamel.map.colorSpace=T.SRGBColorSpace
+  enamel.map.wrapS=enamel.map.wrapT=T.RepeatWrapping
+  enamel.roughness=.39
+  const tubePos=tube.geometry.attributes.position
+  const tubeUV=new Float32Array(tubePos.count*2)
+  for(let i=0;i<tubePos.count;i++){
+    tubeUV[2*i]=.5+4*tubePos.getX(i)
+    tubeUV[2*i+1]=4*tubePos.getZ(i)
+  }
+  tube.geometry.setAttribute('uv',new T.BufferAttribute(tubeUV,2))
   const hands=[]
   // The Blender asset is metric. The overlay uses two units per metre.
   function mount(name,parent,material){
@@ -196,8 +226,8 @@ export async function cockpit(renderer,levels,sun,mobile) {
     const pos=skin.geometry.attributes.position
     const uv=new Float32Array(pos.count*2)
     for(let i=0;i<pos.count;i++){
-      uv[i*2]=pos.getX(i)*11
-      uv[i*2+1]=(pos.getZ(i)+pos.getY(i)*.5)*11
+      uv[i*2]=pos.getX(i)*8
+      uv[i*2+1]=(pos.getZ(i)+pos.getY(i)*.5)*8
     }
     skin.geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
     skin.material=glove
@@ -228,7 +258,7 @@ export async function cockpit(renderer,levels,sun,mobile) {
   const shoulder=new T.Vector3(), pole=new T.Vector3(), axis=new T.Vector3()
   function aimSleeve(hand,reach,drop,flare){
     const {wrist,side,restAxis}=hand
-    shoulder.set(camera.position.x+side*.41,camera.position.y-.35-drop,camera.position.z+reach)
+    shoulder.set(camera.position.x+side*.52,camera.position.y-.46-drop,camera.position.z+reach)
     bar.worldToLocal(shoulder)
     axis.subVectors(shoulder,wrist.position)
     const distance=T.MathUtils.clamp(axis.length(),.32,1.51)
@@ -238,7 +268,7 @@ export async function cockpit(renderer,levels,sun,mobile) {
     const forearm=.71, upper=.8
     const along=(distance*distance+forearm*forearm-upper*upper)/(2*distance)
     axis.multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,forearm*forearm-along*along))).normalize()
-    axis.lerp(restAxis,.46).normalize()
+    axis.lerp(restAxis,.34).normalize()
     wrist.quaternion.setFromUnitVectors(restAxis,axis)
   }
   const accents=[]
@@ -282,7 +312,7 @@ export async function cockpit(renderer,levels,sun,mobile) {
   // individual gloves and cables without a second pass over the town.
   const shadeMap={value:null}, toShadow={value:new T.Matrix4()}
   const bikeToWorld=new T.Matrix4(), orientation=new T.Euler()
-  for(const material of [glove,anodized,sleeveFabric,fabric]){
+  for(const material of [glove,enamel,anodized,sleeveFabric,fabric]){
     material.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,{shadeMap,toShadow})
       shader.vertexShader='uniform mat4 toShadow; varying vec4 projected;\n'+shader.vertexShader.replace(
@@ -323,7 +353,7 @@ export async function cockpit(renderer,levels,sun,mobile) {
       float radius=dot(p*p,vec2(2.8,1.2));
       vec2 uv=.5+p*(.904+.096*radius);
       vec2 r=uv-vec2(.5-bend,.65);
-      float shutter=smoothstep(.12,.46,uv.y)*smoothstep(.13,.56,length(r))*amount;
+      float shutter=smoothstep(.47,.73,uv.y)*smoothstep(.32,.56,length(r))*amount;
       vec3 c=texture2D(road,uv).rgb;
       if(shutter>.0001){
         vec2 delta=r*shutter;
@@ -390,24 +420,24 @@ export async function cockpit(renderer,levels,sun,mobile) {
     const bank=Math.abs(lean)
     const chatter=ride.roadFeel*.78+shake*.43+ride.rumble*.004
     const width=T.MathUtils.clamp(view.aspect,1.64,2.15)
-    const span=wide?1.126+.037*speedView: .935+.055*speedView+.018*airborne-.022*brace
+    const span=wide?1.126+.037*speedView:.865+.095*bank+.05*speedView+.018*airborne-.022*brace
     const fov=T.MathUtils.radToDeg(2*Math.atan(span/width))
     if(camera.aspect!==view.aspect || Math.abs(camera.fov-fov)>.001){
       camera.aspect=view.aspect
       camera.fov=fov
       camera.updateProjectionMatrix()
     }
-    const h=(wide?1.245:1.035)-.104*posture-.14*duck-.091*brace-.12*impact
+    const h=(wide?1.19:1.023)-.104*posture-.14*duck-.091*brace-.12*impact
     const reach=(wide?.483:.79)-.077*posture+.052*brace+.15*airborne+.046*bank+.01*push
     // The hands drop to the edge on straights, then come back into
     // view as the rider looks down into a flight or pulls up at a lip.
-    const base=Math.atan2(h,reach)-Math.atan((wide?.78:.405)*Math.tan(camera.fov*Math.PI/360))
-    const lookDown=.147*bank+.058*brace+.175*airborne+.062*duck+.17*lift+.15*impact+.095*ride.descent
-    camera.position.set((wide?.31:.22)*lean-.11*slip-.018*cadence,h,reach)
+    const base=Math.atan2(h,reach)-Math.atan((wide?.71:.267)*Math.tan(camera.fov*Math.PI/360))
+    const lookDown=.107*bank+.052*brace+.175*airborne+.062*duck+.17*lift+.15*impact+.095*ride.descent
+    camera.position.set((wide?.28:.165)*lean-.11*slip-.018*cadence,h,reach)
     camera.rotation.set(-base-lookDown*(wide?1:.52)+.025*speedView,-ride.gaze,.055*lean,'YXZ')
     display.visible=wide
     frame.position.set(0,chatter-.26*compression+.009*push,0)
-    frame.rotation.set(.085*lift-.65*dive+.047*airborne,-slip*.34,-.23*lean+.019*cadence+.095*airborne*steering,'YXZ')
+    frame.rotation.set(.085*lift-.65*dive+.047*airborne,-slip*.34,-.255*lean+.019*cadence+.095*airborne*steering,'YXZ')
     // The headset axis runs up and back through the two fork crowns.
     const lock=.375*Math.tanh((-ride.bar-.009*cadence-.012*steering+.16*slip)/.363)
     bar.rotation.set(chatter*.52,lock,lock*.47+chatter*.23,'YXZ')
@@ -435,7 +465,7 @@ export async function cockpit(renderer,levels,sun,mobile) {
     if(wide)showSpeed(v,levels.gears)
     // Resolve both layers through one lens. Phones can bypass the full
     // screen target to keep memory and bandwidth down with blur disabled.
-    const lens=!mobile || blur
+    const lens=preview || blur
     if(lens){
       target.setSize(renderer.domElement.width,renderer.domElement.height)
       renderer.setRenderTarget(target)
@@ -447,7 +477,7 @@ export async function cockpit(renderer,levels,sun,mobile) {
     renderer.render(scene,camera)
     if(lens){
       uniforms.showcase.value=preview?1:0
-      uniforms.amount.value=blur ? T.MathUtils.smoothstep(v,6,16)*.023 : 0
+      uniforms.amount.value=blur ? T.MathUtils.smoothstep(v,10,17)*.005 : 0
       uniforms.bend.value=lean*.17
       renderer.setRenderTarget(null)
       renderer.render(screen,ortho)

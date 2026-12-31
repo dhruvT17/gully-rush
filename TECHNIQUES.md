@@ -7,7 +7,7 @@ Numbers follow the supplied checklist. Approximations are identified so future w
 |1|HDRI|[Poly Haven daylight HDRI](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) (CC0), prefiltered with capped solar highlights and procedural fallback.|
 |2|Soft shadows|Filtered directional shadow map with a local moving coverage area.|
 |3|AO|Material occlusion maps and shaded edges, no screen-space pass.|
-|4|Global illumination|HDR sky and ground fill plus a shadow-tested diffuse bounce estimate on standard town and street materials. Uses a fixed warm ground tint, without tracing multiple bounces or reading surface albedo.|
+|4|Global illumination|Three diffuse exchanges per street cross section at route load. Road, facade and canopy patches use estimated view factors and solar exposure. The result modulates vertex and instance colours. Static approximation without moving-object bounce or per-pixel ray tracing.|
 |5|Fresnel|Standard material reflections plus grazing-angle leaf highlights.|
 |6|PBR|Standard materials on roads, stucco and cockpit. Foliage uses cheaper diffuse shading.|
 |7|Normal maps|Scanned surface relief, stronger on street paving.|
@@ -33,4 +33,4 @@ Numbers follow the supplied checklist. Approximations are identified so future w
 
 ## Optional lines
 
-Each route has five side decks with a 53 cm rise over 4.6 m. Follow the painted chevron for a low launch, or stay central to bypass it. The decks follow local road curvature. The launch heading follows a speed-dependent chord toward the inside of the landing lane, then stays fixed until touchdown. Test with node handling-check.mjs. The landing check starts at the middle of each lip at 10 m/s, so fast or poorly aligned approaches can still strike walls.
+Every bend has a continuous raised outer line with a five metre transition at either end. Ride or skid through the bank. The inner lane stays flat across the road. Each route also has a separate optional jump on a straight with a 53 cm rise over 4.6 m. The full-width ramps and rooftop gap launches remain in place.
