@@ -67,7 +67,7 @@ def hand(s):
     sweep("Palm thumb seam",[(-42,12,97,2,2),(-70,-5,76,2,2),(-93,-22,48,2,2),
                              (-104,-34,22,2,2),(-108,-44,-4,1,1)],guard,6)
     for i in range(4):
-        prefix = "Index" if i == 0 else "Palm"
+        prefix = ("Index","Middle","RingDigit","Little")[i]
         x = [-75,-25,23,67][i]
         y = [77,82,76,66][i]
         radius = [23,24,23,20][i]
@@ -90,6 +90,15 @@ def hand(s):
         for k in (0,1):
             sweep(prefix+" rib",[(x,y+20-k*4,-22-k*12,radius-5,3),
                   (x,y+19-k*4,-27-k*12,radius-5,3)],guard,8,.6)
+        # Split protective shells leave a flex joint over each knuckle.
+        sweep(prefix+" ridge",[(x-11,y+26,21,2,2),(x,y+34,24,3,2),
+              (x+11,y+26,21,2,2)],orange,8)
+        sweep(prefix+" distal pad",[(x,59,-66,radius-9,4),(x,53,-80,radius-6,6),
+              (x,35,-96,radius-8,4)],guard,10,.68)
+    for k in range(3):
+        x=-47+k*43
+        sweep("Palm vent",[(x,83,48,3,2),(x+4,80,62,4,3),
+              (x+9,69,79,2,2)],guard,8)
     sweep("Palm padded back",[(0,69,49,79,13),(2,62,68,84,17),
           (8,45,88,76,14),(17,29,100,60,7)],suede,16,.7)
     # Raised woven badge on the cuff, with twin seam lines

@@ -404,7 +404,7 @@ export function buildTown(world, route) {
       const path=route.at(d)
       for(const side of [-1,1]){
         const row=side===1?0:1
-        const id=i+row+2
+        const id=i+row+2+row*4
         for(let layer=0;layer<2;layer++){
           const offset=side*(6.5+6*layer+random())
           // Avoid crowding inside tight curves.
@@ -422,6 +422,45 @@ export function buildTown(world, route) {
             form(box,pt(0,-1.42,along*(span*.5+.05)),1.42,1.6,.11,walnut)
             form(box,pt(0,-1.42,along*(span*.5+.12)),1.22,1.42,.05,glass)
             form(box,pt(0,-1.42,along*(span*.5+.17)),.053,1.42,.05,oak)
+          }
+          if(!layer){
+            // Inward-facing balcony and a shaded pair of shuttered windows.
+            const trim=[lapis,walnut,red,0x345676][id%4]
+            const run=span*.77
+            form(box,pt(-2.79,-2.47,0),.82,.13,run,cream)
+            for(const z of [-1,1]){
+              const center=z*run*.235
+              form(box,pt(-2.57,-1.39,center),.14,1.76,run*.4,trim)
+              form(box,pt(-2.65,-1.39,center),.04,1.52,run*.32,glass)
+              form(box,pt(-2.69,-1.39,center),.055,1.54,.057,cream)
+              form(box,pt(-2.69,-1.07,center),.055,.052,run*.33,cream)
+            }
+            form(box,pt(-3.14,-1.61,0),.07,.07,run,trim)
+            for(let k=0;k<=8;k++)form(box,pt(-3.14,-2,(k/8-.5)*run),.04,.78,.04,trim)
+            form(box,pt(-2.83,-.36,0),.86,.07,run+.17,trim,matte,0,side*.23)
+            // Stagger occupied terraces, water tanks and utility sheds.
+            form(box,pt(-2.46,.25,0),.14,.38,span,paint)
+            form(box,pt(-2.46,.46,0),.19,.065,span,cream)
+            if(id%3===1){
+              form(box,pt(.45,1.26,0),2.82,2.34,2.36,paint,kit.wall)
+              form(box,pt(-.99,1.16,0),.12,2.08,1.12,trim)
+              form(box,pt(.45,1.44,-1.21),1.48,1.12,.1,trim)
+              form(box,pt(.45,1.44,-1.28),1.27,.92,.06,glass)
+              form(box,pt(.45,1.44,-1.33),.065,.95,.05,cream)
+              form(box,pt(.45,.87,-1.32),1.64,.09,.33,cream)
+              form(box,pt(-1.08,1.1,.36),.09,.27,.056,cream)
+              for(let k=0;k<5;k++)form(box,pt(-1.07,1.68+k*.09,0),.06,.04,.91,oak)
+              form(box,pt(.45,2.52,0),3.48,.14,2.86,roof[id%4],matte,0,-side*.105)
+              for(let k=-6;k<=6;k++)form(box,pt(.45,2.6,k*.22),3.48,.05,.048,cream,matte,0,-side*.105)
+            }else if(id%3===2){
+              for(const z of [-1,1])beam(pt(-1.65,.09,z*1.25),pt(-1.65,2.02,z*1.25),.046,walnut)
+              beam(pt(-1.65,2,1.25),pt(-1.65,2,-1.25),.023,walnut)
+              for(let k=0;k<4;k++){
+                const h=.68+.17*((k+id)%3)
+                form(box,pt(-1.65,2-h/2,k*.57-.86),.046,h,.51,[red,cream,lapis,0xffaf31][(id+k)%4],matte,0,.09)
+              }
+            }
+            if(id%2)planter(pt(-2.04,.11,.32*span),0x699f35)
           }
           if(id%3===0){
             form(vessel,pt(0,.85,0),1.39,1.56,1.39,0x36454e)

@@ -2,7 +2,7 @@ import {clamp} from './route.js'
 
 // Sample the rider at the simulation rate. The eyes follow the track with
 // slower pitch/roll response than the bars. Never feed this pose into physics.
-const fields=['d','x','y','v','lean','steering','bar','lift','duck','compression','slip','brake','skid','shake','roadFeel','effort','eyeY','yaw','tilt','bank','fov']
+const fields=['d','x','y','v','lean','steering','bar','lift','duck','compression','dive','slip','brake','skid','shake','roadFeel','effort','eyeY','yaw','tilt','bank','fov']
 const damp=(a,b,k,dt)=>a+(b-a)*-Math.expm1(-k*dt)
 export function headCamera(){
   let prev,now
@@ -19,7 +19,7 @@ export function headCamera(){
     const old=dt?now:null
     const pose=prev || {front:{}}
     prev=old
-    Object.assign(pose,r,{front:{...r.front},yaw,tilt,eyeY,fov,bank})
+    Object.assign(pose,r,{front:{...r.front},dive:r.front.compression-r.rear.compression,yaw,tilt,eyeY,fov,bank})
     if(old){
       for(const [key,rate] of Object.entries({yaw:24,tilt:10,eyeY:16,fov:5,bank:10}))
         pose[key]=damp(old[key],pose[key],rate,dt)

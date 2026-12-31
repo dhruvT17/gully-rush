@@ -182,7 +182,7 @@ for s in [-1,1]:
  old=set(scene.objects)
  hand(s)
  new=set(scene.objects)-old
- for prefix in ['Palm','Index']:
+ for prefix,x in [('Palm',None),('Index',-75),('Middle',-25),('RingDigit',23),('Little',67)]:
   parts=[o for o in new if o.name.startswith(prefix)]
   bpy.ops.object.select_all(action='DESELECT')
   for o in parts:o.select_set(True)
@@ -190,7 +190,7 @@ for s in [-1,1]:
   new=new.difference(parts)
   bpy.ops.object.join()
   o=bpy.context.object;o.name=prefix+('L' if s<0 else 'R')
-  pivot=v(-s*.075,.052,.004) if prefix=='Index' else Vector()
+  pivot=v(s*x*.001,.041,.054) if x is not None else Vector()
   for pt in o.data.vertices:pt.co=pt.co*.5-pivot
   o.location=v(s*.68,.035,.045)+pivot
 for area in bpy.context.screen.areas:

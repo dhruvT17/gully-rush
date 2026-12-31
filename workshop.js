@@ -125,10 +125,12 @@ let selection='tyres',stage,level=1
 function studio(){
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true})
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.1,20)
+ renderer.toneMapping=T.ACESFilmicToneMapping
+ renderer.toneMappingExposure=1.16
  cam.position.z=3.18
- scene.add(new T.HemisphereLight(0xe2f6ff,0xcda994,1.55))
- for(const [x,y,z,c] of [[4,5,4,0xffefd2],[-4,1,-2,0x8affee]]){
-   const lamp=new T.DirectionalLight(c,2.65)
+ scene.add(new T.HemisphereLight(0xe2f6ff,0xcda994,.98))
+ for(const [x,y,z,c,power] of [[-3,5,4,0xffebd4,3.7],[4,2,-3,0x75ffe8,5.4],[3,-1,4,0xa1cfff,1.4]]){
+   const lamp=new T.DirectionalLight(c,power)
    lamp.position.set(x,y,z);scene.add(lamp)
  }
  let part,angle=0,pitch=0,drag=false
@@ -150,8 +152,12 @@ function studio(){
    render(dt){
      const w=canvas.clientWidth,h=canvas.clientHeight
      if(!h||!w)return
-     if(w!==canvas.width||h!==canvas.height){
-       renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()
+     const ratio=Math.min(devicePixelRatio,2)
+     if(Math.floor(w*ratio)!==canvas.width||Math.floor(h*ratio)!==canvas.height){
+       renderer.setPixelRatio(ratio)
+       renderer.setSize(w,h,false);cam.aspect=w/h
+       cam.position.z=3.18/Math.min(1,cam.aspect)
+       cam.updateProjectionMatrix()
      }
      if(!drag&&!matchMedia('(prefers-reduced-motion: reduce)').matches)angle+=dt*.23
      part.rotation.set(pitch,angle,0)

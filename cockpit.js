@@ -216,9 +216,10 @@ export async function cockpit(renderer,levels) {
     const suffix=side<0?'L':'R'
     mount('Palm'+suffix,bar,fabric)
     const finger=mount('Index'+suffix,bar,fabric)
+    const grip=['Middle','RingDigit','Little'].map(name=>mount(name+suffix,bar,fabric))
     const lever=mount('Lever'+suffix,bar,anodized)
     const wrist=sleeveRig(bar,side,fabric)
-    hands.push({side,wrist,finger,lever})
+    hands.push({side,wrist,grip,finger,lever})
     hoses(assembly,side)
     bike.tube(0x163d4a,.011,[[side*.065,-.265,.095],[side*.03,-.24,.117],[0,-.22,.116]],6)
   }
@@ -294,15 +295,23 @@ export async function cockpit(renderer,levels) {
     const cadence=Math.sin(ride.crank)*ride.effort
     const bob=.005*Math.sin(2*ride.crank)*ride.effort+.32*shake+.48*ride.roadFeel-.24*compression
     const slide=Math.sin(d*1.8)*skid*.002
-    frame.position.set(-.041*lean+.035*slip+slide+.012*cadence,(-.645+.14*lift+.05*duck)/width+bob+.025*airborne,duck*.072)
-    frame.rotation.set(.09*lift-.03*brake,-slip*.32,-.134*lean+.016*cadence)
-    bar.rotation.set(.025*airborne,-.72*ride.bar-.042*steering+.22*slip,-.025*steering+slide)
-    fork.position.y=ride.front.compression*.68+lift*.052+ride.roadFeel*.82
+    const dive=ride.dive
+    const push=Math.sin(2*ride.crank-.45)*ride.effort
+    frame.position.set(-.041*lean+.035*slip+slide+.012*cadence,(-.645+.14*lift+.05*duck)/width+bob+.025*airborne,duck*.072+.012*push+.026*brake)
+    frame.rotation.set(.09*lift-.042*brake-.29*dive,-slip*.32+.009*cadence,-.134*lean+.016*cadence)
+    bar.rotation.set(.025*airborne,-.72*ride.bar-.014*cadence-.042*steering+.22*slip,-.025*steering+slide)
+    fork.position.y=ride.front.compression*.91+lift*.052+ride.roadFeel*.82
     wheel.rotation.x=-ride.front.rotation
-    for (const {side,lever,wrist,finger} of hands) {
+    for (const {side,lever,wrist,grip,finger} of hands) {
       const squeeze=Math.max(brake,side>0 ? skid : 0)
       lever.rotation.z=side*.197*squeeze
-      finger.rotation.x=-.24*squeeze
+      finger.rotation.x=-.165*squeeze
+      // Three fingers brace around the grip while the index draws the lever.
+      const load=side*lean*.5+side*cadence*.32+compression*2
+      grip.forEach((joint,i)=>{
+        joint.rotation.x=-(.065*squeeze+.034*load+.026*airborne)*(1-i*.18)
+        joint.rotation.z=side*(i-1)*.018*squeeze
+      })
       wrist.rotation.set(.33*compression+.09*duck+.055*squeeze,side*.025*lift+.19*steering-.11*slip,
                          side*.08*airborne+.05*lean+cadence*.025)
     }
