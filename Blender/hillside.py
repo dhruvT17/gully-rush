@@ -297,6 +297,29 @@ for j in range(8):
  for side in (-1,1):
   box(x+.0625,side*.149,.002,.121,.042,.025,(162,151,130))
 finish('Channel',(4,-5,.1))
+# A hanging vine rooted at a coping seam. Folded leaves catch light on
+# two faces each and the entire cluster can be drawn as one instance.
+for branch in range(7):
+ x=(branch-3)*.131
+ run=r(.32,.91)
+ a=V((x,.17,.035))
+ for i in range(11):
+  t=i/10
+  b=V((x+.036*sin(7*t+branch),-.035-.04*sin(3*t)-.018*branch,
+       .103-run*t*t))
+  stick(a,b,.007*(1-.45*t),.005*(1-.55*t),(89,84,42),4)
+  for side in (-1,1):
+   scale=r(.67,1.29)*(1-.38*t)
+   tip=b+V((side*r(.051,.106),r(-.085,.025),r(-.136,-.055)))*scale
+   mid=b.lerp(tip,.44)
+   w=V((.042,r(-.028,.032),.034*side))*scale
+   light=r(.58,1.24)*(1-.28*t)
+   tone=tuple(c*light for c in (109,147,61))
+   face([b,mid+w,tip],tone)
+   face([b,tip,mid-w],tuple(c*.78 for c in tone))
+  a=b
+finish('TrailingIvy',(7,-3,1))
+
 for area in bpy.context.screen.areas:
  if area.type=='VIEW_3D':
   sp=area.spaces.active;sp.shading.type='MATERIAL';sp.overlay.show_overlays=False

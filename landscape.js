@@ -1,7 +1,8 @@
+import {aggregate} from './aggregate.js'
 import {surfaces} from './surfaces.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {tread,rise} from './route.js'
+import {tread,rise,rampRise,rampRun} from './route.js'
 import mountains from './valley.png'
 import crate from './Blender/Generated/crate.glb?url'
 import barrel from './Blender/Generated/barrel.glb?url'
@@ -28,8 +29,22 @@ export function place(group,route,d,x=0,height=0){
 
 export function street(parent,route){
   const roof=route.id==='rooftop'
-  const pavingTint=roof?0xe19c78:route.id==='temple'?0xd0cec9:0xe1d3bd
-  const pos=[],uv=[],indices=[],colors=[]
+  const stone={pos:[],uv:[],indices:[],colors:[]}
+  const cast={pos:[],uv:[],indices:[],colors:[]}
+  const tint=new T.Color()
+  // Each two cross sections share one strip and separate UVs. This allows
+  // the centre paving, bevels and stair faces to use the same two draws.
+  function connect(batch,base){
+    const count=(batch.pos.length/3-base)/2
+    for(let i=base;i<base+count-1;i++){
+      batch.indices.push(i,i+1,i+count,i+count,i+1,i+count+1)
+    }
+  }
+  function point(batch,road,x,y,u,v,shade){
+    batch.pos.push(road.x+x*Math.cos(road.yaw),y,road.z+x*Math.sin(road.yaw))
+    batch.uv.push(u,v)
+    batch.colors.push(tint.r*shade,tint.g*shade,tint.b*shade)
+  }
   const blocks=[]
   const matrix=new T.Matrix4(),rot=new T.Quaternion()
   const vec=new T.Vector3(),size=new T.Vector3()
@@ -39,30 +54,65 @@ export function street(parent,route){
     matrix.compose(vec.set(p.x,p.y+dy,p.z),rot,size.set(w,h,len))
     blocks.push([matrix.clone(),color])
   }
-  // Separate visual treads from the rolling envelope used by the suspension.
-  function strip(d,h){
-    const {width}=route.at(d)
-    for(const u of [-1,-.82,.82,1]){
-      const p=route.at(d,width*u/2)
-      pos.push(p.x,h,p.z)
-      uv.push(.5+u*width/4.6,d/2.3)
-      const shade=(Math.abs(u)===1?.34:Math.abs(u)>.8?.72:1)*(.94+.045*Math.sin(d*1.2+u)+.025*Math.sin(d*.47))
-      colors.push(shade,shade,shade)
+  // Long settled sections of small pavers meet occasional resurfaced runs.
+  const paved=route.id==='temple'
+    ? d=>d<76 || (d>=126 && d<232) || (d>=310 && d<403)
+    : d=>d>=32 && d<82 || d>=134 && d<204 || d>=268 && d<320 || d>=354
+  function strip(batch,d,h,shade){
+    const road=route.at(d)
+    const scale=batch===stone?(roof?2.1:1.43):2.65
+    for(const u of [-1,-.84,-.6,-.27,.27,.6,.84,1]){
+      const x=u*road.width/2
+      const f=Math.abs(u)
+      // Dark debris beside the drains with a paler, traffic-worn centre.
+      const wear=f===1?.16:f>.8?.60:f>.5?.85:1
+      const variation=.95+.04*Math.sin(2.8*d+6*x)+.055*Math.sin(.77*d+2*x)
+      point(batch,road,x,h,.5+x/scale,d/scale,shade*wear*variation)
+    }
+  }
+  // A kerb follows the real cross section even through switchbacks. Include
+  // a recessed gutter, chipped bevel and a narrow landing under the houses.
+  const kerb=[[-.24,.003,.65],[-.14,.004,.36],[-.14,.123,.75],[-.117,.143,1],
+    [.082,.143,.96],[.096,.125,.64],[.48,.116,.46]]
+  // Ease the top of the coping over the nosings without raising the gutter.
+  const copingLift=d=>(route.flight(d+.001) || route.flight(d-.001)) ? .06 : 0
+  function edge(road,d,side,light,lift){
+    for(let j=0;j<kerb.length;j++){
+      const [dx,y,shade]=kerb[side===1?j:kerb.length-1-j]
+      const x=side*(road.width/2+dx)
+      point(cast,road,x,road.y+y+(y>.1?lift:0),(dx+y)*.88,d*.72,shade*light)
     }
   }
   for(let n=-25;n<(route.length+9)*5;n++){
     const a=n/5,b=(n+1)/5
     if(route.gap(a+.001)) continue
-    const s=route.flight(a+.001)
-    const base=pos.length/3
-    const level=s ? route.at(s.start).y-Math.floor((a-s.start+.001)/tread)*rise : 0
-    strip(a,s?level:route.at(a).y)
-    strip(b,s?level:route.at(b).y)
-    for(let i=base;i<base+3;i++) indices.push(i,i+1,i+4,i+4,i+1,i+5)
     const road=route.at(a)
-    if(s && Math.round((b-s.start)*5)%2===0){
-      block(b,0,rise/2-.018,road.width,rise+.01,.048,0x76695d)
-      block(b-.027,0,rise-.021,road.width,.028,.057,0xc9ad85)
+    const s=route.flight(a+.001)
+    const batch=roof || (!s && paved(a)) ? stone : cast
+    const base=batch.pos.length/3
+    if(s){
+      // Follow the rolling envelope in physics but keep physical treads
+      // level. Slightly round the front lip to catch the afternoon sun.
+      const step=Math.floor((a-s.start+.001)/tread)
+      const level=route.at(s.start).y-step*rise
+      const end=Math.abs(b-s.start-(step+1)*tread)<.001
+      tint.setHex(0xd7cbb7)
+      const shade=.87+.07*Math.sin(step*7.1)
+      strip(batch,a,level,end?shade:.55)
+      strip(batch,end?b-.032:b,level,end?1.06:shade)
+      connect(batch,base)
+      if(end){
+        const lip=batch.pos.length/3
+        strip(batch,b-.032,level,1.06)
+        strip(batch,b,level-.016,.69)
+        connect(batch,lip)
+        block(b-.012,0,(rise-.016)/2,route.at(b).width,rise-.015,.024,0x736d62)
+      }
+    }else{
+      tint.setHex(roof?0xe19c78:batch===stone?0xceaf96:0xbab9b5)
+      strip(batch,a,road.y,1)
+      strip(batch,b,route.at(b).y,1)
+      connect(batch,base)
     }
     if(roof && n%3===0){
       // Continuous ridge strip, gutters and low pitched tiles on each side.
@@ -73,12 +123,30 @@ export function street(parent,route){
         block(a,edge,-.025,.145,.17,l,0xf0c385,pitch)
         block(a,edge+side*.094,-.135,.13,.22,l,0x384750,pitch)
       }
-    }else if(!roof && n%3===0){
+    }else if(!roof){
+      const next=route.at(b)
+      const lift=copingLift(a),nextLift=copingLift(b)
       for(const side of [-1,1]){
-        const offset=side*(road.width/2+.016)
-        const l=.615*(1-road.curve*offset)*Math.hypot(1,road.grade)
-        block(a,offset,-.18,.29,.68,l,Math.floor(n/6)%2?0xa04b35:0xe6d4ac,-Math.atan(road.grade))
-        block(a,offset+side*.27,-.34,.42,.72,l+.04,0x957856,-Math.atan(road.grade))
+        tint.setHex(0xc6bfaf)
+        const start=cast.pos.length/3
+        const light=.92+.085*Math.sin(Math.floor(n/4)*8.42+side)
+        edge(road,a,side,light,lift)
+        edge(next,b,side,light,nextLift)
+        connect(cast,start)
+        // Recessed joint between adjacent lengths of coping.
+        if(n%4===0){
+          const pitch=-Math.atan(road.grade)
+          block(a,side*(road.width*.5-.017),.141+lift,.193,.009,.011,0x645e56,pitch)
+        }
+      }
+      if(n%61===14 && !s && !route.ramp(a) && !route.flight(a-.3) && !route.flight(a+.3)){
+        const side=n%2?1:-1
+        const pitch=-Math.atan(road.grade)
+        const x=side*(road.width/2-.274)
+        block(a,x,.006,.238,.01,.45,0x48443f,pitch)
+        for(let j=-4;j<=4;j++){
+          block(a+j*.043,x,.012,.195,.004,.025,0x201e1c,pitch)
+        }
       }
     }
   }
@@ -94,21 +162,34 @@ export function street(parent,route){
       block(end+.22,side*(width*.5+.05),.54,.088,.19,.088,0xfbd779)
     }
   }
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  geo.setIndex(indices)
-  geo.computeVertexNormals()
-  const road=new T.Mesh(geo,new T.MeshStandardMaterial({color:pavingTint,...surfaces.street,roughness:.86,vertexColors:true}))
-  road.receiveShadow=true
-  parent.add(road)
+  function buildSurface({pos,uv,indices,colors},material){
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    geo.setIndex(indices)
+    geo.computeVertexNormals()
+    const mesh=new T.Mesh(geo,material)
+    mesh.receiveShadow=true
+    parent.add(mesh)
+  }
+  buildSurface(stone,new T.MeshStandardMaterial({...surfaces.street,roughness:.91,vertexColors:true}))
+  if(cast.pos.length)buildSurface(cast,aggregate())
   for(const lip of route.ramps){
     for(let i=0;i<16;i++){
-      const d=lip-3.2+(i+.5)*.2
+      const d=lip-rampRun+(i+.5)*rampRun/16
       const {width,grade}=route.at(d)
       const h=route.rampHeight(d)
-      block(d,0,h/2-.015,width-.19,h+.03,.199,i%2?0x94552b:0xae7042,-Math.atan(grade-.172))
+      const slope=grade-rampRise/rampRun
+      const pitch=-Math.atan(slope)
+      const length=rampRun/16*Math.hypot(1,slope)
+      const w=width-.24
+      block(d,0,h/2-.019,w-.055,h+.018,length,0x43352c,pitch)
+      block(d,0,h-.014,w,.028,length-.004,i%3?0x966847:0xa67c55,pitch)
+      for(const side of [-1,1]){
+        block(d,side*(w/2-.07),h+.002,.069,.008,length,0xc8aa65,pitch)
+        block(d,side*(w/2-.143),h+.003,.024,.007,.024,0x383532,pitch)
+      }
     }
     const sign=place(prop('rampSign'),route,lip-8,-route.at(lip-8).width/2-.08,.12)
     parent.add(sign)
@@ -143,7 +224,7 @@ export function landscape(world,renderer,sun,mobile=false){
   world.fog=new T.FogExp2(0xffeed5,.023)
   const skylight=world.children.find(light=>light.isHemisphereLight)
   // Soft light bouncing from the valley reaches shaded timber and stone.
-  const bounce=new T.DirectionalLight(0xb9dafa,.59)
+  const bounce=new T.DirectionalLight(0xb9dafa,.42)
   bounce.position.set(9,10,7)
   world.add(bounce)
   const texture=new T.TextureLoader().load(mountains)
@@ -163,12 +244,12 @@ export function landscape(world,renderer,sun,mobile=false){
     if(lastTrack===track && Math.abs(lastShadow-d)<(mobile?3:1.25)) return
     const temple=track==='temple',roof=track==='rooftop'
     if (lastTrack!==track) {
-      sun.color.setHex(roof?0xffcd8c:temple ? 0xffce92 : 0xffe1b9)
-      sun.intensity=temple?3.55:3.33
+      sun.color.setHex(roof?0xffcd8c:temple ? 0xffe7c4 : 0xffefdb)
+      sun.intensity=temple?3.92:3.77
       if (skylight) {
         skylight.color.setHex(temple ? 0xd8e4ff : 0xe1f1ff)
-        skylight.groundColor.setHex(temple ? 0xe2b59a : 0xe6bc96)
-        skylight.intensity=temple?1.14:1.27
+        skylight.groundColor.setHex(temple ? 0xad9a8f : 0xbdab98)
+        skylight.intensity=temple?1.24:1.36
       }
       world.fog.color.setHex(roof?0xf3c8a6:temple ? 0xf5d9c5 : 0xebebde)
       world.fog.density=roof?.0145:temple?.0205:.0178

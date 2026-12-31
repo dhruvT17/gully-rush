@@ -4,17 +4,17 @@ A solo Three.js and Vite game for desktop and landscape mobile browsers. Deliver
 
 ## Run
 
-Use Node 22.14 or compatible. Run npm ci and npm run dev. For static hosting run npm run build and serve dist. For a single offline file run node offline.mjs. Use node handling-check.mjs and node profile-check.mjs for the physics and save checks.
+Use Node 22.14 or compatible. Run npm ci and npm run dev. For static hosting run npm run build and serve dist. For a single offline file run node offline.mjs. Use node handling-check.mjs, node camera-check.mjs and node profile-check.mjs for the physics, camera and save checks.
 
 ## Downloads and mobile play
 
 Serve the production build over HTTPS or localhost. Choose Play online to load assets for the current session. Download for offline play saves the current build and assets in browser storage. Reopen the same address to use the saved version. The standalone HTML includes the assets directly. On mobile, hold the steering buttons on the left and use the right controls for brake, hop and pedal. Pause is at the top right. The game requests landscape fullscreen when supported and prompts for rotation otherwise.
 
-Render resolution adapts to measured frame time. Mobile uses smaller sun shadows and updates them less frequently. Physics runs at 120 Hz. Blender/paving.py generates the two shared 2048-pixel stone maps. Blender/hillside.py builds the storefronts, awnings, trays, street lamps, trees, retaining stones and rain channels. The camera adjusts the road view and cockpit independently using the same rider posture, brake pressure and suspension response.
+Render resolution adapts to measured frame time. Mobile uses smaller sun shadows and updates them less frequently. Physics runs at 120 Hz. The [surface scans](materials/README.md) include paving, plaster, timber, masonry and leather. aggregate.js generates the concrete surface from a seeded mix of grit, wear and scanned detail. Blender/hillside.py builds the storefronts, awnings, trays, street lamps, trees, retaining stones and rain channels. The camera adjusts the road view and cockpit independently using the same rider posture, brake pressure and suspension response.
 
 ## Ride
 
-Enter starts. A/D or arrows steer, W pedals and S brakes. Space hops and Shift skids. Q lifts the front end to soften stair impacts and E ducks. H clears nearby dogs and rabbits. Hold E before a clothesline. Approach a roof gap straight and pedal over the lip for an automatic jump. M toggles sound. P pauses and lets you disable camera lean and stair shake or enable peripheral speed blur. R restarts. Finish or time out to bank the coins earned during a run. Restarting discards the current run. The browser stores the wallet, upgrade levels, lean preference and best time per origin.
+Enter starts. A/D or arrows steer, W pedals and S brakes. Space hops and Shift skids. Q lifts the front end to soften stair impacts and E ducks. H clears nearby dogs and rabbits. Hold E before a clothesline. Approach a roof gap straight and pedal over the lip for an automatic jump. M toggles sound. V toggles the HUD. On a phone, use Pause and Hide HUD to keep just the bike computer and touch controls. P pauses and lets you disable camera lean and stair shake or enable peripheral speed blur. R restarts. Finish or time out to bank the coins earned during a run. Restarting discards the current run. The browser stores the wallet, upgrade levels, lean preference and best time per origin.
 
 ## Develop
 
@@ -27,11 +27,11 @@ Use Blender/fit.py in the Blender Scripting workspace for the grip and axle guid
 
 ## Enduro assets
 
-Open Blender/Generated/Enduro.blend for the full bike. Save manual edits separately. Running Blender in background with --factory-startup -P Blender/bike.py rebuilds both the scene and GLB from bike.py and hands.py. The named front assembly meshes, four risers, shifters, brake controls, three spare tread profiles and full-face helmet use vertex colours in the GLB. The rear wheel and chassis stay in Blender. Keep the named pivots intact when modifying geometry. The cockpit camera shortens the apparent fork length for tyre visibility. The physics wheelbase is independent of that projection.
+Open Blender/Generated/Enduro.blend for the full bike. Save manual edits separately. Running Blender in background with --factory-startup -P Blender/bike.py rebuilds both the scene and GLB from bike.py and hands.py. The named front assembly meshes, four risers, shifters, brake controls, three spare tread profiles and full-face helmet use vertex colours in the GLB. The rear wheel and chassis stay in Blender. Keep the named pivots intact when modifying geometry. The rider camera looks down at the bars from above and behind the stem. The wheel hub sits at the fork dropouts, with the same rake and travel as the lowers. Rider posture, cornering and braking change the framing. Both views use the same sun shadow map. Desktop renders road and bike through a single wide-angle lens pass. Phones bypass that pass when speed blur is off.
 
 ## Hillside town kit
 
-Blender/hillside.py creates Blender/Generated/Hillside.blend and Hillside.glb, plus Limewash.png and Spray.png. Rebuilding overwrites the generated files, so keep a separate copy of hand edits. The Blender file contains reusable pieces, with placement and scaling handled by world.js. The browser shares each mesh between instances. Doors, street lamps and pennants are part of the kit. Tree bark and cutout leaf sprays share the same transform. The house shell uses the limewash map for colour and fine surface relief. Roof, shop, balcony, window and drainpipe placement follows the slope.
+Blender/hillside.py creates Blender/Generated/Hillside.blend and Hillside.glb, plus Limewash.png and Spray.png. Rebuilding overwrites the generated files, so keep a separate copy of hand edits. The Blender file contains reusable pieces, with placement and scaling handled by world.js. The browser shares each mesh between instances. Doors, street lamps and pennants are part of the kit. Tree bark and cutout leaf sprays share the same transform. The house shell uses scanned plaster. Stone parapets follow the grade with level masonry courses. TrailingIvy instances attach to the capstones. Roof, shop, balcony, window and drainpipe placement follows the slope.
 
 See [the next playtest plan](NEXT.md) for the proposed handling, art and audio work.
 

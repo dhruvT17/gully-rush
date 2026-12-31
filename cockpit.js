@@ -116,7 +116,7 @@ function computer(bar, assembly) {
   }
 }
 
-export async function cockpit(renderer,levels) {
+export async function cockpit(renderer,levels,sun,mobile) {
   const loader=new GLTFLoader()
   const [{scene:rig},{scene:library}]=await Promise.all([loader.loadAsync(enduro),loader.loadAsync(equipment)])
   const scene = new T.Scene()
@@ -127,14 +127,13 @@ export async function cockpit(renderer,levels) {
   studio.dispose()
   pmrem.dispose()
   const camera = new T.PerspectiveCamera(40,1,.05,5)
-  camera.position.z=1.86
-  const light = new T.DirectionalLight(0xffe2bf,3)
+  const light = new T.DirectionalLight(0xfff2dd,3.4)
   light.position.set(-3,5,2)
-  const rim = new T.DirectionalLight(0xffebcf,3)
+  const rim = new T.DirectionalLight(0xcde2ff,.64)
   rim.position.set(3,2,-2)
-  scene.add(light,rim,new T.HemisphereLight(0xe9f5ff,0xc4a596,1.6))
+  scene.add(light,rim,new T.HemisphereLight(0xe9f5ff,0xc4a596,1.12))
   const anodized = new T.MeshStandardMaterial({vertexColors:true,roughness:.31,metalness:.39})
-  const highlight=new T.DirectionalLight(0xc7dafa,1.45)
+  const highlight=new T.DirectionalLight(0xc7dafa,.48)
   highlight.position.set(-.5,2,-3)
   scene.add(highlight)
   const fabric = new T.MeshStandardMaterial({vertexColors:true,roughness:.82})
@@ -155,7 +154,6 @@ export async function cockpit(renderer,levels) {
   const sleeveFabric=new T.MeshStandardMaterial({vertexColors:true,map:textile,bumpMap:textile,bumpScale:.0022,roughness:.7})
   const frame=group(scene)
   const glove=new T.MeshStandardMaterial({vertexColors:true,...surfaces.glove,roughness:.87})
-  frame.scale.set(.824,.91,.92)
   const bar=group(frame)
   const fork=group(bar)
   const assembly=batch(bar,anodized)
@@ -207,13 +205,9 @@ export async function cockpit(renderer,levels) {
     marks.block(a===0?orange:0xc5ae82,[.052*s,.685*Math.cos(a),.685*Math.sin(a)],[.013,.012,.046],0,[a,0,0])
   }
   marks.finish()
-  // Shorten the projected vertical distance from the grips to the axle
-  // for the independent rider camera, while keeping a round wheel.
-  wheel.scale.set(.754,.89,.89)
-  wheel.position.set(0,-.255,-.68)
-  const lowers=mount('Lowers',fork,anodized)
-  lowers.scale.y*=.245
-  lowers.scale.z*=1.04
+  // The hub sits on the actual Blender dropout. Two scene units per metre.
+  wheel.position.set(0,-1.34,-.69)
+  mount('Lowers',fork,anodized)
   for (const side of [-1,1]) {
     const suffix=side<0?'L':'R'
     const palm=mount('Palm'+suffix,bar,glove)
@@ -224,7 +218,7 @@ export async function cockpit(renderer,levels) {
       lever.position.set(side*.419,-.012,-.042)
       return lever
     })
-    const wrist=group(bar,side*.708,.024,.11)
+    const wrist=group(bar,side*.688,.025,.078)
     const sleeve=mount('Sleeve'+suffix,wrist,sleeveFabric)
     sleeve.position.set(0,0,0)
     mount('Cable'+suffix,bar,anodized)
@@ -244,7 +238,7 @@ export async function cockpit(renderer,levels) {
   }
   for(const side of [-1,1]){
     detail(bar,'brakes',new T.CylinderGeometry(.058,.058,.013,20),side*.143,-.154,-.095,-.42)
-    detail(bar,'kit',new T.TorusGeometry(.088,.008,8,22),side*.717,.017,.139,.32,side*.34)
+    detail(bar,'kit',new T.TorusGeometry(.072,.008,8,22),side*.692,.015,.114,.32,side*.34)
   }
   const hardware=group(bar)
   const controls=Array.from({length:4},(_,level)=>{
@@ -260,20 +254,51 @@ export async function cockpit(renderer,levels) {
       hardware.remove(old)
     }
     const horn=product('horn',level)
-    horn.scale.multiplyScalar(level<2?.071:.099)
+    horn.scale.multiplyScalar(level<2?.048:.076)
     horn.position.set(-.313,.072,.012)
     if(level>=2)horn.rotation.set(-.16,Math.PI,0)
     hardware.add(horn)
   }
   let equipped=''
-  const display=group(bar,0,-.026,.084)
-  display.scale.setScalar(.72)
+  const display=group(bar,0,-.006,.083)
+  display.scale.setScalar(.65)
+  display.rotation.x=-.86
   const displayParts=batch(display,anodized)
   const showSpeed=computer(display,displayParts)
   displayParts.finish()
   assembly.finish()
   bike.finish()
-  const target=new T.WebGLRenderTarget(1,1,{samples:2})
+  // Map the independently projected bike back into the road's sun camera.
+  // Sharing one shadow map lets real awnings, branches and balconies shade
+  // individual gloves and cables without a second pass over the town.
+  const shadeMap={value:null}, toShadow={value:new T.Matrix4()}
+  const bikeToWorld=new T.Matrix4(), orientation=new T.Euler()
+  for(const material of [glove,anodized,sleeveFabric,fabric]){
+    material.onBeforeCompile=shader=>{
+      Object.assign(shader.uniforms,{shadeMap,toShadow})
+      shader.vertexShader='uniform mat4 toShadow; varying vec4 projected;\n'+shader.vertexShader.replace(
+        '#include <project_vertex>', `#include <project_vertex>
+        projected=toShadow * modelMatrix * vec4(transformed,1.);`)
+      shader.fragmentShader='uniform highp sampler2DShadow shadeMap; varying vec4 projected;\n'+shader.fragmentShader.replace(
+        '#include <lights_fragment_end>', `#include <lights_fragment_end>
+        float sunlight=texture(shadeMap,projected.xyz/projected.w-vec3(0.,0.,.00017));
+        reflectedLight.directDiffuse*=mix(.09,1.,sunlight);
+        reflectedLight.directSpecular*=mix(.18,1.,sunlight);`)
+    }
+  }
+  function lightBike(ride){
+    const p=ride.route.at(ride.d,ride.x)
+    orientation.set(-Math.atan(p.grade),-ride.heading,0,'YXZ')
+    bikeToWorld.makeRotationFromEuler(orientation)
+    light.position.subVectors(sun.position,sun.target.position).transformDirection(bikeToWorld.transpose())
+    bikeToWorld.transpose().scale(halfScale).setPosition(p.x,p.y+1.015+ride.y-ride.compression,p.z)
+    light.color.copy(sun.color)
+    light.intensity=sun.intensity
+    toShadow.value.multiplyMatrices(sun.shadow.matrix,bikeToWorld)
+    shadeMap.value=sun.shadow.map.depthTexture
+  }
+  const halfScale=new T.Vector3(.5,.5,.5)
+  const target=new T.WebGLRenderTarget(1,1,{samples:mobile?0:2,colorSpace:T.SRGBColorSpace})
   const screen=new T.Scene(), ortho=new T.OrthographicCamera(-1,1,1,-1,0,2)
   const uniforms={road:{value:target.texture},amount:{value:0},bend:{value:0}}
   screen.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
@@ -284,11 +309,22 @@ export async function cockpit(renderer,levels) {
     uniform sampler2D road;
     uniform float amount,bend;
     void main(){
-      vec2 r=st-vec2(.5,.58);
-      vec2 delta=(r+vec2(bend,0.))*smoothstep(.18,.61,length(r))*amount;
-      vec3 c=texture2D(road,st).rgb*.4;
-      for(int i=1;i<=4;i++) c+=texture2D(road,st-delta*(float(i)*.25)).rgb*.15;
-      gl_FragColor=vec4(c,1.);
+      // Modest barrel distortion. Keep all four corners inside the source.
+      vec2 p=st-.5;
+      float radius=dot(p*p,vec2(2.8,1.2));
+      vec2 uv=.5+p*(.904+.096*radius);
+      vec2 r=uv-vec2(.5-bend,.65);
+      float shutter=smoothstep(.12,.46,uv.y)*smoothstep(.13,.56,length(r))*amount;
+      vec3 c=texture2D(road,uv).rgb;
+      if(shutter>.0001){
+        vec2 delta=r*shutter;
+        c*=.4;
+        for(int i=1;i<=4;i++)c+=texture2D(road,uv-delta*(float(i)*.25)).rgb*.15;
+      }
+      float luminance=dot(c,vec3(.2126,.7152,.0722));
+      c=mix(vec3(luminance),c,.90);
+      c*=mix(vec3(.93,.98,1.07),vec3(1.045,1.02,.99),smoothstep(.02,.58,luminance));
+      gl_FragColor=vec4(c*(1.055-.205*radius*radius),1.);
       #include <colorspace_fragment>
     }`
   })))
@@ -311,7 +347,7 @@ export async function cockpit(renderer,levels) {
         for(const hand of hands)hand.levers[i].visible=cap.visible
       })
       profiles.forEach((obj,i)=>obj.visible=i===levels.tyres)
-      wheel.scale.x=.754+.017*levels.tyres
+      wheel.scale.x=1+.024*levels.tyres
       for(const [obj,key] of accents){
         obj.material.color.setHex(trim[levels[key]])
         obj.visible=levels[key]>0
@@ -319,50 +355,48 @@ export async function cockpit(renderer,levels) {
       }
     }
     const {v,d,steering,lean,slip,brake,lift,duck,compression,skid,shake}=ride
-    if (camera.aspect!==view.aspect || camera.fov===40) {
+    // Helmet mount in the bike's coordinate system. The camera sits above
+    // and behind the stem. Look down the real fork, including its full rake.
+    const {brace,speedView,posture,impact,dive}=ride
+    const airborne=ride.grounded?0:Math.min(1,ride.y*1.35)
+    const cadence=Math.sin(ride.crank)*ride.effort
+    const push=Math.sin(2*ride.crank-.45)*ride.effort
+    const bank=Math.abs(lean)
+    const chatter=ride.roadFeel*.78+shake*.43+ride.rumble*.004
+    const width=T.MathUtils.clamp(view.aspect,1.64,2.15)
+    const fov=T.MathUtils.radToDeg(2*Math.atan((1.126+.037*speedView)/width))
+    if(camera.aspect!==view.aspect || Math.abs(camera.fov-fov)>.001){
       camera.aspect=view.aspect
-      camera.fov=T.MathUtils.radToDeg(2*Math.atan(1/(1.86*Math.min(1.95,view.aspect))))
+      camera.fov=fov
       camera.updateProjectionMatrix()
     }
-    const width=Math.min(1.95,view.aspect)
-    // The rider moves over the stem as the fork loads, then pulls back.
-    // The camera and the handlebars share the same filtered posture response.
-    const brace=ride.brace
-    const speedView=ride.speedView
-    camera.position.z=1.86-.094*brace+.048*speedView
-    camera.position.y=.056*brace-.05*ride.posture
-    camera.rotation.x=-.041*brace+.023*ride.posture
-    camera.rotation.z=-.035*lean
-    light.position.x=-3+2.5*Math.sin(ride.heading)
-    light.position.z=2+1.5*Math.cos(ride.heading)
-    const airborne=ride.grounded ? 0 : Math.min(1,ride.y*1.35)
-    const cadence=Math.sin(ride.crank)*ride.effort
-    const chatter=ride.roadFeel*1.9+shake*.83
-    const bob=.005*Math.sin(2*ride.crank)*ride.effort+chatter-.24*compression
-    const posture=ride.posture
-    const impact=ride.impact
-    const slide=Math.sin(d*1.8)*skid*.002
-    const dive=ride.dive
-    const push=Math.sin(2*ride.crank-.45)*ride.effort
-    frame.position.set(-.21*lean+.05*slip+slide+.012*cadence,(-.775+.14*lift+.05*duck+.032*posture-.036*brace)/width+bob+.105*airborne-.052*impact,duck*.072+.012*push+.023*brace-.028*posture)
-    frame.rotation.set(.09*lift-.104*brace-.35*dive+.066*posture-.089*impact,-slip*.32+.009*cadence,-.20*lean+.016*cadence+.17*airborne*steering)
-    // Rotate around the steering head, not the camera-facing grip centre.
-    const lock=.34*Math.tanh((-ride.bar-.014*cadence-.036*steering+.22*slip)/.31)
-    const trail=.078
-    bar.position.set(trail*Math.sin(lock),0,trail*(Math.cos(lock)-1))
-    bar.rotation.set(chatter*.88+.025*airborne,lock,-.046*steering+slide+chatter*.44)
-    fork.position.y=ride.front.compression*.91+lift*.052-chatter*.78
+    const h=1.245-.104*posture-.14*duck-.091*brace-.12*impact
+    const reach=.483-.077*posture+.052*brace+.15*airborne+.046*bank+.01*push
+    // The hands drop to the edge on straights, then come back into
+    // view as the rider looks down into a flight or pulls up at a lip.
+    const base=Math.atan2(h,reach)-Math.atan(.878*Math.tan(camera.fov*Math.PI/360))
+    camera.position.set(.31*lean-.11*slip-.018*cadence,h,reach)
+    camera.rotation.set(-base-.147*bank-.058*brace-.175*airborne-.062*duck
+      -.17*lift-.15*impact-.095*ride.descent+.025*speedView,
+      -ride.gaze,.055*lean,'YXZ')
+    frame.position.set(0,chatter-.26*compression+.009*push,0)
+    frame.rotation.set(.085*lift-.65*dive+.047*airborne,-slip*.34,-.31*lean+.019*cadence+.095*airborne*steering,'YXZ')
+    // The headset axis runs up and back through the two fork crowns.
+    const lock=.375*Math.tanh((-ride.bar-.009*cadence-.012*steering+.16*slip)/.363)
+    bar.rotation.set(chatter*.52,lock,lock*.47+chatter*.23,'YXZ')
+    const travel=ride.front.compression*1.7-chatter*.62
+    fork.position.set(0,travel,travel*.49)
     wheel.rotation.x=-ride.front.rotation
     for (const {side,levers,wrist,grip,finger,restZ,palm} of hands) {
       const squeeze=Math.max(brake,side>0 ? skid : 0)
-      levers[levels.brakes].rotation.z=side*.225*squeeze
+      levers[levels.brakes].rotation.y=-side*.205*squeeze
       const weight=side*lean*.42+brace*.52+impact*.46
       palm.rotation.x=-.056*weight
       palm.rotation.z=side*.034*weight
       // As the knuckle curls, keep the fingertip hooked around the blade.
-      finger.position.z=restZ+.023*squeeze
-      finger.rotation.x=.24*squeeze
-      finger.rotation.z=side*.06*squeeze
+      finger.position.z=restZ+.018*squeeze
+      finger.rotation.x=-.127*squeeze
+      finger.rotation.y=-side*.108*squeeze
       // Three fingers brace around the grip while the index draws the lever.
       const load=side*lean*.5+side*cadence*.32+compression*2
       grip.forEach((joint,i)=>{
@@ -373,20 +407,23 @@ export async function cockpit(renderer,levels) {
                          side*.08*airborne+.09*lean+cadence*.025+side*.08*brace)
     }
     showSpeed(v,levels.gears)
-    const strength=blur ? T.MathUtils.smoothstep(v,8,16)*.016 : 0
-    if(strength){
+    // Resolve both layers through one lens. Phones can bypass the full
+    // screen target to keep memory and bandwidth down with blur disabled.
+    const lens=!mobile || blur
+    if(lens){
       target.setSize(renderer.domElement.width,renderer.domElement.height)
       renderer.setRenderTarget(target)
     }
     renderer.clear()
     renderer.render(world,view)
-    if(strength){
-      uniforms.amount.value=strength
-      uniforms.bend.value=lean*.27
+    lightBike(ride)
+    renderer.clearDepth()
+    renderer.render(scene,camera)
+    if(lens){
+      uniforms.amount.value=blur ? T.MathUtils.smoothstep(v,6,16)*.023 : 0
+      uniforms.bend.value=lean*.17
       renderer.setRenderTarget(null)
       renderer.render(screen,ortho)
     }
-    renderer.clearDepth()
-    renderer.render(scene,camera)
   }
 }

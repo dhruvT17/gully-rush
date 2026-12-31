@@ -364,7 +364,7 @@ panel.textContent='Loading the hill…'
 prepare(panel).then(async()=>{
   await loadSurfaces(mobile)
   lightScene=landscape(world,renderer,sun,mobile)
-  return Promise.all([loadArt(),cockpit(renderer,levels),loadTown()])
+  return Promise.all([loadArt(),cockpit(renderer,levels,sun,mobile),loadTown()])
 }).then(([,renderRide])=>{ draw=renderRide
   selectCourse(route)
   ready=true
@@ -420,7 +420,7 @@ renderer.setAnimationLoop(now=>{
   const {d,x,y}=pose
   const p=route.at(d,x)
   const roll=profile.lean?pose.bank:0
-  const shock=profile.shake?pose.roadFeel*.22:0
+  const shock=profile.shake?(pose.roadFeel*.22+pose.rumble*.0024):0
   const crash=Math.max(0,1-(elapsed-crashedAt)*3)
   const altitude=p.y+Math.max(y,route.rampHeight(d))
   const preview=mode==='title'
@@ -437,6 +437,6 @@ renderer.setAnimationLoop(now=>{
   }
   sound.update(ride,mode==='ride',input.brake||ride.skid>.3,input.pedal)
   lightScene(p,route.id,d)
-  draw(world,cam,profile.shake?pose:{...pose,shake:0,roadFeel:0,impact:0},dt,blur && mode==="ride",preview)
+  draw(world,cam,profile.shake?pose:{...pose,shake:0,roadFeel:0,impact:0,rumble:0},dt,blur && mode==="ride",preview)
 })
 

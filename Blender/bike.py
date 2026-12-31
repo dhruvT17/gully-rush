@@ -23,7 +23,7 @@ blue=mat('Compression dial','258bf4',.4)
 silver=mat('Brushed alloy','c5cdd2',.6)
 jade=mat('Lagoon enamel','00b1ad',.28)
 red=mat('Vermilion','ff5015')
-slate=mat('Shell','495563')
+slate=mat('Shell','ced2ca')
 white=mat('Bone','fff2cc')
 def start():
  global points,faces,colors
@@ -63,29 +63,26 @@ def complete(name,loc=(0,0,0)):
 start()
 # 780 mm riser bar with lock rings, hydraulic reservoirs and fasteners
 for s in (-1,1):
- tube(ink,.032,(0,0,0),(.15*s,0,0),(.29*s,.035,0),(.5*s,.035,.013),(.78*s,.035,.02),n=20)
- for a,b,r,m in [(0,.13,.039,ink),(.34,.36,.034,gold),(.393,.465,.049,ink),(.47,.49,.039,silver),(.5,.78,.045,black),(.499,.522,.049,red),(.77,.79,.049,jade)]:
+ tube(ink,.027,(0,0,0),(.15*s,0,0),(.29*s,.035,0),(.5*s,.035,.013),(.78*s,.035,.02),n=20)
+ for a,b,r,m in [(0,.13,.039,ink),(.34,.35,.032,tread),(.393,.465,.039,ink),(.47,.49,.039,silver),(.5,.78,.034,black),(.499,.522,.04,red),(.77,.79,.04,black)]:
   ring((a*s,.035,.013),(b*s,.035,.013),r,m,24)
  for k in range(38):
   x=(.526+k*.0064)*s
-  ring((x,.035,.013),(x+.003*s,.035,.013),.046,tread,20)
+  ring((x,.035,.013),(x+.003*s,.035,.013),.035,tread,24)
  for x in [.497,.52,.772,.79]:
-  ring((s*x,.035,.013),(s*(x+.004),.035,.013),.051,ink,32)
+  ring((s*x,.035,.013),(s*(x+.004),.035,.013),.041,ink,32)
  for y in [.022,.048]:
   ring((s*.51,y,.057),(s*.51,y,.061),.007,silver,8)
- block((.425*s,.038,-.025),(.12,.079,.108),ink)
- block((.425*s,.08,-.032),(.105,.008,.075),tread)
- for x in [.388,.462]:
-  ring((x*s,.084,-.032),(x*s,.089,-.032),.009,silver,10)
-  ring((x*s,.089,-.032),(x*s,.09,-.032),.0045,black,6)
- for j in range(6):
-  block(((.409+.006*j)*s,.085,-.032),(.002,.002,.031),gold if j==0 else ink)
+ ring((.377*s,.044,-.016),(.45*s,.044,-.016),.038,ink,24,.034)
+ ring((.45*s,.044,-.016),(.468*s,.044,-.016),.034,ink,24,.023)
+ ring((.377*s,.044,-.016),(.36*s,.044,-.016),.038,ink,24,.026)
+ ring((.36*s,.044,-.016),(.341*s,.044,-.016),.021,tread,20,.014)
  for x in [.394,.45,.51]:
   ring((x*s,.035,.052),(x*s,.035,.071),.009,silver,8)
   ring((x*s,.035,.071),(x*s,.035,.073),.005,black,6)
- for k in range(5):
-  x=(.21+.012*k)*s
-  ring((x,.035*(abs(x)-.15)/.14,0),(x+.004*s,.035*(abs(x)+.004-.15)/.14,0),.0345,jade if k<3 else white)
+ for k in range(3):
+  x=(.21+.008*k)*s
+  ring((x,.035*(abs(x)-.15)/.14,0),(x+.004*s,.035*(abs(x)+.004-.15)/.14,0),.029,silver if k==2 else jade)
  tube(ink,.023,(.419*s,.04,-.04),(.419*s,-.012,-.042))
 # A four-bolt faceplate and stepped stem collar.
 block((0,-.035,.002),(.152,.122,.109),ink)
@@ -122,10 +119,13 @@ for level in range(4):
   arch=sin(pi*t)
   pt.co.z+=.5*arch*[-.026,.018,.043,.078][level]
   pt.co.y-=.5*arch*[0,.012,.055,.028][level]
+ finish=[ink,jade,gold,red][level]
+ if finish not in list(variant.data.materials):
+  variant.data.materials.append(finish)
  for face in variant.data.polygons:
   x=abs(face.center.x)*2
   if .085<x<.38 and face.material_index==list(variant.data.materials).index(ink):
-   face.material_index=list(variant.data.materials).index([ink,jade,gold,red][level])
+   face.material_index=list(variant.data.materials).index(finish)
  for side in [-1,1]:
   for j in range(1+level):
    x=.17+.024*j
@@ -135,36 +135,34 @@ for level in range(4):
    ring((side*x,y,z),(side*(x+.009),y+.002,z),.036,ink,24)
  bands=complete('Band'+str(level))
  bands.location=variant.location.copy()
-for level,metal in enumerate([silver,jade,gold,red]):
+for level,metal in enumerate([ink,jade,gold,red]):
  for s in [-1,1]:
   suffix='L' if s<0 else 'R'
-  tube(metal,.014,(0,0,0),(s*.035,-.035,0),(s*.112,-.052,.012),(s*.165,-.044,.016),(s*.185,-.022,.012),n=18)
-  ring((0,0,-.014),(0,0,.02),.02,gold)
-  ring((0,0,.019),(0,0,.027),.013,ink,16)
-  ring((0,0,.027),(0,0,.029),.007,silver,6)
-  ring((s*.059,-.044,.009),(s*.086,-.047,.012),.016,ink,16)
-  ring((s*.066,-.044,.011),(s*.072,-.045,.012),.017,metal,16)
+  tube(metal,.012,(0,0,0),(s*.039,.004,-.042),(s*.111,.014,-.061),(s*.167,.019,-.065),(s*.19,.02,-.084),n=20)
+  ring((0,-.018,0),(0,.026,0),.02,ink,20)
+  ring((0,.026,0),(0,.03,0),.013,metal,16)
+  ring((0,.03,0),(0,.032,0),.007,silver,6)
   for i in range(3+level):
-   x=(.11+i*.011)*s
-   ring((x,-.05,.013),(x+.006*s,-.05,.013),.015,black)
+   x=.117+i*.009
+   ring((s*x,.015,-.063),(s*(x+.004),.015,-.063),.013,black,12)
   lever=complete('Lever'+suffix+str(level),(.419*s,-.012,-.042))
   if level:lever.location=v(s*1.3,level*.6,-2)
-  # Raised, colour-coded brake reservoir with a machined bleed port.
-  block((s*.425,.092,-.037),(.106,.018,.087),metal)
-  for x in [.388,.462]:
-   ring((s*x,.102,-.037),(s*x,.109,-.037),.012,ink,12)
-   ring((s*x,.109,-.037),(s*x,.111,-.037),.006,silver,6)
+ # Finish both levers before starting the paired reservoir covers.
+ for s in (-1,1):
+  ring((s*.381,.069,-.022),(s*.444,.069,-.022),.017,metal,24)
+  for x in [.386,.44]:
+   ring((s*x,.078,-.022),(s*x,.086,-.022),.008,silver,12)
+   ring((s*x,.086,-.022),(s*x,.087,-.022),.004,ink,6)
   for i in range(1+level):
-   block((s*.425,.103,-.055+i*.011),(.034,.004,.004),black)
+   block((s*(.402+i*.008),.086,-.022),(.004,.002,.009),black)
  complete('BrakeCap'+str(level),(0,level*.6,-3.1))
- # Anodized pivot with a threaded reach adjuster behind each blade.
- # The cassette is behind the rider. Show the matching shifter at the grip.
- block((.367,.047,.051),(.098,.065,.089),ink)
- block((.368,.082,.051),(.081,.014,.065),metal)
+ # Underslung thumb shifter and release paddle.
+ ring((.419,.007,.045),(.419,-.042,.045),.046,ink,28,.04)
+ ring((.419,.009,.045),(.419,.016,.045),.04,metal,28,.034)
  for i in range(9+level):
-  block((.336+i*.0058,.091,.051),(.003,.004,.028),black)
- ring((.406,.045,.084),(.406,.045,.112),.019,metal,16)
- tube(ink,.012,(.407,.04,.088),(.46,.02,.114),(.457,-.009,.119))
+  block((.393+i*.005,.016,.064),(.003,.004,.012),black)
+ tube(ink,.01,(.407,-.016,.068),(.445,-.031,.099),(.484,-.036,.103))
+ block((.49,-.036,.101),(.068,.017,.042),metal,-.38)
  complete('Shifter'+str(level),(0,level*.6,-3.6))
 # Double crown and adjustable damper caps
 for s in [-1,1]:
@@ -211,13 +209,13 @@ for s in (-1,1):
   ring((s*.071,0,0),(s*.018,.575*cos(t),.575*sin(t)),.0028,silver,5)
 # Separated tread is exchangeable in the browser workshop.
 complete('Casing')
-for i in range(36):
- t=i*pi/18
+for i in range(48):
+ t=i*pi/24
  for s in (-1,1):
   a=t+.019*s
-  block((s*.019,.699*cos(a),.699*sin(a)),(.032,.018,.053),tread,a)
+  block((s*.019,.699*cos(a),.699*sin(a)),(.029,.013,.042),tread,a)
   a+=.072
-  block((s*.047,.678*cos(a),.678*sin(a)),(.021,.021,.045),tread,a)
+  block((s*.047,.678*cos(a),.678*sin(a)),(.021,.017,.037),tread,a)
 complete('StockTread')
 # Alternative front profiles get their own pivots and export with the bike.
 for level,count in enumerate((34,40,28),1):
@@ -279,9 +277,13 @@ for s in [-1,1]:
   mod.levels=1
   mod.render_levels=1
   bpy.ops.object.modifier_apply(modifier=mod.name)
-  pivot=v(s*x*.001,.041,.054) if x is not None else Vector()
-  for pt in o.data.vertices:pt.co=pt.co*.5-pivot
-  o.location=v(s*.68,.035,.045)+pivot
+  pivot=v(s*x*.00083,.031,.043) if x is not None else Vector()
+  for pt in o.data.vertices:
+   pt.co.x*=.83
+   pt.co.y*=.80
+   pt.co.z*=.74
+   pt.co=pt.co*.5-pivot
+  o.location=v(s*.665,.035,.027)+pivot
 # Full-face enduro helmet. Cross sections taper into the cheek pads and
 # wrap around a recessed eye port. Shop uses this assembled shell in place.
 shell=mat('Helmet lacquer','ce3922',.22)
@@ -347,11 +349,11 @@ for side in (-1,1):
  suffix='L' if side<0 else 'R'
  def sleeve_point(t,a,r):
   folds=1+.037*sin(a*5+t*16)+.023*sin(a*8-t*22)
-  return (side*t*.65+r*folds*cos(a),-t*.62+.89*r*folds*sin(a),t+.14*r*sin(a*2+t*23))
+  return (side*t*.91+.84*r*folds*cos(a),-t*.47+.74*r*folds*sin(a),t+.10*r*sin(a*2+t*23))
  rows=[(0,.079,black),(.035,.087,ink),(.06,.089,black),(.1,.085,ink),
        (.125,.09,red),(.14,.108,red),(.16,.118,white),(.177,.11,ink),
-       (.19,.124,slate),(.206,.123,slate),(.22,.113,slate),(.24,.133,slate),
-       (.28,.14,slate),(.315,.13,ink),(.34,.145,slate),(.45,.153,slate),
+       (.19,.124,slate),(.206,.123,red),(.22,.113,slate),(.24,.133,slate),
+       (.28,.14,slate),(.315,.13,slate),(.34,.145,slate),(.45,.153,slate),
        (.57,.173,slate),(.8,.19,slate)]
  for j in range(1,len(rows)):
   t0,r0,_=rows[j-1]
@@ -373,14 +375,17 @@ for side in (-1,1):
   tube(white,.0025,*[sleeve_point(t,a,rad+.002) for t,rad,_ in rows[10:]],n=6)
  obj=complete('Sleeve'+suffix,(side*1.6,0,-1))
  for poly in obj.data.polygons:poly.use_smooth=True
- # Brake and shifter housings leave the reservoirs through ferrules.
- for j,path in enumerate([
-  [(.386,.048,-.063),(.316,.08,-.13),(.171,.091,-.235),(.015,.074,-.31),(-.092,-.038,-.305),(-.114,-.29,-.24)],
-  [(.421,.019,-.057),(.308,.044,-.11),(.151,.058,-.19),(-.024,.035,-.248),(-.135,-.082,-.229),(-.15,-.31,-.203)]]):
-  path=[(x*side,y,z) for x,y,z in path]
-  tube(black,.006 if not j else .0045,*path,n=10)
-  ring(path[0],path[1],.012,ink,12,.008)
-  ring(path[0],tuple(a+.23*(b-a) for a,b in zip(*path[:2])),.014,silver,12)
+ # Hydraulic hose and dropper line follow swept arcs behind the fork.
+ for j in (0,1):
+  p0=Vector((.348*side,.044-j*.027,-.017))
+  p1=Vector((.10*side,.08-j*.09,-.26+j*.067))
+  p2=Vector((-.23*side,-.03-j*.05,-.33+j*.086))
+  p3=Vector((-.135*side,-.39,-.22))
+  def hose(t):
+   return p0*(1-t)**3+3*p1*t*(1-t)**2+3*p2*t*t*(1-t)+p3*t**3
+  tube(black,.005 if not j else .0039,*[hose(k/24) for k in range(25)],n=8)
+  ring(hose(0),hose(.047),.011,ink,12,.007)
+  ring(hose(.015),hose(.025),.011,silver,12)
  complete('Cable'+suffix)
 for area in bpy.context.screen.areas:
  if area.type=='VIEW_3D':

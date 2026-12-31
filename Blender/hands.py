@@ -17,11 +17,11 @@ def hand(s):
             shader.inputs["Roughness"].default_value = roughness
         return material
 
-    nylon = mat("nylon", "a84121", .88)
-    panel = mat("back panel", "ed6424", .7)
+    nylon = mat("nylon", "f74916", .88)
+    panel = mat("back panel", "ff6820", .7)
     seam = mat("binding", "e3dabe", .76)
     suede = mat("suede", "22262a", .85)
-    guard = mat("knuckle", "373d42", .44)
+    guard = mat("knuckle", "9d3219", .44)
     thread = mat("piping", "a6a4a0", .75)
     orange = mat("saffron", "ff6915", .68)
 
@@ -71,23 +71,23 @@ def hand(s):
     for i in range(4):
         prefix = ("Index","Middle","RingDigit","Little")[i]
         x = [-75,-25,23,67][i]
-        y = [77,82,76,66][i]
+        y = [70,73,68,61][i]
         radius = [23,24,23,20][i]
         # The index reaches past the grip and hooks over the lever.
-        tip = [(-79,2,-115,21,21),(-83,-40,-118,20,21),(-89,-77,-105,18,19),
-               (-90,-85,-83,14,16),(-90,-86,-66,9,9)] if i==0 else [
+        tip = [(-103,29,-134,23,22),(-112,2,-162,21,21),(-112,-36,-170,19,19),
+               (-112,-65,-162,17,17),(-111,-74,-144,11,12)] if i==0 else [
                (x,-2,-99,radius-2,22),(x,-35,-91,radius-3,21),
                (x,-55,-71,17,19),(x,-58,-47,14,16),(x,-56,-37,9,9)]
         sweep(prefix+" digit",[(x,41,54,radius,21),(x,y-5,26,radius+2,26),
               (x,y,0,radius,24),(x,y-7,-45,radius,22),
               (x,42,-82,radius-1,22)] + tip,panel if i in (1,2) else nylon,12,.85)
-        sweep(prefix+" armour",[(x,y+20,-12,radius-7,5),(x,y+25,-5,radius-2,10),
-              (x,y+23,20,radius-2,12),(x,y+15,36,radius-4,11),
-              (x,y+3,43,radius-8,5)],guard,12,.55)
+        sweep(prefix+" armour",[(x,y+20,-12,radius-7,5),(x,y+25,-5,radius-2,6),
+              (x,y+23,20,radius-2,7),(x,y+15,36,radius-4,11),
+              (x,y+3,43,radius-8,5)],nylon,12,.78)
         # Flexible reflective piping follows the padded knuckle across each finger.
         for offset in (-7,4):
             sweep(prefix+" flex",[(x-radius+6,y+27,offset,1.8,1.8),
-                    (x,y+35,offset+3,1.9,1.9),(x+radius-6,y+27,offset,1.8,1.8)],
+                    (x,y+31,offset+3,1.9,1.9),(x+radius-6,y+27,offset,1.8,1.8)],
                     thread if offset==4 else suede,6)
         for k in (0,1):
             sweep(prefix+" rib",[(x,y+20-k*4,-22-k*12,radius-5,3),
@@ -97,10 +97,13 @@ def hand(s):
             sweep(prefix+" grip crease",[(x-radius+6,y+11-j*4,offset,1.3,1.3),
                   (x,y+17-j*4,offset+2,1.3,1.3),(x+radius-6,y+11-j*4,offset,1.3,1.3)],nylon,6)
         # Split protective shells leave a flex joint over each knuckle.
-        sweep(prefix+" ridge",[(x-11,y+26,21,2,2),(x,y+34,24,3,2),
+        sweep(prefix+" ridge",[(x-11,y+26,21,2,2),(x,y+29,24,3,2),
               (x+11,y+26,21,2,2)],orange,8)
         sweep(prefix+" distal pad",[(x,59,-66,radius-9,4),(x,53,-80,radius-6,6),
               (x,35,-96,radius-8,4)],guard,10,.68)
+    # Continuous stretch panel bridges the finger webs and closes over the wrist.
+    sweep("Palm yoke",[(0,82,3,76,8),(0,86,19,89,12),(2,81,39,94,13),
+         (4,71,59,84,16),(9,59,76,71,15)],nylon,24,.83)
     for k in range(3):
         x=-47+k*43
         sweep("Palm vent",[(x,83,48,3,2),(x+4,80,62,4,3),

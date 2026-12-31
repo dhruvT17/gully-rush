@@ -29,7 +29,7 @@ export function product(id,n){
  if(id==='tyres'){
    for(const part of [wheelParts.rim,wheelParts.hub,wheelParts.profiles[n]]){
      const preview=new T.Mesh(part.geometry.clone(),part.material.clone())
-     preview.scale.set(.754+.017*n,.89,.89)
+     preview.scale.set(1+.024*n,1,1)
      preview.rotation.y=-Math.PI/2
      body.add(preview)
    }

@@ -12,7 +12,7 @@ export async function loadTown(){
   const textures=new T.TextureLoader()
   const [asset,wall,spray]=await Promise.all([new GLTFLoader().loadAsync(kitURL),
     textures.loadAsync(plasterURL),textures.loadAsync(sprayURL)])
-  for(const name of ['Masonry0','Masonry1','Masonry2','Channel','Awning','ProduceTray','Fruit','Coping','Drain','Door0','Door1','StreetLamp','Pennant','House','Bay0','Bay1','OakBark','CedarBark','OakLeaves','CedarLeaves']){
+  for(const name of ['TrailingIvy','Masonry0','Masonry1','Masonry2','Channel','Awning','ProduceTray','Fruit','Coping','Drain','Door0','Door1','StreetLamp','Pennant','House','Bay0','Bay1','OakBark','CedarBark','OakLeaves','CedarLeaves']){
     const geo=asset.scene.getObjectByName(name)?.geometry
     if(!geo?.attributes.uv || !geo.attributes.color)throw Error('Missing hillside mesh: '+name)
     kit[name]=geo
@@ -23,6 +23,7 @@ export async function loadTown(){
     map.anisotropy=4
   }
   kit.wall=new T.MeshStandardMaterial({...surfaces.stucco,roughness:.95})
+  kit.ivy=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   kit.joinery=new T.MeshStandardMaterial({vertexColors:true,roughness:.64})
   kit.masonry=new T.MeshStandardMaterial({map:wall,bumpMap:wall,bumpScale:.012,vertexColors:true,roughness:.93,side:T.DoubleSide})
   kit.door=new T.MeshStandardMaterial({vertexColors:true,roughness:.68,...surfaces.wood})
@@ -160,7 +161,7 @@ export function buildTown(world, route) {
     const part = (out,y,z,w,h,l,c,finish=matte,angle=0)=>
       form(box,pt(out,y,z),w,h,l,c,finish,0,side*angle)
     part(1.66,-2.75,0,4.76,5.5,span+.025,0xc2a37d,stone)
-    part(1.65,-.10,0,4.91,.21,span+.08,0xe6c298)
+    part(1.65,-.10,0,4.91,.21,span+.08,0xe6c298,lime)
     form(kit.House,pt(depth/2,height/2,0),depth,height,span,plaster,kit.wall)
     // Drainpipe, brackets and a rain shoe beside the corner post.
     if(span>3.8){
@@ -265,7 +266,12 @@ export function buildTown(world, route) {
           form(vessel,pt(-.39,1.16,z),.36,.39,.36,k%2?brass:0xae7450)
           form(vessel,pt(-.39,1.38,z),.38,.075,.38,walnut)
         }
-        if(id%7!==2) form(vessel,pt(-.25,1.94,z),.23,.33,.23,brass)
+        if(id%7!==2){
+          const label=k%2===0?0x7e3424:0x214b52
+          form(vessel,pt(-.25,1.94,z),.23,.33,.23,0xb79266,lime)
+          form(vessel,pt(-.25,1.94,z),.234,.14,.234,label)
+          form(vessel,pt(-.25,2.11,z),.25,.037,.25,walnut)
+        }
       }
       const bands = 13
       for(let k=0;k<bands;k++){
@@ -333,22 +339,78 @@ export function buildTown(world, route) {
       form(vessel,pt(1.9,height+1.67,0),1.26,.09,1.26,0x172024)
     }
   }
+  // One continuous UV field per course. The top follows the grade but
+  // stone courses stay level, including through changes of slope.
+  const wallPoints=[],wallUV=[],wallTint=[],wallFaces=[]
+  const wallSurface=new T.MeshStandardMaterial({...surfaces.stone,side:T.DoubleSide,
+    vertexColors:true,roughness:.91})
+  function parapet(start,end,side,height,offset){
+    const sectionPoints=[[0,-.55,.43],[0,.19,.63],[0,.36,.86],
+      [0,height-.087,.92],[-.035,height-.076,.59],[-.035,height-.014,.96],
+      [-.019,height,1.15],[.355,height,1.09],[.38,height-.019,.77],[.38,-.55,.54]]
+    const count=Math.ceil((end-start)/.4)
+    const stride=sectionPoints.length
+    for(let i=0;i<=count;i++){
+      const d=start+(end-start)*i/count
+      const path=route.at(d)
+      const origin=route.at(d,side*(path.width/2+offset))
+      const base=wallPoints.length/3
+      for(const [j,[out,y,shade]] of sectionPoints.entries()){
+        const p=coordinate(origin,side,out,y,0)
+        wallPoints.push(p.x,p.y,p.z)
+        wallUV.push(d/2.85,(p.y+out)/2.48)
+        const tint=shade*(.96+.061*Math.cos(.75*d)+.064*Math.sin(3*d))
+        wallTint.push(tint,tint*.98,tint*.91)
+        if(i && j){
+          const k=base+j
+          wallFaces.push(k-1-stride,k-1,k,k,k-stride,k-1-stride)
+        }
+      }
+      if(i===0 || i===count){
+        const cap=coordinate(origin,side,.177,height/2-.22,0)
+        form(box,cap,.41,height+.44,.066,0xbab2a3,lime)
+      }
+    }
+  }
+  function ivy(origin,side,scale,drop){
+    origin.yaw+=side*Math.PI/2
+    form(kit.TrailingIvy,origin,scale,drop,1,0xffffff,kit.ivy)
+  }
   function garden(d,side,id) {
     const road=route.at(d)
     const origin=route.at(d,side*(road.width/2+3.34))
     const pt=(x,y,z)=>coordinate(origin,side,x,y,z)
     form(box,pt(0,-3,0),5.38,5.86,5.52,0xae976d,stone)
-    form(box,pt(0,-.055,0),5.44,.18,5.59,0x879347)
+    form(box,pt(0,-.09,0),5.44,.18,5.59,0x737b49,stone)
+    function fence(a,y,x=.31){
+      const p=route.at(d+a,side*(route.at(d+a).width/2+x))
+      p.y+=y
+      return p
+    }
+    const high=id%4===0
+    const height=high?1.32:.57
+    parapet(d-3.2,d+3.2,side,height,.151)
+    if(!high){
+      for(let j=0;j<=16;j++){
+        const a=j*.4-3.2
+        const post=j%4===0
+        beam(fence(a,.56),fence(a,1.115),post?.057:.023,0x343b35)
+        if(post)form(box,fence(a,1.129),.082,.054,.082,0x585342)
+        if(j===16)break
+        for(const y of [.67,1.087])beam(fence(a,y),fence(a+.4,y),y>1?.048:.025,0x3b4039)
+      }
+    }
+    for(const a of [-2.25,.56,1.45])ivy(fence(a,height,.132),side,1.14+.32*Math.sin(id+a),high?1:.53)
     const species=id%2?'Cedar':'Oak'
-    const pos=pt(.13,0,0)
+    const pos=pt(-.72,0,0)
     pos.yaw+=id*2.4
-    const h=.87+.065*(id%5)
-    form(kit[species+'Bark'],pos,.94,h,.94,0xffffff,kit.joinery)
-    form(kit[species+'Leaves'],pos,.94,h,.94,id%2?0x80bfaa:0xfff6c7,kit.leaf)
+    const h=.97+.075*(id%5)
+    form(kit[species+'Bark'],pos,1.23,h,1.23,0xffffff,kit.joinery)
+    form(kit[species+'Leaves'],pos,1.23,h,1.23,id%2?0x80bfaa:0xfff6c7,kit.leaf)
     for(let n=-1;n<=1;n++){
-      const brush=pt(-1.92,-.21,n*1.53)
+      const brush=pt(-2.06,-.21,n*1.53)
       brush.yaw+=n*1.8
-      form(kit.OakLeaves,brush,.41,.23,.41,0xe8efa5,kit.leaf)
+      form(kit.OakLeaves,brush,.53,.32,.48,0xe8efa5,kit.leaf)
     }
   }
   function rooftopDistrict(){
@@ -364,7 +426,7 @@ export function buildTown(world, route) {
         const x=side*(road.width/2+.85)
         const length=.45*(1-road.curve*x)
         const pitch=-Math.atan(road.grade)
-        form(box,pt(x,-.49),1.94,.125,length,roof[Math.floor((d+10)/17)%4],matte,pitch,-side*.408)
+        form(box,pt(x,-.49),1.94,.125,length,roof[Math.floor((d+10)/17)%4],lime,pitch,-side*.408)
         form(box,pt(x,-.41),1.94,.039,.054,0xbd7250,matte,pitch,-side*.408)
         form(box,pt(side*(road.width/2+1.7),-.82),.107,.145,length,0x46433c,matte,pitch)
       }
@@ -386,7 +448,7 @@ export function buildTown(world, route) {
           const pt=(x,y,z)=>coordinate(pos,side,x,top+y,z)
           const paint=walls[(id+layer)%walls.length]
           form(kit.House,pt(0,-5,0),5.1,10,span,paint,kit.wall)
-          form(box,pt(0,0,0),5.35,.23,span+.25,cream)
+          form(box,pt(0,0,0),5.35,.23,span+.25,cream,kit.wall)
           for(const along of [-1,1]){
             form(box,pt(0,.22,along*.48*span),5.21,.45,.12,paint)
             form(box,pt(0,.47,along*.48*span),5.29,.063,.16,red)
@@ -482,19 +544,25 @@ export function buildTown(world, route) {
   // lane open so the player can still read the landing and valley below.
   for(const [index,flight] of route.stairs.entries()){
     const side=index%2===0?-1:1
+    const height=temple?1.92:1.15
+    const oldWall=temple || index%3!==2
+    if(oldWall)parapet(flight.start,flight.end,side,height,.101)
     for(let j=0;j<flight.count;j++){
       const d=flight.start+.4*j+.2
       section=Math.floor(d/32)
       const anchor=route.at(d,side*(route.at(d).width/2+.32))
-      const height=route.id==='temple'?1.92:1.15
       const point=(y)=>coordinate(anchor,side,0,y,0)
-      form(box,point(height/2-.23),.47,height+.46,.408,0x766f68,matte)
-      const facing=coordinate(anchor,side,-.238,-.012,0)
-      facing.yaw+=side*Math.PI/2
-      form(kit['Masonry'+(j+index)%3],facing,.405,height,1,j%3===1?0xe1dfd9:0xffffff,kit.masonry)
-      const coping=point(height+.02)
-      coping.yaw+=Math.PI/2
-      form(kit.Coping, coping,.82,1,1.28,0xffffff,kit.joinery)
+      if(oldWall){
+        if((j+index)%6<2)ivy(coordinate(anchor,side,-.23,height,0),side,.87+.32*Math.sin(j),.62+.42*Math.cos(j))
+      }else{
+        form(box,point(height/2-.23),.47,height+.46,.408,0x766f68,matte)
+        const facing=coordinate(anchor,side,-.238,-.012,0)
+        facing.yaw+=side*Math.PI/2
+        form(kit['Masonry'+(j+index)%3],facing,.405,height,1,j%3===1?0xe1dfd9:0xffffff,kit.masonry)
+        const coping=point(height+.02)
+        coping.yaw+=Math.PI/2
+        form(kit.Coping, coping,.82,1,1.28,0xffffff,kit.joinery)
+      }
       // A continuous grab rail follows the grade, outside the riding line.
       const rail=coordinate(anchor,side,-.232,1.02,0)
       const next=route.at(d+.4,side*(route.at(d+.4).width/2+.32))
@@ -533,6 +601,17 @@ export function buildTown(world, route) {
       form(kit.Pennant,flag,span*.136,.39,.39,cloth[(n+section)%5],kit.cloth,.17*Math.sin(n),Math.atan(1.44*center/(span*span)))
     }
   }
+  }
+  if(wallFaces.length){
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute(wallPoints,3))
+    geo.setAttribute('uv',new T.Float32BufferAttribute(wallUV,2))
+    geo.setAttribute('color',new T.Float32BufferAttribute(wallTint,3))
+    geo.setIndex(wallFaces)
+    geo.computeVertexNormals()
+    const walls=new T.Mesh(geo,wallSurface)
+    walls.castShadow=walls.receiveShadow=true
+    world.add(walls)
   }
   for (const {shape,finish,instances} of batches.values()) {
     const mesh = new T.InstancedMesh(shape,finish,instances.length)
