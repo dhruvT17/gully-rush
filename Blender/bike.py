@@ -262,6 +262,45 @@ for j in range(-3,4):
  block((j*.078,-.738,1.355-.006*j*j),(.047,.154,.031),black,.045)
 helmet=complete('EnduroHelmet',(-1.72,-.61,0))
 for poly in helmet.data.polygons:poly.use_smooth=True
+# Sleeve geometry is built around the wrist pivot. The runtime rotates the
+# whole mesh with the wrist, including the ribbing and raised seams.
+for side in (-1,1):
+ suffix='L' if side<0 else 'R'
+ def sleeve_point(t,a,r):
+  folds=1+.037*sin(a*5+t*16)+.023*sin(a*8-t*22)
+  return (side*t*.65+r*folds*cos(a),-t*.62+.89*r*folds*sin(a),t+.14*r*sin(a*2+t*23))
+ rows=[(0,.079,black),(.035,.087,ink),(.06,.089,black),(.1,.085,ink),
+       (.125,.09,red),(.14,.108,red),(.16,.118,red),(.177,.11,red),
+       (.19,.124,red),(.206,.123,red),(.22,.113,red),(.24,.133,red),
+       (.28,.14,red),(.315,.13,red),(.34,.145,red),(.45,.153,red),
+       (.57,.173,red),(.8,.19,red)]
+ for j in range(1,len(rows)):
+  t0,r0,_=rows[j-1]
+  t1,r1,m=rows[j]
+  for k in range(32):
+   a=k*pi/16
+   b=(k+1)*pi/16
+   base=len(points)
+   points.extend(v(*sleeve_point(t,u,rad)) for t,u,rad in
+                 [(t0,a,r0),(t0,b,r0),(t1,b,r1),(t1,a,r1)])
+   faces.append([base,base+1,base+2,base+3])
+   colors.append(ink if k in (7,8,9) and t0>.2 else m)
+ for i in range(7):
+  t=.016+i*.009
+  tube(ink,.0025,*[sleeve_point(t,k*pi/12,.087+.003*sin(t*22)) for k in range(25)],n=5)
+ for a in [7*pi/16,10*pi/16]:
+  tube(white,.0025,*[sleeve_point(t,a,rad+.002) for t,rad,_ in rows[10:]],n=6)
+ obj=complete('Sleeve'+suffix,(side*1.6,0,-1))
+ for poly in obj.data.polygons:poly.use_smooth=True
+ # Brake and shifter housings leave the reservoirs through ferrules.
+ for j,path in enumerate([
+  [(.386,.048,-.063),(.316,.08,-.13),(.171,.091,-.235),(.015,.074,-.31),(-.092,-.038,-.305),(-.114,-.29,-.24)],
+  [(.421,.019,-.057),(.308,.044,-.11),(.151,.058,-.19),(-.024,.035,-.248),(-.135,-.082,-.229),(-.15,-.31,-.203)]]):
+  path=[(x*side,y,z) for x,y,z in path]
+  tube(black,.006 if not j else .0045,*path,n=10)
+  ring(path[0],path[1],.012,ink,12,.008)
+  ring(path[0],tuple(a+.23*(b-a) for a,b in zip(*path[:2])),.014,silver,12)
+ complete('Cable'+suffix)
 for area in bpy.context.screen.areas:
  if area.type=='VIEW_3D':
   sp=area.spaces.active;sp.shading.color_type='MATERIAL';sp.shading.show_cavity=True;sp.overlay.show_overlays=False

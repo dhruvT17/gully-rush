@@ -49,9 +49,9 @@ def spray(a,angle,length,depth):
    t=angle+sign*r(.51,1.28)
    if depth and i%2==1:spray(c,t,length*(1-f*.51)*r(.43,.54),depth-1)
    else:
-    g=r(.09,.43)*(.72+c[1]/950)
+    g=r(.24,.57)*(.76+c[1]/950)
     l=r(18,41)
-    mark(c,(c[0]+l*cos(t),c[1]+l*sin(t)),r(4,9),(g*.6,g,g*.17))
+    mark(c,(c[0]+l*cos(t),c[1]+l*sin(t)),r(4,9),(g*.68,g,g*.28))
 spray((256,6),pi/2,426,2)
 leaves=save('Spray',p)
 def material(name,image=None,vertex=True):
@@ -117,7 +117,14 @@ finish('House',(0,1,.5),lime)
 for kind in ['Cedar','Oak']:
  pine=kind=='Cedar';H=6.9 if pine else 4.5
  pos=(-3 if pine else 4,1,0)
- stick((0,0,0),(.08,.02,H),.203,.024,wood,11)
+ # Buttress roots and a tapered, irregular trunk.
+ for i in range(7):
+  a=i*2*pi/7
+  stick((0,0,.51),(.48*cos(a),.48*sin(a),.012),.112,.038,wood,6)
+ for j in range(8):
+  t=j/8
+  stick((.08*t,.02*t,H*t),(.08*(t+.125),.02*(t+.125),H*(t+.125)),
+        .19-.166*t,.19-.166*(t+.125),(83,65,47),12)
  sprays=[]
  for i in range(44 if pine else 21):
   a=i*2.4+r(-.2,.2);t=i/(44 if pine else 21)
@@ -138,9 +145,58 @@ for kind in ['Cedar','Oak']:
     extent=(end-point)*1.52+z*(r(-.17,.15) if pine else .15)
     sprays.append((point-u*.16,extent,w*r(.6,1.05)))
  finish(kind+'Bark',pos)
- for base,extent,w in sprays:
-  face([base-w,base+w,base+extent+w,base+extent-w],(255,255,255))
+ for index,(base,extent,w) in enumerate(sprays):
+  shade=round(205+50*min(1,base.z/H))
+  face([base-w,base+w,base+extent+w,base+extent-w],(shade,shade,shade-9))
+  if index%2==0:
+   tip=base+extent*.55
+   branch=extent*.84+V((0,0,-.19 if pine else .22))
+   width=w*.71
+   face([tip-width,tip+width,tip+branch+width,tip+branch-width],(shade,shade,shade))
  finish(kind+'Leaves',pos,leafMat)
+# Recessed timber doors and weathered brass hardware.
+for k in range(2):
+ frame=[wood,trim][k]
+ box(0,-.07,1.2,1.52,.21,2.4,wood)
+ for side in [-1,1]:
+  x=side*.32
+  for j in range(5):
+   box(x+(j-2)*.118,-.19,1.13,.116,.06,2.19,tuple(t*r(.84,1.14) for t in frame))
+  for y in [.49,1.68]:
+   box(x,-.23,y,.53,.047,.82,wood)
+   box(x,-.258,y,.448,.037,.736,frame)
+   box(x,-.282,y,.386,.029,.666,tuple(t*1.15 for t in frame))
+  for y in [.21,2.01]:
+   box(side*.5,-.301,y,.24,.024,.054,(50,46,39))
+  box(side*.68,-.201,1.18,.115,.13,2.36,wood)
+  box(side*.69,-.281,1.18,.035,.033,2.31,gold)
+  box(side*.118,-.308,1.1,.092,.036,.255,(64,49,32))
+  stick((side*.118,-.31,1.1),(side*.118,-.397,1.1),.025,.056,gold,12)
+ box(0,-.206,2.323,1.58,.22,.15,wood)
+ box(0,-.19,.034,1.65,.48,.068,(150,135,119))
+ finish('Door'+str(k),(k*2,-3,0))
+# Ceramic insulators, steel collars and an overhanging lantern.
+stick((0,0,-.45),(0,0,4.24),.076,.048,(85,67,51),12)
+for y in [.18,3.76,4.04]:
+ stick((0,0,y),(0,0,y+.065),.084,.084,(59,63,63),12)
+box(0,0,3.98,.08,.65,.08,wood)
+for y in [-.26,.26]:
+ for z in [4.02,4.08,4.14]:
+  stick((0,y,z),(0,y,z+.063),.048,.033,(199,211,205),10)
+stick((0,0,3.45),(0,-.4,3.59),.025,.023,(53,54,52))
+stick((0,-.4,3.59),(0,-.4,3.34),.023,.028,(53,54,52))
+stick((0,-.4,3.34),(0,-.4,3.17),.036,.139,(45,55,55),10)
+stick((0,-.4,3.17),(0,-.4,2.89),.106,.083,(255,219,147),10)
+stick((0,-.4,2.89),(0,-.4,2.83),.114,.039,(45,55,55),10)
+finish('StreetLamp',(5,-3,0))
+# Folded cloth with a stitched edge. Instanced along the sagging line.
+for j in range(8):
+ def point(i,h):
+  x=i/8-.5
+  return (x,.044*sin(i*1.4)*h+.09*h*h,.5-h+.046*sin(i*.84)*h)
+ for a,b,col in [(0,.09,210),(.09,.94,255),(.94,1,194)]:
+  face([point(j,b),point(j+1,b),point(j+1,a),point(j,a)],(col,col,col))
+finish('Pennant',(6,-3,1))
 for area in bpy.context.screen.areas:
  if area.type=='VIEW_3D':
   sp=area.spaces.active;sp.shading.type='MATERIAL';sp.overlay.show_overlays=False

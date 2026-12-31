@@ -10,7 +10,7 @@ export async function loadTown(){
   const textures=new T.TextureLoader()
   const [asset,wall,spray]=await Promise.all([new GLTFLoader().loadAsync(kitURL),
     textures.loadAsync(plasterURL),textures.loadAsync(sprayURL)])
-  for(const name of ['House','Bay0','Bay1','OakBark','CedarBark','OakLeaves','CedarLeaves']){
+  for(const name of ['Door0','Door1','StreetLamp','Pennant','House','Bay0','Bay1','OakBark','CedarBark','OakLeaves','CedarLeaves']){
     const geo=asset.scene.getObjectByName(name)?.geometry
     if(!geo?.attributes.uv || !geo.attributes.color)throw Error('Missing hillside mesh: '+name)
     kit[name]=geo
@@ -22,6 +22,7 @@ export async function loadTown(){
   }
   kit.wall=new T.MeshStandardMaterial({map:wall,bumpMap:wall,bumpScale:.012,roughness:.97})
   kit.joinery=new T.MeshStandardMaterial({vertexColors:true,roughness:.72})
+  kit.cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.94,side:T.DoubleSide})
   kit.leaf=new T.MeshLambertMaterial({map:spray,alphaTest:.38,side:T.DoubleSide,alphaToCoverage:true})
 }
 
@@ -298,15 +299,9 @@ export function buildTown(world, route) {
         form(crown,pt(-1,2.1,z),.06,.22,span/bands*1.14,fabric)
       }
     } else {
-      part(-.07,1.22,0,.21,2.44,1.55,walnut,timber)
-      part(-.18,1.14,0,.12,2.28,1.31,trim,timber)
-      part(-.25,1.14,0,.047,2.25,.046,oak)
-      for (const y of [.45,1.67]) {
-        for (const z of [-.32,.32]) {
-          part(-.266,y,z,.064,.63,.47,walnut,timber)
-          part(-.306,y,z,.046,.55,.4,trim,timber)
-        }
-      }
+      const door=pt(0,0,0)
+      door.yaw+=side*Math.PI/2
+      form(kit['Door'+id%2],door,1,1,1,0xffffff,kit.joinery)
       if (temple || id%3===1) {
         part(-.25,2.44,0,.57,.14,1.81,trim,timber)
         for(let j=-7;j<=7;j++) {
@@ -319,7 +314,6 @@ export function buildTown(world, route) {
         }
       }
       for(const end of [-1,1]){
-        form(crown,pt(-.33,1.1,end*.12),.11,.12,.11,brass)
         window(1.61,end*span*.328,Math.min(.98,span*.224))
       }
       // Painted flower rosette in the lintel.
@@ -528,7 +522,8 @@ export function buildTown(world, route) {
     const span=middle.width/2+.27
     for(const side of [-1,1]) {
       const foot=route.at(d,side*span)
-      beam(coordinate(foot,1,0,-.45,0),coordinate(foot,1,0,4.15,0),.081,walnut)
+      foot.yaw+=side*Math.PI/2
+      form(kit.StreetLamp,foot,1,1,1,0xffffff,kit.joinery)
     }
     const wire=x=>coordinate(middle,1,x,3.37+.72*(x/span)**2,0)
     for(let n=0;n<12;n++){
@@ -537,7 +532,7 @@ export function buildTown(world, route) {
       beam(wire(left),wire(right),.018,0x342c29)
       const flag=wire(center)
       flag.y-=.196
-      form(box,flag,span*.136,.39,.021,cloth[(n+section)%5],matte,.17*Math.sin(n),Math.atan(1.44*center/(span*span)))
+      form(kit.Pennant,flag,span*.136,.39,.39,cloth[(n+section)%5],kit.cloth,.17*Math.sin(n),Math.atan(1.44*center/(span*span)))
     }
   }
   }

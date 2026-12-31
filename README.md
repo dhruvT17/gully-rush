@@ -16,7 +16,7 @@ main.js runs the game loop and menus. physics.js advances the bike at 120 Hz. ca
 
 [Production plan](PLAN.md) · [Solo asset queue](modeling.csv) · [Current art references](art/downhill)
 
-Use Blender/fit.py in the Blender Scripting workspace for the grip and axle guides. Blender/Build-Props.ps1 launches a fresh Blender process for the prop generator. The generator resets the active scene, so use that background launcher. Blender 5.3.1 generated the editable scene and five game props under Blender/Generated. The town, sleeves, display, hoses and visible head tube use procedural geometry. The gloves, fingers, riser, levers, crown, lowers and front wheel come from Enduro.glb. Edit route.js for course layout.
+Use Blender/fit.py in the Blender Scripting workspace for the grip and axle guides. Blender/Build-Props.ps1 launches a fresh Blender process for the prop generator. The generator resets the active scene, so use that background launcher. Blender 5.3.1 generated the editable scene and five game props under Blender/Generated. The display and visible head tube use procedural geometry. The sleeves and cable housings come from Enduro.glb. The gloves, fingers, riser, levers, crown, lowers and front wheel come from Enduro.glb. Edit route.js for course layout.
 
 
 ## Enduro assets
@@ -25,7 +25,7 @@ Open Blender/Generated/Enduro.blend for the full bike. Save manual edits separat
 
 ## Hillside town kit
 
-Blender/hillside.py creates Blender/Generated/Hillside.blend and Hillside.glb, plus Limewash.png and Spray.png. Rebuilding overwrites the generated files, so keep a separate copy of hand edits. The Blender file contains reusable pieces, with placement and scaling handled by world.js. The browser shares each mesh between instances. Tree bark and cutout leaf sprays share the same transform. The house shell uses the limewash map for colour and fine surface relief. Roof, shop, balcony, window and drainpipe placement follows the slope.
+Blender/hillside.py creates Blender/Generated/Hillside.blend and Hillside.glb, plus Limewash.png and Spray.png. Rebuilding overwrites the generated files, so keep a separate copy of hand edits. The Blender file contains reusable pieces, with placement and scaling handled by world.js. The browser shares each mesh between instances. Doors, street lamps and pennants are part of the kit. Tree bark and cutout leaf sprays share the same transform. The house shell uses the limewash map for colour and fine surface relief. Roof, shop, balcony, window and drainpipe placement follows the slope.
 
 See [the next playtest plan](NEXT.md) for the proposed handling, art and audio work.
 
@@ -33,7 +33,7 @@ See [the next playtest plan](NEXT.md) for the proposed handling, art and audio w
 
 Open the workshop, choose a component and drag its 3D preview to rotate it. Stock and all three upgrade levels are available for inspection. The arrow compares the equipped part with the preview. Purchases unlock in order, equip automatically and persist in this browser. Select any owned tier and press Fit to swap for free. Fitted and unlocked levels are saved separately.
 
-All 24 previews now use Blender geometry. Run Blender in background with --factory-startup -P Blender/equipment.py to regenerate Blender/Generated/Equipment.blend and Equipment.glb. These supply 19 assemblies with separate material finishes. Enduro.glb supplies the four tread choices and full-face helmet. The riding view shares the workshop horn and wheel meshes. Three.js still draws the instruments, cables, dynamic clothing and street scenery. The rider sees a visor edge and a drivetrain speed count, since the helmet shell and cassette sit outside the first-person view.
+All 24 previews now use Blender geometry. Run Blender in background with --factory-startup -P Blender/equipment.py to regenerate Blender/Generated/Equipment.blend and Equipment.glb. These supply 19 assemblies with separate material finishes. Enduro.glb supplies the four tread choices and full-face helmet. The riding view shares the workshop horn and wheel meshes. Three.js animates the wrist pivots, updates the bike computer and places the street meshes. The rider sees a visor edge and a drivetrain speed count, since the helmet shell and cassette sit outside the first-person view.
 
 Steering assist defaults to Light. Press P to switch to Strong for more help following corners, or to toggle stair feedback and the live graph separately. Cyan tracks speed and gold tracks fork response. The front suspension absorbs stair impacts while the camera stays steadier.
 
