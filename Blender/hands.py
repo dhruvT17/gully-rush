@@ -17,13 +17,13 @@ def hand(s):
             shader.inputs["Roughness"].default_value = roughness
         return material
 
-    nylon = mat("nylon", "f74916", .88)
-    panel = mat("back panel", "ff6820", .7)
-    seam = mat("binding", "e3dabe", .76)
-    suede = mat("suede", "22262a", .85)
-    guard = mat("knuckle", "9d3219", .44)
-    thread = mat("piping", "a6a4a0", .75)
-    orange = mat("saffron", "ff6915", .68)
+    nylon = mat("nylon", "1479ca", .88)
+    panel = mat("back panel", "1885d6", .7)
+    seam = mat("binding", "53729a", .76)
+    suede = mat("suede", "161920", .85)
+    guard = mat("knuckle", "22272e", .44)
+    thread = mat("piping", "444c57", .75)
+    patch = mat("knit", "222a31", .94)
 
     # Dimensions in thousandths of the cockpit's local unit.
     def sweep(name, rows, material, sides=10, exponent=1):
@@ -58,98 +58,48 @@ def hand(s):
         bpy.context.collection.objects.link(obj)
         return obj
 
-    sweep("Palm shell",[(43,-21,101,66,55),(28,-8,78,85,72),(10,9,54,100,71),
-                        (1,24,32,105,62),(-2,39,8,98,42),(-4,45,-9,86,25)],nylon,16,.85)
-    sweep("Palm cuff",[(23,-6,62,85,76),(26,-9,72,88,79),(36,-16,87,86,78),
-                       (42,-21,95,84,75)],suede,16)
-    sweep("Palm rolled hem",[(38,-17,88,86,77),(40,-19,92,88,79),(42,-21,96,83,76)],guard,16)
-    sweep("Palm thumb", [(-30,-4,66,47,42),(-59,-25,44,46,41),(-78,-41,16,36,35),
-                         (-86,-57,-14,29,31),(-83,-68,-39,25,27),
-                         (-63,-68,-60,21,23),(-51,-60,-65,9,12)],suede,12)
-    sweep("Palm thumb seam",[(-42,12,97,2,2),(-70,-5,76,2,2),(-93,-22,48,2,2),
-                             (-104,-34,22,2,2),(-108,-44,-4,1,1)],guard,6)
-    for i in range(4):
-        prefix = ("Index","Middle","RingDigit","Little")[i]
-        x = [-75,-25,23,67][i]
-        y = [70,73,68,61][i]
-        radius = [23,24,23,20][i]
-        # The index reaches past the grip and hooks over the lever.
-        tip = [(-103,29,-134,23,22),(-112,2,-162,21,21),(-112,-36,-170,19,19),
-               (-112,-65,-162,17,17),(-111,-74,-144,11,12)] if i==0 else [
-               (x,-2,-99,radius-2,22),(x,-35,-91,radius-3,21),
-               (x,-55,-71,17,19),(x,-58,-47,14,16),(x,-56,-37,9,9)]
-        sweep(prefix+" digit",[(x,41,54,radius,21),(x,y-5,26,radius+2,26),
-              (x,y,0,radius,24),(x,y-7,-45,radius,22),
-              (x,42,-82,radius-1,22)] + tip,panel if i in (1,2) else nylon,12,.85)
-        sweep(prefix+" armour",[(x,y+20,-12,radius-7,5),(x,y+25,-5,radius-2,6),
-              (x,y+23,20,radius-2,7),(x,y+15,36,radius-4,11),
-              (x,y+3,43,radius-8,5)],nylon,12,.78)
-        # Flexible reflective piping follows the padded knuckle across each finger.
-        for offset in (-7,4):
-            sweep(prefix+" flex",[(x-radius+6,y+27,offset,1.8,1.8),
-                    (x,y+31,offset+3,1.9,1.9),(x+radius-6,y+27,offset,1.8,1.8)],
-                    thread if offset==4 else suede,6)
-        for k in (0,1):
-            sweep(prefix+" rib",[(x,y+20-k*4,-22-k*12,radius-5,3),
-                  (x,y+19-k*4,-27-k*12,radius-5,3)],guard,8,.6)
-        for j in range(3):
-            offset=-39-j*9
-            sweep(prefix+" grip crease",[(x-radius+6,y+11-j*4,offset,1.3,1.3),
-                  (x,y+17-j*4,offset+2,1.3,1.3),(x+radius-6,y+11-j*4,offset,1.3,1.3)],nylon,6)
-        # Split protective shells leave a flex joint over each knuckle.
-        sweep(prefix+" ridge",[(x-11,y+26,21,2,2),(x,y+29,24,3,2),
-              (x+11,y+26,21,2,2)],orange,8)
-        sweep(prefix+" distal pad",[(x,59,-66,radius-9,4),(x,53,-80,radius-6,6),
-              (x,35,-96,radius-8,4)],guard,10,.68)
-    # Continuous stretch panel bridges the finger webs and closes over the wrist.
-    sweep("Palm yoke",[(0,82,3,76,8),(0,86,19,89,12),(2,81,39,94,13),
-         (4,71,59,84,16),(9,59,76,71,15)],nylon,24,.83)
-    for k in range(3):
-        x=-47+k*43
-        sweep("Palm vent",[(x,83,48,3,2),(x+4,80,62,4,3),
-              (x+9,69,79,2,2)],guard,8)
-    sweep("Palm padded back",[(0,69,49,79,13),(2,62,68,84,17),
-          (8,45,88,76,14),(17,29,100,60,7)],nylon,16,.7)
-    # Perforated leather reinforcement and a double row of contrast stitches.
-    for side in (-1,1):
-        for i in range(5):
-            x=side*(22+i*6)
-            sweep("Palm vent eye",[(x,81-i,62,2.5,2),(x,80-i,67,2.5,2)],nylon,8)
-        for i in range(6):
-            x=side*(67-i*2)
-            sweep("Palm edge binding",[(x,73-i*5,63+i*7,1.7,2),
-                  (x-side,71-i*5,68+i*7,1.7,2)],orange,6)
-    # The back panel follows the metacarpals, with a shallow channel
-    # between the two protective pads and a reinforced outer edge.
-    for side in (-1,1):
-        x=side*33
-        sweep("Palm panel",[(x,79,47,28,6),(x,78,59,31,8),
-             (x+3,72,71,32,8),(x+7,62,85,29,7),(x+9,50,97,25,5)],panel,18,.68)
-        for k in range(7):
-            t=k*7
-            sweep("Palm topstitch",[(x+side*25,86-t*.56,49+t,1.3,1.3),
-                (x+side*25,85-t*.56,53+t,1.3,1.3)],seam,6)
-    for k in range(2):
-        z=54+k*10
-        sweep("Palm flash",[(-51,86-k*4,z,2,1),(-31,87-k*4,z+3,3,2),
-              (-11,85-k*4,z+7,2,1)],seam,10)
-    sweep("Palm wrist band", [(-35,46,105,9,4),(-15,44,107,16,6),
-         (16,39,111,16,6),(50,27,119,12,5)],nylon,16,.6)
-    # Raised woven badge on the cuff, with twin seam lines
-    sweep("Palm tab", [(-32,48,109,8,4),(-26,47,113,16,6),
-          (35,29,135,16,6),(41,26,135,10,4)],guard,12,.52)
-    for k in range(3):
-        x=k*17-14
-        sweep("Palm tab embroidery",[(x-3,55-k*5,117+k*6,4,2),
-            (x+6,40-k*5,130+k*6,4,2)],orange,8,.6)
-    for side in (-1,1):
-        sweep("Palm seam",[(side*62,80,47,2,2),(side*60,74,72,2,2),
-            (side*55+9,57,102,2,2),(side*42+17,34,125,1,1)],thread,6)
-
-    # Contrast stitched cuff binding and a pull loop on the outer wrist.
-    for k in range(9):
-        x=-33+9*k
-        sweep("Palm stitch",[(x,43-x*.27,128+x*.34,1.6,1.6),
-            (x+5,42-x*.27,130+x*.34,1.6,1.6)],thread,6)
-    sweep("Palm pull",[(66,24,121,7,5),(77,19,133,8,6),
-          (85,8,142,7,4),(88,0,129,6,3)],orange,10,.6)
+    # The back of the hand is one continuous textile surface over the
+    # metacarpals. Its welt and abrasion patch follow the same crown.
+    sweep("Palm underlay",[(-1,26,-83,87,18),(-1,29,-59,107,57),
+          (0,18,-17,117,72),(6,8,30,118,78),(16,-1,69,110,79),
+          (43,-14,105,101,68),(58,-19,120,85,56)],suede,24,.78)
+    sweep("Palm shell",[(-5,24,-102,68,6),(-1,43,-96,91,15),
+          (-3,58,-77,103,30),(-4,66,-46,111,37),(1,62,-4,119,44),
+          (9,45,37,119,52),(22,29,70,112,51),(42,17,95,105,47),
+          (56,3,115,85,40)],nylon,28,.76)
+    sweep("Palm heel",[(75,25,-76,23,24),(89,20,-53,28,42),
+          (100,17,-12,26,48),(103,7,33,24,55),(99,-5,72,22,52),
+          (96,-16,101,13,32)],suede,20,.88)
+    sweep("Palm thumb",[(-37,-6,85,40,45),(-73,-27,56,43,43),(-91,-45,26,40,37),
+          (-94,-53,-4,32,32),(-84,-57,-38,27,26),(-68,-54,-59,18,20)],suede,18)
+    sweep("Palm thumb gusset",[(-93,21,-74,16,15),(-97,26,-31,27,31),
+          (-96,18,7,28,36),(-81,5,50,32,40),(-56,-8,81,30,33)],patch,20,.74)
+    # A flush leather knuckle reinforcement with a double seam, not rigid pads.
+    sweep("Palm saddle",[(28,98,-55,28,3),(25,101,-49,39,5),(18,104,-31,46,6),
+          (8,107,-7,50,5),(-1,105,13,50,5),(-9,99,32,45,5),(-11,94,37,37,3)],patch,24,.66)
+    for edge in (-1,1):
+        for j in range(9):
+            z=-42+8*j
+            x=21-.45*(z+42)+edge*40
+            y=110-.004*(z+12)**2
+            sweep("Palm saddle stitch",[(x,y,z,1,1),(x-2,y-.37,z+4,1,1)],thread,6)
+    sweep("Palm cuff",[(23,-6,69,91,75),(29,-9,78,105,79),(46,-16,104,112,76),
+          (63,-21,122,99,72),(79,-25,129,85,61)],suede,24,.87)
+    sweep("Palm strap",[(26,55,73,57,5),(32,59,79,73,10),
+          (47,55,96,82,13),(62,49,112,77,9),(63,42,117,59,4)],guard,22,.71)
+    for j in range(5):
+        x=15+j*12
+        sweep("Palm cuff rib",[(x,67,84,1.4,1.5),(x+14,64,101,1.5,1.5)],thread,8)
+    for i,(prefix,x) in enumerate(zip(("Index","Middle","RingDigit","Little"),(-75,-25,23,67))):
+        radius=(26,27,26,23)[i]
+        y=(69,71,68,62)[i]
+        # A relaxed index covers the lever. The other three fingers close
+        # underneath the grip so only their folded edges face the lens.
+        tip=[(-89,26,-136,25,22),(-98,-4,-155,24,21),(-98,-37,-162,22,20),
+             (-107,-115,-167,23,22),(-110,-166,-165,21,21),(-109,-189,-152,20,20),(-106,-196,-130,13,14)] if not i else [
+             (x,-7,-93,radius-2,22),(x,-34,-79,radius-3,20),
+             (x,-53,-51,19,18),(x,-54,-27,17,16),(x,-52,-14,12,12)]
+        sweep(prefix+" digit",[(x,36,35,radius,20),(x,y-10,8,radius+1,27),
+              (x,y-3,-38,radius,25),(x,41,-76,radius,24)]+tip,suede,16,.78)
+        sweep(prefix+" gusset",[(x,73,-51,radius-3,6),(x,65,-69,radius-2,11),
+             (x,51,-86,radius-3,10),(x,33,-94,radius-6,6)],panel,14,.77)

@@ -66,7 +66,11 @@ export async function prepare(panel){
         if(!blob.size)throw Error('Empty resource')
         if(offline && !saved)await cache.put(url,new Response(blob,{headers:{'Content-Type':blob.type}}))
         if(urls.has(url))URL.revokeObjectURL(urls.get(url))
-        urls.set(url,URL.createObjectURL(blob))
+        let decoded=blob
+        if(url.endsWith('.gz') && new Uint8Array(await blob.slice(0,1).arrayBuffer())[0]===31){
+          decoded=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob()
+        }
+        urls.set(url,URL.createObjectURL(decoded))
         bytes+=blob.size
         meter.value++
         status.textContent=(offline?'Saving':'Loading')+' · '+(bytes/1e6).toFixed(1)+' MB · '+meter.value+' / '+files.length

@@ -61,129 +61,198 @@ def complete(name,loc=(0,0,0)):
  mesh.update();start()
  return obj
 start()
-# 780 mm riser bar with lock rings, hydraulic reservoirs and fasteners
-for s in (-1,1):
- tube(ink,.027,(0,0,0),(.15*s,0,0),(.29*s,.035,0),(.5*s,.035,.013),(.78*s,.035,.02),n=20)
- for a,b,r,m in [(0,.13,.039,ink),(.34,.35,.032,tread),(.393,.465,.039,ink),(.47,.49,.039,silver),(.5,.78,.034,black),(.499,.522,.04,red),(.77,.79,.04,black)]:
-  ring((a*s,.035,.013),(b*s,.035,.013),r,m,24)
- for k in range(38):
-  x=(.526+k*.0064)*s
-  ring((x,.035,.013),(x+.003*s,.035,.013),.035,tread,24)
- for x in [.497,.52,.772,.79]:
-  ring((s*x,.035,.013),(s*(x+.004),.035,.013),.041,ink,32)
- for y in [.022,.048]:
-  ring((s*.51,y,.057),(s*.51,y,.061),.007,silver,8)
- ring((.377*s,.044,-.016),(.45*s,.044,-.016),.038,ink,24,.034)
- ring((.45*s,.044,-.016),(.468*s,.044,-.016),.034,ink,24,.023)
- ring((.377*s,.044,-.016),(.36*s,.044,-.016),.038,ink,24,.026)
- ring((.36*s,.044,-.016),(.341*s,.044,-.016),.021,tread,20,.014)
- for x in [.394,.45,.51]:
-  ring((x*s,.035,.052),(x*s,.035,.071),.009,silver,8)
-  ring((x*s,.035,.071),(x*s,.035,.073),.005,black,6)
- for k in range(3):
-  x=(.21+.008*k)*s
-  ring((x,.035*(abs(x)-.15)/.14,0),(x+.004*s,.035*(abs(x)+.004-.15)/.14,0),.029,silver if k==2 else jade)
- tube(ink,.023,(.419*s,.04,-.04),(.419*s,-.012,-.042))
-# A four-bolt faceplate and stepped stem collar.
-block((0,-.035,.002),(.152,.122,.109),ink)
-block((0,-.035,.058),(.147,.113,.018),black)
-block((0,-.035,.068),(.089,.039,.009),ink)
-for k in range(3):
- block((0,-.045+.009*k,.073),(.042,.004,.003),silver)
-for s in [-1,1]:
- for y in [-.066,.001]:
-  ring((s*.055,y,.069),(s*.055,y,.075),.014,ink,20)
-  ring((s*.055,y,.075),(s*.055,y,.078),.011,silver,20)
-  ring((s*.055,y,.078),(s*.055,y,.079),.006,black,6)
-for s in [-1,1]:
- for y in [-.066,.001]:
-  ring((s*.055,y,.05),(s*.055,y,.07),.012,silver,12)
-  ring((s*.055,y,.07),(s*.055,y,.071),.007,black,6)
-riser=complete('Riser')
-# Each fitted bar shares its grip centres with the hand and lever pivots.
-# Vary the sweep between those centres and the stem on the actual mesh.
-original=riser.data.copy()
-for level in range(4):
- if level:
-  variant=riser.copy()
-  variant.data=original.copy()
-  scene.collection.objects.link(variant)
-  variant.name='Riser'+str(level)
-  variant.location=v(0,level*1.1,-2.4)
- else:
-  variant=riser
- for pt in variant.data.vertices:
-  x=abs(pt.co.x)*2
-  if x<.085 or x>.39:continue
-  t=(x-.085)/.305
-  arch=sin(pi*t)
-  pt.co.z+=.5*arch*[-.026,.018,.043,.078][level]
-  pt.co.y-=.5*arch*[0,.012,.055,.028][level]
- finish=[ink,jade,gold,red][level]
- if finish not in list(variant.data.materials):
-  variant.data.materials.append(finish)
- for face in variant.data.polygons:
-  x=abs(face.center.x)*2
-  if .085<x<.38 and face.material_index==list(variant.data.materials).index(ink):
-   face.material_index=list(variant.data.materials).index(finish)
- for side in [-1,1]:
-  for j in range(1+level):
-   x=.17+.024*j
-   arch=sin(pi*(x-.085)/.305)
-   y=.035*(x-.15)/.14+arch*[-.026,.018,.043,.078][level]
-   z=arch*[0,.012,.055,.028][level]
-   ring((side*x,y,z),(side*(x+.009),y+.002,z),.036,ink,24)
- bands=complete('Band'+str(level))
- bands.location=variant.location.copy()
-for level,metal in enumerate([ink,jade,gold,red]):
- for s in [-1,1]:
-  suffix='L' if s<0 else 'R'
-  tube(metal,.012,(0,0,0),(s*.039,.004,-.042),(s*.111,.014,-.061),(s*.167,.019,-.065),(s*.19,.02,-.084),n=20)
-  ring((0,-.018,0),(0,.026,0),.02,ink,20)
-  ring((0,.026,0),(0,.03,0),.013,metal,16)
-  ring((0,.03,0),(0,.032,0),.007,silver,6)
-  for i in range(3+level):
-   x=.117+i*.009
-   ring((s*x,.015,-.063),(s*(x+.004),.015,-.063),.013,black,12)
-  lever=complete('Lever'+suffix+str(level),(.419*s,-.012,-.042))
-  if level:lever.location=v(s*1.3,level*.6,-2)
- # Finish both levers before starting the paired reservoir covers.
+# A continuous tapered tube with parallel-transported sections. Artist
+# coordinates are twice the size in metres, so .035 is a 35 mm clamp.
+carbon=mat('Satin carbon','1b1c21',.28)
+forged=mat('Forged black','292b31',.27)
+edge=mat('Machined lip','50525a',.48)
+alloy=mat('Stainless steel','9599a1',.65)
+inset=mat('Recess','090a0e')
+levelTrim=[forged,mat('Petrol','16665f'),mat('Burnished','99591f'),mat('Copper','9e3525')]
+
+def sweep(sections,m,n=24,axis=(0,1,0)):
+ centers=[Vector(row[:3]) for row in sections]
+ normal=Vector(axis)
+ first=len(points)
+ for i,(center,row) in enumerate(zip(centers,sections)):
+  tangent=(centers[min(i+1,len(centers)-1)]-centers[max(0,i-1)]).normalized()
+  normal=(normal-tangent*normal.dot(tangent)).normalized()
+  binormal=tangent.cross(normal)
+  for k in range(n):
+   angle=2*pi*k/n
+   points.append(v(*(center+normal*(row[3]*cos(angle))+binormal*(row[-1]*sin(angle)))))
+  if i:
+   lo=first+(i-1)*n
+   for k in range(n):
+    x=lo+k;y=lo+(k+1)%n
+    faces.append([x,y,y+n,x+n])
+    colors.append(m)
+ last=len(points)-n
+ faces.extend([list(range(first,first+n))[::-1],list(range(last,last+n))])
+ colors.extend([m,m])
+
+def finish_part(name,loc=(0,0,0)):
+ o=complete(name,loc)
+ for poly in o.data.polygons:
+  if len(poly.vertices)==4:poly.use_smooth=True
+ return o
+
+def socket(x,y,z,r):
+ ring((x,y,z),(x,y+.003,z),r*1.18,inset,20)
+ ring((x,y+.003,z),(x,y+.006,z),r,alloy,20,r*.91)
+ ring((x,y+.006,z),(x,y+.0064,z),r*.53,inset,6)
+
+def collar(s,x,w,r,m):
+ # Small chamfers reflect light at the split clamp edges.
+ sweep([(s*(x+t*w),.035,.013,r-k) for t,k in
+        [(-.5,.003),(-.41,0),(.41,0),(.5,.003)]],m,28)
+
+def smoothstep(t):
+ t=max(0,min(1,t))
+ return t*t*(3-2*t)
+
+# Clamp and wrist placement stay fixed on all four workshop profiles.
+for level,trim in enumerate(levelTrim):
+ loc=(0,level*1.1,-2.4) if level else (0,0,0)
+ def section(x,extra=0):
+  d=abs(x)
+  rise=smoothstep((d-.085)/.224)
+  taper=smoothstep((d-.083)/.31)
+  arch=sin(pi*max(0,min(1,(d-.083)/.308)))**2
+  y=.035*rise+arch*[0,.016,.026,.045][level]
+  z=.013*taper+arch*[0,.006,.039,.019][level]
+  return (x,y,z,.035-.012*taper+extra)
+ sweep([section(x*.009) for x in range(-57,58)],carbon,32)
+ for side in (-1,1):
+  # Rubber lock-on grip with finely spaced raised ribs.
+  collar(side,.647,.283,.033,black)
+  for j in range(28):
+   x=side*(.536+j*.0084)
+   ring((x,.035,.013),(x+side*.0022,.035,.013),.0339,carbon,16)
+  for x,w,r in [(.783,.018,.036),(.514,.024,.037),(.47,.022,.029),(.419,.032,.033)]:
+   collar(side,x,w,r,forged)
+  for x in [.419,.514]:
+   ring((x*side,.036,.038),(x*side,.036,.055),.012,forged,20)
+   ring((x*side,.036,.055),(x*side,.036,.057),.008,alloy,18)
+   ring((x*side,.036,.057),(x*side,.036,.058),.0045,inset,6)
+  # Low cylindrical master cylinder and tapered lever pivot.
+  sweep([(x*side,y,z,r) for x,y,z,r in
+         [(.342,.008,-.044,.009),(.356,.008,-.044,.015),
+          (.394,.008,-.044,.022),(.422,.008,-.041,.023),
+          (.448,.008,-.034,.019),(.453,.008,-.033,.014)]],carbon)
+  ring((.419*side,.032,.012),(.419*side,-.013,-.042),.022,forged,24,.019)
+  ring((.419*side,.025,-.042),(.419*side,.031,-.042),.014,forged,20)
+ # Sculpted split stem, four pinch bolts and a recessed headset cap.
+ sweep([(0,y,z,h,w) for y,z,h,w in
+        [(0,.012,.037,.054),(-.004,.035,.038,.054),(-.021,.067,.032,.044),
+         (-.034,.096,.029,.039),(-.036,.128,.021,.033)]],
+       carbon,32)
+ for side in (-1,1):
+  x=side*.044
+  sweep([(x+d,0,0,r) for d,r in
+         [(-.014,.041),(-.011,.045),(.011,.045),(.014,.041)]],carbon,32)
+  for z in (-.026,.026):
+   ring((x,.022,z),(x,.034,z),.012,forged,18)
+   socket(x,.034,z,.0075)
+ for y0,y1,r0,r1,m in [(-.113,-.086,.054,.054,carbon),(-.086,-.08,.054,.047,edge),
+                        (-.08,-.027,.047,.047,forged),(-.027,-.022,.048,.048,inset),
+                        (-.022,-.017,.045,.045,edge),(-.017,-.012,.045,.039,carbon)]:
+  ring((0,y0,.106),(0,y1,.106),r0,m,40,r1)
+ socket(0,-.012,.106,.012)
+ finish_part('Riser'+(str(level) if level else ''),loc)
+ for side in (-1,1):
+  collar(side,.498,.006,.033,trim)
+  for i in range(level+1):
+   x=.089+i*.007
+   sweep([section(side*x,.00065),section(side*(x+.0025),.00065)],trim,24)
+ finish_part('Band'+str(level),loc)
+
+for level,trim in enumerate(levelTrim):
  for s in (-1,1):
-  ring((s*.381,.069,-.022),(s*.444,.069,-.022),.017,metal,24)
-  for x in [.386,.44]:
-   ring((s*x,.078,-.022),(s*x,.086,-.022),.008,silver,12)
-   ring((s*x,.086,-.022),(s*x,.087,-.022),.004,ink,6)
-  for i in range(1+level):
-   block((s*(.402+i*.008),.086,-.022),(.004,.002,.009),black)
- complete('BrakeCap'+str(level),(0,level*.6,-3.1))
- # Underslung thumb shifter and release paddle.
- ring((.419,.007,.045),(.419,-.042,.045),.046,ink,28,.04)
- ring((.419,.009,.045),(.419,.016,.045),.04,metal,28,.034)
- for i in range(9+level):
-  block((.393+i*.005,.016,.064),(.003,.004,.012),black)
- tube(ink,.01,(.407,-.016,.068),(.445,-.031,.099),(.484,-.036,.103))
- block((.49,-.036,.101),(.068,.017,.042),metal,-.38)
- complete('Shifter'+str(level),(0,level*.6,-3.6))
-# Double crown and adjustable damper caps
+  suffix='L' if s<0 else 'R'
+  # Forged blade hooks around the index. The contact remains fixed for
+  # all tiers. Rotation actuates the entire lever about the piston pin.
+  sweep([(s*x,y,z,h,w) for x,y,z,h,w in [
+   (0,0,0,.017,.018),(.019,-.006,-.007,.013,.014),
+   (.046,-.034,-.031,.011,.012),(.074,-.056,-.051,.01,.011),
+   (.096,-.068,-.057,.009,.011),(.119,-.076,-.056,.009,.012),
+   (.155,-.086,-.046,.011,.012),(.172,-.087,-.048,.013,.014),
+   (.184,-.086,-.057,.014,.012),(.188,-.086,-.064,.009,.007)]],carbon,18)
+  ring((0,-.018,0),(0,.026,0),.017,forged,24)
+  socket(0,.026,0,.009)
+  finish_part('Lever'+suffix+str(level),(.419*s,-.012,-.042) if not level else (s*1.3,level*.6,-2))
+ for s in (-1,1):
+  ring((s*.378,.024,-.044),(s*.439,.024,-.044),.012,trim,20)
+  for x in [.384,.431]:socket(s*x,.034,-.044,.005)
+  ring((s*.349,.008,-.044),(s*.356,.008,-.044),.013,trim,16)
+ finish_part('BrakeCap'+str(level),(0,level*.6,-3.1))
+ # Compact thumb paddle with a rounded, knurled pressing surface.
+ ring((.419,.012,.022),(.419,-.035,.022),.036,carbon,28,.032)
+ ring((.419,-.035,.022),(.419,-.04,.022),.032,trim,28,.028)
+ sweep([(.418,-.028,.04,.009),(.411,-.04,.075,.008),(.414,-.047,.097,.008),
+        (.43,-.049,.111,.009),(.45,-.048,.118,.012)],carbon,16)
+ sweep([(.434,-.048,.118,.005,.007),(.447,-.047,.119,.01,.018),
+        (.482,-.045,.119,.011,.023),(.498,-.043,.119,.01,.019),
+        (.506,-.043,.119,.006,.011)],forged,20)
+ for j in range(4+level):
+  x=.452+.006*j
+  ring((x,-.037,.108),(x,-.036,.129),.0017,trim,8)
+ finish_part('Shifter'+str(level),(0,level*.6,-3.6))
+# Twin stanchions share the line through the head bearings and dropouts.
+def fork_z(y):return -.69+(y+1.34)*.63
+def strut(x,y):return (x,y,fork_z(y))
 for s in [-1,1]:
  x=s*.143
- ring((x,-.128,-.096),(x,-.94,-.49),.039,gold,20)
- for y in [-.165,-.38]:
-  z=-.096+(y+.128)*.485
-  ring((x,y+.04,z+.019),(x,y-.04,z-.019),.055,ink,20)
-  tube(ink,.041,(x,y,z),(0,y,z+.041))
- for y,r,m in [(-.13,.046,black),(-.112,.037,blue if s>0 else red),(-.098,.022,silver),(-.092,.012,ink)]:
-  z=-.096+(y+.128)*.485
-  ring((x,y,z),(x,y+.012,z+.006),r,m,12)
-complete('Crown')
+ ring(strut(x,-.18),strut(x,-.95),.037,gold,36)
+ for y in [-.216,-.476]:
+  ring(strut(x,y+.042),strut(x,y-.042),.051,black,36)
+  tube(ink,.036,strut(x,y),(x*.71,y+.003,fork_z(y)+.014),(0,y,fork_z(y)+.019),n=24)
+  for h in [-.02,.02]:
+   ring((x,y+h,fork_z(y+h)+.041),(x,y+h,fork_z(y+h)+.051),.009,tread,6)
+ for y,r,m in [(-.17,.051,black),(-.158,.046,tread),(-.146,.04,black),(-.134,.031,blue),
+               (-.122,.028,blue),(-.11,.014,ink),(-.098,.009,silver)]:
+  ring(strut(x,y),strut(x,y+.012),r,m,32 if m!=silver else 6)
+ for k in range(12):
+  a=k*pi/6
+  ring((x+.034*cos(a),-.132-.015*sin(a),fork_z(-.132)+.027*sin(a)),
+       (x+.034*cos(a),-.126-.015*sin(a),fork_z(-.126)+.027*sin(a)),.0028,silver,6)
+crown=complete('Crown')
+for poly in crown.data.polygons:poly.use_smooth=len(poly.vertices)==4
 for s in [-1,1]:
  x=s*.143
- ring((x,-.696,-.372),(x,-1.34,-.69),.061,ink,16,.046)
+ ring(strut(x,-.696),strut(x,-1.34),.055,ink,28,.044)
  for i in range(4):
-  y=-.72-i*.034;z=-.372+(y+.696)*.494
-  ring((x,y,z),(x,y-.02,z-.01),.063,jade if i else black)
-tube(ink,.035,(-.143,-.76,-.51),(-.09,-.57,-.63),(.09,-.57,-.63),(.143,-.76,-.51))
+  y=-.708-i*.019
+  ring(strut(x,y),strut(x,y-.016),.058,black if i else tread,28)
+# Rounded arch over the tyre.
+arch=[(.143*cos(k*pi/24),-.79+.241*sin(k*pi/24),-.546-.111*sin(k*pi/24)) for k in range(25)]
+tube(ink,.029,*arch,n=16)
 complete('Lowers')
+
+# Hydroformed frame, with a tapered shoulder, headset seals and graphics
+# laid into the paint on a bias. It stays with the chassis during steering.
+citron=mat('Ochre lacquer','ffc51b',.14)
+carbon=mat('Carbon inset','222932',.20)
+for y,r,m in [(-.121,.061,black),(-.14,.064,tread),(-.159,.066,black),(-.178,.073,ink)]:
+ ring((0,y,.107+(y+.121)*.63),(0,y-.019,.107+(y+.102)*.63),r,m,40)
+ring((0,-.197,.057),(0,-.408,-.076),.077,citron,40,.068)
+rings=[(-.048,-.249,.071,.063),(.025,-.249,.084,.083),(.089,-.257,.086,.08),
+       (.126,-.262,.084,.08),(.147,-.265,.083,.08),(.193,-.27,.081,.078),
+       (.212,-.274,.08,.077),(.35,-.296,.075,.073),(.58,-.335,.066,.064),(.82,-.383,.06,.056)]
+def curved(x):return math.copysign(abs(x)**.72,x)
+for j,(z,y,w,h) in enumerate(rings):
+ start_index=len(points)
+ for i in range(48):
+  a=i*pi/24
+  x=curved(cos(a))*w
+  bias=.54*x if 3<=j<=6 else 0
+  points.append(v(x,y+curved(sin(a))*h-bias*.14,z+bias))
+  if j:
+   m=start_index+i;n=start_index+(i+1)%48
+   faces.append([m-48,n-48,n,m])
+   colors.append(carbon if j in (4,6) else citron)
+top=complete('TopTube')
+for poly in top.data.polygons:poly.use_smooth=len(poly.vertices)==4
 # Staggered shoulder knobs, bead stripes, rim, crossed spokes, disc and hub
 def hoop(radius,width,height,m,x=0):
  for i in range(112):
@@ -283,7 +352,7 @@ for s in [-1,1]:
    pt.co.y*=.80
    pt.co.z*=.74
    pt.co=pt.co*.5-pivot
-  o.location=v(s*.665,.035,.027)+pivot
+  o.location=v(s*.651,.035,.022)+pivot
 # Full-face enduro helmet. Cross sections taper into the cheek pads and
 # wrap around a recessed eye port. Shop uses this assembled shell in place.
 shell=mat('Helmet lacquer','ce3922',.22)
@@ -347,46 +416,46 @@ for poly in helmet.data.polygons:poly.use_smooth=True
 # whole mesh with the wrist, including the ribbing and raised seams.
 for side in (-1,1):
  suffix='L' if side<0 else 'R'
+ # Elbow points outboard. Cross sections are perpendicular to the
+ # forearm axis to avoid pinching when the wrist rolls over the brake.
  def sleeve_point(t,a,r):
-  folds=1+.037*sin(a*5+t*16)+.023*sin(a*8-t*22)
-  return (side*t*.91+.84*r*folds*cos(a),-t*.47+.74*r*folds*sin(a),t+.10*r*sin(a*2+t*23))
- rows=[(0,.079,black),(.035,.087,ink),(.06,.089,black),(.1,.085,ink),
-       (.125,.09,red),(.14,.108,red),(.16,.118,white),(.177,.11,ink),
-       (.19,.124,slate),(.206,.123,red),(.22,.113,slate),(.24,.133,slate),
-       (.28,.14,slate),(.315,.13,slate),(.34,.145,slate),(.45,.153,slate),
-       (.57,.173,slate),(.8,.19,slate)]
- for j in range(1,len(rows)):
-  t0,r0,_=rows[j-1]
-  t1,r1,m=rows[j]
-  for k in range(32):
-   a=k*pi/16
-   b=(k+1)*pi/16
-   base=len(points)
-   points.extend(v(*sleeve_point(t,u,rad)) for t,u,rad in
-                 [(t0,a,r0),(t0,b,r0),(t1,b,r1),(t1,a,r1)])
-   faces.append([base,base+1,base+2,base+3])
-   colors.append(ink if k in (7,8,9) and t0>.2 else m)
- for i in range(7):
-  t=.016+i*.009
-  tube(ink,.0025,*[sleeve_point(t,k*pi/12,.087+.003*sin(t*22)) for k in range(25)],n=5)
- for t in [.108,.114,.119]:
-  tube(gold if t==.114 else ink,.004,*[sleeve_point(t,k*pi/16,.091) for k in range(33)],n=6)
- for a in [7*pi/16,10*pi/16]:
-  tube(white,.0025,*[sleeve_point(t,a,rad+.002) for t,rad,_ in rows[10:]],n=6)
+  folds=1+(.014+.03*min(1,t*5))*sin(a*6+t*13)+.017*sin(4*a-t*31)
+  u=r*folds*cos(a);v1=r*folds*sin(a)
+  return (side*(t+.49*u+.064*v1),-.135*t+.986*v1,.54*t-.872*u+.093*v1)
+ rows=[(-.077,.074,black),(-.043,.08,ink),(.015,.079,black),(.05,.078,black),
+       (.057,.082,ink),(.064,.08,black),(.11,.083,black),(.118,.094,ink),
+       (.135,.098,black),(.151,.094,ink),(.166,.098,ink),(.21,.109,ink),
+       (.229,.116,ink),(.242,.113,ink),(.265,.12,ink),(.321,.126,ink),
+       (.34,.135,ink),(.36,.132,ink),(.47,.155,ink),(.68,.178,ink),(.95,.18,ink)]
+ n=40
+ for j,(t,r,m) in enumerate(rows):
+  base=len(points)
+  points.extend(v(*sleeve_point(t,2*pi*k/n,r)) for k in range(n))
+  if j:
+   for k in range(n):
+    i=base+k;q=base+(k+1)%n
+    f=[i-n,q-n,q,i]
+    faces.append(f if side>0 else f[::-1])
+    colors.append(black if k in (6,7) and t>.15 else m)
+ for i in range(10):
+  t=.02+i*.009
+  tube(ink,.0015,*[sleeve_point(t,k*pi/16,.08+.02*t) for k in range(33)],n=5)
+ for a in [.93,1.29]:
+  tube(tread,.0016,*[sleeve_point(t,a,r+.001) for t,r,_ in rows[9:]],n=5)
  obj=complete('Sleeve'+suffix,(side*1.6,0,-1))
  for poly in obj.data.polygons:poly.use_smooth=True
- # Hydraulic hose and dropper line follow swept arcs behind the fork.
- for j in (0,1):
-  p0=Vector((.348*side,.044-j*.027,-.017))
-  p1=Vector((.10*side,.08-j*.09,-.26+j*.067))
-  p2=Vector((-.23*side,-.03-j*.05,-.33+j*.086))
-  p3=Vector((-.135*side,-.39,-.22))
+ # Soft swept hose arcs clear the crown and the stem cap.
+ for j in range(2 if side==1 else 1):
+  p0=Vector((.342*side,.008,-.044) if not j else (.41,-.032,.014))
+  p1=Vector((.106*side,.06-j*.14,-.073+j*.211))
+  p2=Vector((-.118*side,.047-j*.22,-.207+j*.38))
+  p3=Vector((-.146*side,-.36,-.214) if not j else (-.056,-.175,.104))
   def hose(t):
    return p0*(1-t)**3+3*p1*t*(1-t)**2+3*p2*t*t*(1-t)+p3*t**3
-  tube(black,.005 if not j else .0039,*[hose(k/24) for k in range(25)],n=8)
-  ring(hose(0),hose(.047),.011,ink,12,.007)
-  ring(hose(.015),hose(.025),.011,silver,12)
- complete('Cable'+suffix)
+  sweep([(*hose(k/28),.005 if not j else .004) for k in range(29)],black,10)
+  ring(hose(0),hose(.052),.01,carbon,14,.007)
+  ring(hose(.014),hose(.024),.011,edge,14)
+ finish_part('Cable'+suffix)
 for area in bpy.context.screen.areas:
  if area.type=='VIEW_3D':
   sp=area.spaces.active;sp.shading.color_type='MATERIAL';sp.shading.show_cavity=True;sp.overlay.show_overlays=False

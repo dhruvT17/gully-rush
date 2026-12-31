@@ -27,6 +27,50 @@ export function place(group,route,d,x=0,height=0){
   return group
 }
 
+// Ground contact under moving obstacles and irregular worn patches at
+// the edges of the running line share one transparent instance batch.
+export function groundMarks(group,route,hazards){
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=96
+  const ctx=canvas.getContext('2d')
+  const fade=ctx.createRadialGradient(48,48,2,48,48,47)
+  fade.addColorStop(0,'#ffffffa0')
+  fade.addColorStop(.58,'#ffffff56')
+  fade.addColorStop(1,'#ffffff00')
+  ctx.fillStyle=fade
+  ctx.fillRect(0,0,96,96)
+  const marks=[]
+  for(let d=7;d<route.length;d+=7.7){
+    const road=route.at(d)
+    if(route.flight(d) || route.gap(d) || route.ramp(d))continue
+    const edge=Math.sin(d*4)>.1?1:-1
+    for(let i=0;i<3;i++)marks.push([d+i*.11,edge*(road.width*.5-.34-.08*Math.sin(d+i)),.18+.09*i,.55+.28*Math.sin(d*7+i)])
+  }
+  const moving=hazards.filter(h=>h.kind!=='laundry')
+  const material=new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),color:0x211c18,
+    transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
+  const mesh=new T.InstancedMesh(new T.PlaneGeometry(),material,marks.length+moving.length)
+  const pose=new T.Object3D()
+  function stamp(i,d,x,w,h){
+    const point=route.at(d,x)
+    pose.position.set(point.x,point.y+.008,point.z)
+    pose.rotation.set(-Math.PI/2-Math.atan(point.grade),-point.yaw,0,'YXZ')
+    pose.scale.set(w,h,1)
+    pose.updateMatrix()
+    mesh.setMatrixAt(i,pose.matrix)
+  }
+  marks.forEach((data,i)=>stamp(i,...data))
+  mesh.frustumCulled=false
+  group.add(mesh)
+  return ()=>{
+    moving.forEach((h,i)=>{
+      const size=h.model.visible?h.radius*1.8:0
+      stamp(marks.length+i,h.d,h.position??h.x,size,size*.76)
+    })
+    mesh.instanceMatrix.needsUpdate=true
+  }
+}
+
 export function street(parent,route){
   const roof=route.id==='rooftop'
   const stone={pos:[],uv:[],indices:[],colors:[]}
@@ -210,7 +254,37 @@ export function street(parent,route){
   parent.add(mesh)
 }
 
+// Linear HDR panorama with a warm valley horizon and a narrow solar lobe.
+function valleyLight(renderer){
+  const width=256,height=128
+  const pixels=new Float32Array(width*height*4)
+  const direction=new T.Vector3()
+  const sun=new T.Vector3(-13,33,-19).normalize()
+  for(let y=0;y<height;y++){
+    const elevation=(y/height-.5)*Math.PI
+    const sky=Math.max(0,Math.sin(elevation))
+    for(let x=0;x<width;x++){
+      const azimuth=(x/width-.5)*Math.PI*2
+      direction.set(Math.cos(azimuth)*Math.cos(elevation),Math.sin(elevation),Math.sin(azimuth)*Math.cos(elevation))
+      const light=18*Math.pow(Math.max(0,direction.dot(sun)),380)
+      const horizon=Math.exp(-Math.abs(direction.y)*5)
+      pixels.set([.16+.38*sky+.65*horizon+light,.14+.55*sky+.61*horizon+light*.91,
+        .11+.86*sky+.56*horizon+light*.74,1],4*(y*width+x))
+    }
+  }
+  const map=new T.DataTexture(pixels,width,height,T.RGBAFormat,T.FloatType)
+  map.mapping=T.EquirectangularReflectionMapping
+  map.needsUpdate=true
+  const generator=new T.PMREMGenerator(renderer)
+  const result=generator.fromEquirectangular(map)
+  map.dispose()
+  generator.dispose()
+  return result.texture
+}
 export function landscape(world,renderer,sun,mobile=false){
+  world.environment=valleyLight(renderer)
+  world.environmentIntensity=.26
+  sun.shadow.radius=2.1
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   sun.castShadow=true

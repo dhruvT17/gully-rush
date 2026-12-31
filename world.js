@@ -8,6 +8,19 @@ import * as T from 'three'
 
 // Shared Blender meshes and images stay resident across both route scenes.
 const kit={}
+const breeze={value:0}
+export function animateTown(time){breeze.value=time}
+function wind(material){
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.breeze=breeze
+    shader.vertexShader='uniform float breeze;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>',`#include <begin_vertex>
+      vec3 anchor=(instanceMatrix*vec4(position,1.)).xyz;
+      float gust=sin(breeze*1.7+anchor.x*.46+anchor.z*.74);
+      transformed.x+=.024*gust*uv.y;
+      transformed.z+=.016*sin(breeze*2.8+anchor.y+gust)*uv.y;`)
+  }
+}
 export async function loadTown(){
   const textures=new T.TextureLoader()
   const [asset,wall,spray]=await Promise.all([new GLTFLoader().loadAsync(kitURL),
@@ -29,6 +42,8 @@ export async function loadTown(){
   kit.door=new T.MeshStandardMaterial({vertexColors:true,roughness:.68,...surfaces.wood})
   kit.cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.94,side:T.DoubleSide})
   kit.leaf=new T.MeshLambertMaterial({map:spray,alphaTest:.38,side:T.DoubleSide,alphaToCoverage:true})
+  wind(kit.leaf)
+  wind(kit.cloth)
 }
 
 // Textures live on the reusable primitives. Trim, framing and fruit share a
@@ -106,7 +121,7 @@ export function buildTown(world, route) {
 
   function store(shape, paint, finish) {
     const key = section + '/' + shape.id + '/' + finish.id
-    if (!batches.has(key)) batches.set(key,{shape,finish,instances:[]})
+    if (!batches.has(key)) batches.set(key,{shape,finish,section,instances:[]})
     transform.updateMatrix()
     batches.get(key).instances.push([transform.matrix.clone(),paint])
   }
@@ -613,15 +628,47 @@ export function buildTown(world, route) {
     walls.castShadow=walls.receiveShadow=true
     world.add(walls)
   }
-  for (const {shape,finish,instances} of batches.values()) {
-    const mesh = new T.InstancedMesh(shape,finish,instances.length)
-    instances.forEach(([matrix,paint],i)=>{
-      mesh.setMatrixAt(i,matrix)
-      mesh.setColorAt(i,color.setHex(paint))
-    })
-    mesh.castShadow=mesh.receiveShadow=true
-    mesh.computeBoundingSphere()
-    world.add(mesh)
+  // Keep placement records on the CPU. Populate instance buffers for
+  // nearby parcels only, and release them once the rider has passed.
+  const chunks=new Map()
+  const fine=new Set([kit.TrailingIvy,kit.Fruit,kit.ProduceTray,kit.Drain,crown])
+  for(const batch of batches.values()){
+    const key=batch.section
+    if(!chunks.has(key))chunks.set(key,[])
+    chunks.get(key).push(batch)
+  }
+  const live=new Map()
+  let last=-Infinity
+  return function stream(d){
+    const current=Math.floor(d/32)
+    if(current===last)return
+    last=current
+    for(const [key,group] of live){
+      if(key>=current-1 && key<=current+4)continue
+      world.remove(group)
+      for(const mesh of group.children)mesh.dispose()
+      live.delete(key)
+    }
+    for(let key=current-1;key<=current+4;key++){
+      if(!chunks.has(key))continue
+      if(!live.has(key)){
+        const group=new T.Group()
+        for(const {shape,finish,instances} of chunks.get(key)){
+          const mesh=new T.InstancedMesh(shape,finish,instances.length)
+          instances.forEach(([matrix,paint],i)=>{
+            mesh.setMatrixAt(i,matrix)
+            mesh.setColorAt(i,color.setHex(paint))
+          })
+          mesh.castShadow=mesh.receiveShadow=true
+          mesh.computeBoundingSphere()
+          group.add(mesh)
+        }
+        live.set(key,group)
+        world.add(group)
+      }
+      for(const mesh of live.get(key).children){
+        mesh.visible=key<=current+1 || !fine.has(mesh.geometry)
+      }
+    }
   }
 }
-
