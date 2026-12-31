@@ -3,9 +3,13 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {parts,prices} from './progress.js'
 
+let wheelParts
+export function registerEquipment(wheel,profiles,helmet){
+  wheelParts={helmet,rim:wheel.getObjectByName('Casing'),hub:wheel.getObjectByName('Wheel'),profiles}
+}
 export const finishes=[0xc4cbd2,0x43dab8,0xff9930,0xef5246]
 const ink=0x16222e, rubber=0x202328, silver=0xb0c1cc, brass=0xf2bd6b, tau=Math.PI*2
-const models={
+export const models={
  tyres:['Trail stock','Trail ridge','Rock claw','Monsoon grip'],
  gears:['Stock cassette','Range 10','Alpine 11','Summit 12'],
  brakes:['Steel rotor','Wave rotor','Twin vent','Race rotor'],
@@ -22,7 +26,7 @@ const metric={
  horn:n=>(9+n*2)+' m range · '+(3-.45*n).toFixed(2)+' s cooldown'
 }
 // Batch each part by surface finish. Preview dimensions are normalized to fit the stage.
-function product(id,n){
+export function product(id,n){
  const body=new T.Group(), groups=[[],[]], accent=finishes[n]
  function add(g,c,x=0,y=0,z=0,rx=0,ry=0,rz=0,metal=false){
    const geo=g.index?g.toNonIndexed():g
@@ -39,17 +43,12 @@ function product(id,n){
  const pipe=(pts,r,c)=>add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),28,r,10),c)
  const circle=(count,fn)=>{for(let i=0;i<count;i++){const t=i*tau/count;fn(Math.cos(t),Math.sin(t),t,i)}}
  if(id==='tyres'){
-   ring(.85,.116+n*.007,0,rubber,false)
-   ring(.745,.042,0,ink)
-   for(const s of [-1,1])ring(.852,.012,s*(.116+n*.007),accent)
-   circle(28+6*n,(x,y,t,i)=>{
-     for(const s of [-1,1]){
-       add(new T.BoxGeometry(.05,.113-n*.009,.105),i%9===0?0x707274:0x3b4146,x*(.962+.007*n),y*(.962+.007*n),s*.054,s*(.13+n*.14),0,t)
-       if(n>1)box(x*.929,y*.929,s*.116,.042,.056,.041,ink,t+.03)
-     }
-   })
-   circle(16,(x,y,t)=>box(0,0,0,1.49,.009,.009,silver,t*.5))
-   disk(.092,.33,0,accent);disk(.049,.36,0,ink)
+   for(const part of [wheelParts.rim,wheelParts.hub,wheelParts.profiles[n]]){
+     const preview=new T.Mesh(part.geometry.clone(),part.material.clone())
+     preview.scale.set(.754+.017*n,.83,.83)
+     preview.rotation.y=-Math.PI/2
+     body.add(preview)
+   }
  }else if(id==='gears'){
    for(let i=0;i<9+n;i++){
      const r=1-i*.071,z=i*.052
@@ -78,21 +77,52 @@ function product(id,n){
    }
    add(new RoundedBoxGeometry(.32,.23,.33,2,.04),accent)
    for(const x of [-.1,.1])for(const y of [-.067,.067])disk(.025,.04,.166,ink,x,y)
+ }else if(id==='kit'&&n===3){
+   const shell=new T.Mesh(wheelParts.helmet.geometry.clone(),new T.MeshStandardMaterial({
+     vertexColors:true,side:T.DoubleSide,roughness:.39,metalness:.16
+   }))
+   body.add(shell)
  }else if(id==='kit'){
-   const shell=new T.SphereGeometry(1,44,22,0,tau,0,Math.PI*.52)
-   shell.scale(.87,.87,1.04);add(shell,accent)
-   add(new T.TorusGeometry(.93,.062,12,56).scale(.93,1.1,1),ink,0,-.045,0,Math.PI/2)
-   for(let i=-2;i<=2;i++){
-     const t=i*.37
-     add(new T.SphereGeometry(1,16,10).scale(.05,.027,.245),ink,.87*Math.sin(t),.849*Math.cos(t),.1,0,0,-t)
+   // Extend the occipital shell down the rear while keeping the brow open.
+   const shell=new T.SphereGeometry(1,56,30,0,tau,0,Math.PI*.5)
+   const pos=shell.attributes.position
+   for(let i=0;i<pos.count;i++){
+     const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
+     const skirt=(1-y)**2*(1-z)*(.18+.058*n)
+     pos.setXYZ(i,x*.85,.89*y-skirt,z*1.04-.08)
    }
+   shell.computeVertexNormals()
+   add(shell.clone().scale(.968,.985,.969),ink,0,-.045,0)
+   add(shell,accent)
    for(const s of [-1,1]){
-     pipe([[s*.76,0,.47],[s*.55,-.57,.25],[s*.74,0,-.54]],.036,ink)
-     disk(.062,.036,.51,silver,s*.74,.14)
+     for(const a of [.22,.58,.99]){
+       const x=s*Math.sin(a),y=Math.cos(a)
+       add(new T.SphereGeometry(1,18,10).scale(.077,.041,.31),ink,x*.84,y*.88-(1-y)**2*.27,-.09,0,0,-s*a)
+     }
+     pipe([[s*.77,-.13,.25],[s*.63,-.73,.12],[s*.69,-.37,-.56]],.038,ink)
+     add(new RoundedBoxGeometry(.11,.17,.16,2,.025),rubber,s*.63,-.71,.12)
+     add(new T.CylinderGeometry(.085,.085,.064,28),silver,s*.815,.12,.12,0,0,Math.PI/2,true)
+     if(n>=2){
+       add(new RoundedBoxGeometry(.22,.59,.68,4,.1),ink,s*.704,-.35,-.12,.2)
+       add(new RoundedBoxGeometry(.15,.46,.59,3,.067),accent,s*.785,-.32,-.13,.2)
+       for(let i=0;i<3;i++)box(s*.865,-.27-i*.075,-.13,.016,.028,.29,ink)
+     }
    }
-   if(n>0)add(new RoundedBoxGeometry(1.6,.087,.68,2,.04),ink,0,.14,1,-.16)
-   if(n>1)add(new RoundedBoxGeometry(1.52,.32,.32,3,.14),0x16516b,0,-.15,.87)
-   if(n===3)pipe([[-.81,0,0],[-.72,-.55,.51],[0,-.66,1.04],[.72,-.55,.51],[.81,0,0]],.14,accent)
+   pipe([[-.63,-.77,.12],[0,-1,.17],[.63,-.77,.12]],.032,ink)
+   if(n>0){
+     const peak=new RoundedBoxGeometry(1.68,.087,1.17,3,.04)
+     const v=peak.attributes.position
+     for(let i=0;i<v.count;i++)v.setY(i,v.getY(i)-.22*v.getX(i)**2)
+     peak.computeVertexNormals()
+     add(peak,ink,0,.24,.8,-.13)
+     for(const s of [-1,1])pipe([[s*.78,.08,.24],[s*.81,.105,.89],[s*.79,.17,1.35]],.024,accent)
+   }
+   if(n>=2){
+     for(const s of [-1,1])pipe([[s*.68,-.15,.74],[s*.85,-.12,0],[s*.62,-.17,-.79],[0,-.19,-1.1]],.085,rubber)
+     add(new RoundedBoxGeometry(1.48,.48,.37,5,.17),ink,0,-.17,.84)
+     add(new RoundedBoxGeometry(1.38,.364,.29,5,.14),0x185169,0,-.16,.927,0,0,0,true)
+     add(new RoundedBoxGeometry(.22,.14,.12,2,.05),ink,0,-.355,1.04)
+   }
  }else{
    if(n<2){
      add(new T.SphereGeometry(.78,40,20,0,tau,0,Math.PI*.5),n?brass:silver,0,0,0,0,0,0,true)
@@ -146,7 +176,7 @@ function studio(){
        part.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}})
      }
      part=product(id,n);scene.add(part)
-     angle=id==='bars'?-.19:-.49;pitch=id==='kit'?.4:.23
+     angle=id==='bars'?-.19:-.49;pitch=id==='kit'?.19:.23
      el.append(canvas)
    },
    render(dt){
@@ -167,14 +197,18 @@ function studio(){
 }
 export function shopView(panel,profile,show,button,bestLabel,id=selection,n=null){
  selection=id
- const owned=profile.levels[id]
- level=n??Math.min(3,owned+1)
+ const owned=profile.owned[id],current=profile.levels[id]
+ level=n??(owned===3?current:owned+1)
  const price=prices[owned]
- const list=parts.map(([key,name,desc])=>'<button data-inspect="'+key+'" aria-pressed="'+(key===id)+'">'+name+'<span>'+desc+'</span><span>Level '+profile.levels[key]+' / 3</span></button>').join('')
- const tabs=models[id].map((name,i)=>'<button class="secondary" data-tier="'+i+'" aria-pressed="'+(i===level)+'">'+(i||'Stock')+'</button>').join('')
+ const list=parts.map(([key,name,desc])=>'<button data-inspect="'+key+'" aria-pressed="'+(key===id)+'">'+name+'<span>'+desc+'</span><span>'+models[key][profile.levels[key]]+'</span></button>').join('')
+ const tabs=models[id].map((name,i)=>{
+   const state=i===current?'Fitted':i<=owned?'Owned':prices[i-1]+' coins'
+   return '<button class="secondary" data-tier="'+i+'" aria-pressed="'+(i===level)+'" style="--tier:#'+finishes[i].toString(16)+'">'+name+'<span>'+state+'</span></button>'
+ }).join('')
+ const canFit=level<=owned&&level!==current
  const canBuy=level===owned+1 && price<=profile.bank
- const label=level===owned?'Equipped':level<owned?'Owned':level>owned+1?prices[level-1]+' coins · Buy level '+(owned+1)+' first':canBuy?'Upgrade · '+price+' coins':price+' coins · Need '+(price-profile.bank)+' more'
- show('shop',bestLabel()+'<h2>Bike workshop</h2><div class="bench"><div id="shop">'+list+'</div><div class="display"><div id="stage"></div><div class="spec"><small>DRAG TO ROTATE</small><h3>'+models[id][level]+'</h3><p>'+(level===owned?'':metric[id](owned)+' → ')+metric[id](level)+'</p><div class="tiers">'+tabs+'</div><button data-part="'+id+'" '+(canBuy?'':'disabled')+'>'+label+'</button></div></div></div>'+button('start','Ride')+button('title','Back','secondary'))
+ const label=level===current?'Equipped':canFit?'Fit '+models[id][level]:level>owned+1?prices[level-1]+' coins · Buy level '+(owned+1)+' first':canBuy?'Upgrade · '+price+' coins':price+' coins · Need '+(price-profile.bank)+' more'
+ show('shop',bestLabel()+'<h2>Bike workshop</h2><div class="bench"><div id="shop">'+list+'</div><div class="display"><div id="stage"></div><div class="spec"><small>DRAG TO ROTATE</small><h3>'+models[id][level]+'</h3><p>'+(level===current?'':metric[id](current)+' → ')+metric[id](level)+'</p><div class="tiers">'+tabs+'</div><button data-part="'+id+'" '+(canFit?'data-equip="'+level+'"':canBuy?'':'disabled')+'>'+label+'</button></div></div></div>'+button('start','Ride')+button('title','Back','secondary'))
  stage??=studio()
  stage.mount(panel.querySelector('#stage'),id,level)
 }

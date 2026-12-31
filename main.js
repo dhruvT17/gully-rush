@@ -1,7 +1,7 @@
-import {shopView,renderShop} from './workshop.js'
+import {shopView,renderShop,models} from './workshop.js'
 import {trace,resetTrace} from './telemetry.js'
 import {buildTown,loadTown} from './world.js'
-import {readProfile,save,buy} from './progress.js'
+import {readProfile,save,buy,equip} from './progress.js'
 import * as sound from './audio.js'
 import {step,newRide,respawn} from './physics.js'
 import {routes,clamp} from './route.js'
@@ -107,6 +107,7 @@ function show(next,html=''){
   mode = next
   menu.dataset.screen=next
   const playing = mode==='ride'
+  document.body.dataset.helmet=playing?levels.kit:0
   if(playing) document.activeElement?.blur()
   else sound.update(ride,false,false,false)
   menu.hidden = playing
@@ -137,9 +138,9 @@ function start(){
   show('ride')
 }
 function pause(){
-  show('paused','<h2>Paused</h2><p>Q lifts the front wheel. Hold E to duck. Use H to clear a dog ahead.</p>'+
+  show('paused','<h2>Paused</h2><p>'+Object.entries(models).map(([key,names])=>names[levels[key]]).join(' &middot; ')+'</p><p>Q lifts the front wheel. Hold E to duck. Use H to clear a dog ahead.</p>'+
     button('resume','Resume')+button('lean','Lean '+(profile.lean?'on':'off'),'secondary')+
-    button('blur','Speed blur '+(blur?'on':'off'),'secondary')+button('shake','Stair feedback '+(profile.shake?'on':'off'),'secondary')+button('graph','Motion graph '+(profile.graph?'on':'off'),'secondary')+button('title','Exit ride','secondary'))
+    button('assist','Steering assist '+(profile.assist?'strong':'light'),'secondary')+button('blur','Speed blur '+(blur?'on':'off'),'secondary')+button('shake','Stair feedback '+(profile.shake?'on':'off'),'secondary')+button('graph','Motion graph '+(profile.graph?'on':'off'),'secondary')+button('title','Exit ride','secondary'))
 }
 function finish(success){
   const duration = elapsed + penalty
@@ -164,6 +165,7 @@ const actions={start,shop,title,
   nextCourse:()=>{const i=routes.indexOf(route)+1;if(routes[i]&&available(i)){selectCourse(routes[i]);start()}},
   blur:()=>{blur=!blur;pause()},
   graph:()=>{profile.graph=!profile.graph;saved=save(profile);pause()},
+  assist:()=>{profile.assist=!profile.assist;saved=save(profile);pause()},
   shake:()=>{profile.shake=!profile.shake;saved=save(profile);pause()},
   resume:()=>show('ride'),lean:()=>{
   profile.lean=!profile.lean
@@ -177,7 +179,9 @@ panel.onclick=e=>{
   if(target.dataset.route!==undefined){const i=Number(target.dataset.route);if(routes[i]&&available(i)){selectCourse(routes[i]);title()}return}
   if(target.dataset.inspect){shop(target.dataset.inspect);return}
   if(target.dataset.tier!==undefined){shop(undefined,Number(target.dataset.tier));return}
-  if(target.dataset.part && buy(profile,target.dataset.part)){
+  if(target.dataset.part && (target.dataset.equip!==undefined
+    ? equip(profile,target.dataset.part,Number(target.dataset.equip))
+    : buy(profile,target.dataset.part))){
     saved=save(profile)
     sound.cue('reward')
     shop(target.dataset.part,levels[target.dataset.part])
@@ -355,7 +359,7 @@ renderer.setAnimationLoop(now=>{
   lastMenuFrame=now
   const dt=Math.max(0,Math.min(.2,(now-previousTime)/1000))
   previousTime=now
-  const input={turn:held('D','Right')-held('A','Left'),brake:held('S','Down'),
+  const input={assist:profile.assist,turn:held('D','Right')-held('A','Left'),brake:held('S','Down'),
     pedal:held('W','Up'),skid:keys.has('ShiftLeft')||keys.has('ShiftRight'),lift:keys.has('KeyQ'),duck:keys.has('KeyE'),levels}
   if(mode==='ride'){
     accumulator+=dt

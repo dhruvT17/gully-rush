@@ -21,7 +21,7 @@ Use Blender/fit.py in the Blender Scripting workspace for the grip and axle guid
 
 ## Enduro assets
 
-Open Blender/Generated/Enduro.blend for the full bike. Save manual edits separately. Running Blender in background with --factory-startup -P Blender/bike.py rebuilds both the scene and GLB from bike.py and hands.py. The eighteen named front assembly meshes use vertex colours in the GLB. The rear wheel and chassis stay in Blender. Keep the named pivots intact when modifying geometry. The cockpit camera shortens the apparent fork length for tyre visibility. The physics wheelbase is independent of that projection.
+Open Blender/Generated/Enduro.blend for the full bike. Save manual edits separately. Running Blender in background with --factory-startup -P Blender/bike.py rebuilds both the scene and GLB from bike.py and hands.py. The named front assembly meshes, three spare tread profiles and full-face helmet use vertex colours in the GLB. The rear wheel and chassis stay in Blender. Keep the named pivots intact when modifying geometry. The cockpit camera shortens the apparent fork length for tyre visibility. The physics wheelbase is independent of that projection.
 
 ## Hillside town kit
 
@@ -31,10 +31,10 @@ See [the next playtest plan](NEXT.md) for the proposed handling, art and audio w
 
 ## Bike workshop and ride feedback
 
-Open the workshop, choose a component and drag its 3D preview to rotate it. Stock and all three upgrade levels are available for inspection. The arrow compares the equipped part with the preview. Purchases unlock in order, equip automatically and persist in this browser. Earlier tiers are available for comparison only.
+Open the workshop, choose a component and drag its 3D preview to rotate it. Stock and all three upgrade levels are available for inspection. The arrow compares the equipped part with the preview. Purchases unlock in order, equip automatically and persist in this browser. Select any owned tier and press Fit to swap for free. Fitted and unlocked levels are saved separately.
 
-The workshop builds its models in Three.js. The riding view uses the Blender front assembly with interchangeable tread and equipment colour accents. The helmet and rear drivetrain are visible in the workshop only.
+The workshop and riding view share Blender wheel meshes and Three.js horns. The full-face helmet is a Blender mesh. Other workshop components use procedural Three.js geometry. The rider sees a visor edge and a drivetrain speed count, since the helmet shell and cassette sit outside the first-person view.
 
-Press P during a ride to toggle stair feedback and the live graph separately. Cyan tracks speed and gold tracks fork response. The front suspension absorbs stair impacts while the camera stays steadier.
+Steering assist defaults to Light. Press P to switch to Strong for more help following corners, or to toggle stair feedback and the live graph separately. Cyan tracks speed and gold tracks fork response. The front suspension absorbs stair impacts while the camera stays steadier.
 
-Run node wall-check.mjs to compare repeated steering inputs against the previous build and check for contacts on speed-controlled runs without steering. These are scripted checks, not player completion rates.
+Run node wall-check.mjs to compare neutral drift in both modes, check repeated steering inputs in Strong mode and check for contacts on speed-controlled runs without steering. These are scripted checks, not player completion rates.

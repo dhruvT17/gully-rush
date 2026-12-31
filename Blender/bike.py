@@ -145,6 +145,16 @@ for i in range(36):
   a+=.072
   block((s*.047,.678*cos(a),.678*sin(a)),(.021,.021,.045),tread,a)
 complete('StockTread')
+# Alternative front profiles get their own pivots and export with the bike.
+for level,count in enumerate((34,40,28),1):
+ for i in range(count):
+  for side in (-1,1):
+   a=2*pi*i/count+side*(.012+.005*level)
+   block((side*.018,.697*cos(a),.697*sin(a)),(.033,.014+.005*level,.051),tread,a)
+   a+=.074
+   block((side*.046,.679*cos(a),.679*sin(a)),(.022+.003*level,.023,.048),
+         (jade,gold,red)[level-1] if i%8==0 else ink,a)
+ complete('Tread'+str(level),(level*1.55,-1.34,-.69))
 ring((-.147,0,0),(.147,0,0),.043,ink,20)
 hoop(.18,.007,.036,silver,-.09)
 for i in range(6):
@@ -193,6 +203,65 @@ for s in [-1,1]:
   pivot=v(s*x*.001,.041,.054) if x is not None else Vector()
   for pt in o.data.vertices:pt.co=pt.co*.5-pivot
   o.location=v(s*.68,.035,.045)+pivot
+# Full-face enduro helmet. Cross sections taper into the cheek pads and
+# wrap around a recessed eye port. Shop uses this assembled shell in place.
+shell=mat('Helmet lacquer','ce3922',.22)
+visor=mat('Smoke lens','174459',.52)
+def arc(rows,m,steps=40):
+ base=len(points)
+ for y,w,depth,offset,opening in rows:
+  for k in range(steps+1):
+   a=opening+(2*pi-2*opening)*k/steps
+   points.append(v(w*sin(a),y,offset+depth*cos(a)))
+ for j in range(len(rows)-1):
+  for k in range(steps):
+   i=base+j*(steps+1)+k
+   faces.append([i,i+1,i+steps+2,i+steps+1]);colors.append(m)
+arc([(.94,.01,.01,-.14,0),(.91,.32,.41,-.14,0),(.81,.57,.65,-.13,0),
+ (.62,.74,.87,-.11,0),(.41,.83,.99,-.09,0),(.18,.875,1.05,-.08,0),
+ (.09,.89,1.06,-.075,0),(.05,.89,1.06,-.08,1.06),(-.46,.86,1.03,-.08,1.11),
+ (-.69,.78,.96,-.1,1.2),(-.77,.7,.87,-.1,1.24)],shell)
+arc([(.12,.88,1.05,-.07,0),(.06,.87,1.04,-.07,0),(.02,.84,.99,-.07,0)],ink)
+arc([(-.68,.79,.97,-.1,1.19),(-.78,.73,.94,-.1,1.22),
+ (-.81,.67,.85,-.1,1.24)],black)
+# Curved goggle lens and perimeter seals
+for y,h,m in [(.045,.052,black),(-.008,.362,visor),(-.37,.066,ink)]:
+ arc([(y,.813,1.03,.024,0),(y-h,.79,1,.025,0)],m)
+for side in (-1,1):
+ for j in range(3):
+  x=side*(.14+j*.205)
+  y=[.923,.87,.745][j]
+  tube(black,.038,(x,y-.054,-.41),(x,y,-.16),(x,y-.031,.16),n=10)
+ ring((side*.84,.18,.19),(side*.91,.18,.19),.098,ink,24)
+ ring((side*.91,.18,.19),(side*.926,.18,.19),.055,silver,16)
+ ring((side*.926,.18,.19),(side*.93,.18,.19),.027,black,6)
+ for j in range(3):
+  tube(ink,.028,(side*.869,-.14-.09*j,.21),(side*.876,-.22-.09*j,-.25))
+ tube(white,.016,(side*.842,-.39,-.28),(side*.855,-.34,.15),(side*.81,-.37,.4))
+# Sculpted peak and chin guard with an inner lining
+def loft(rows,paints):
+ base=len(points)
+ for j,row in enumerate(rows):
+  for i,pos in enumerate(row):
+   points.append(v(*pos))
+   if j:
+    k=base+j*len(row)+i
+    l=base+j*len(row)+(i+1)%len(row)
+    faces.append([k-len(row),l-len(row),l,k]);colors.append(paints[i])
+def peak(t):
+ y=.315-.101*t*t
+ return [(.826*t,y+h+.125*(z-.847),z) for z,h in
+         [(.26,-.035),(.26,.035),(1.37-.13*t*t,.035),(1.45-.13*t*t,.014),(1.43-.13*t*t,-.034)]]
+loft([peak(j/20) for j in range(-20,21)],[ink,ink,shell,shell,black])
+def guard(t):
+ a=1.47*t
+ return [((.782+r)*sin(a),-.73+.258*t*t+h,(1.18+r)*cos(a)+.05) for r,h in
+         [(-.09,.108),(.08,.133),(.122,.088),(.13,-.095),(.105,-.143),(.076,-.202),(-.065,-.184)]]
+loft([guard(j/24) for j in range(-24,25)],[ink,shell,shell,shell,ink,black,black])
+for j in range(-3,4):
+ block((j*.078,-.738,1.355-.006*j*j),(.047,.154,.031),black,.045)
+helmet=complete('EnduroHelmet',(-1.72,-.61,0))
+for poly in helmet.data.polygons:poly.use_smooth=True
 for area in bpy.context.screen.areas:
  if area.type=='VIEW_3D':
   sp=area.spaces.active;sp.shading.color_type='MATERIAL';sp.shading.show_cavity=True;sp.overlay.show_overlays=False

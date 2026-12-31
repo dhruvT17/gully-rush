@@ -8,7 +8,7 @@ export const parts = [
 ]
 export const prices = [100,250,500]
 export function readProfile() {
-  const profile = { graph:true, bank:0, splits:{}, best:null, lean:true, shake:true, roofBest:null, templeBest:null, levels:{} }
+  const profile = { assist:false, graph:true, bank:0, splits:{}, best:null, lean:true, shake:true, roofBest:null, templeBest:null, levels:{}, owned:{} }
   try {
     const data = JSON.parse(localStorage.getItem('gullyRush.v1') || '{}') || {}
     for(const key of ['bazaar','temple','rooftop']){
@@ -19,6 +19,7 @@ export function readProfile() {
     const best = Number(data.best ?? localStorage.getItem('bazaarBest'))
     if(best > 0 && best <= 60) profile.best = best
     if(Number.isSafeInteger(data.bank) && data.bank>=0) profile.bank=data.bank
+    profile.assist=data.assist===true
     profile.graph=data.graph!==false
     profile.lean=data.lean !== false
     profile.shake=data.shake !== false
@@ -26,10 +27,15 @@ export function readProfile() {
     if(Number(data.roofBest)>0 && Number(data.roofBest)<=80) profile.roofBest=Number(data.roofBest)
     for(const [id] of parts){
       const level=data.levels?.[id]
+      const highest=data.owned?.[id]
+      if(Number.isInteger(highest)&&highest>=0&&highest<=3)profile.owned[id]=highest
       if(Number.isInteger(level) && level>=0 && level<=3) profile.levels[id]=level
     }
   } catch { /* Storage may be disabled for local files. */ }
-  for(const [id] of parts) profile.levels[id] ??= 0
+  for(const [id] of parts){
+    profile.levels[id] ??= 0
+    profile.owned[id]=Math.max(profile.owned[id]??0,profile.levels[id])
+  }
   return profile
 }
 export function save(profile){
@@ -38,9 +44,15 @@ export function save(profile){
 }
 export function buy(profile,id){
   if(!Object.hasOwn(profile.levels,id)) return false
-  const cost=prices[profile.levels[id]]
+  const cost=prices[profile.owned[id]]
   if(!cost || profile.bank<cost) return false
   profile.bank-=cost
-  profile.levels[id]++
+  profile.levels[id]=++profile.owned[id]
+  return true
+}
+
+export function equip(profile,id,tier){
+  if(!Object.hasOwn(profile.owned,id)||!Number.isInteger(tier)||tier<0||tier>profile.owned[id])return false
+  profile.levels[id]=tier
   return true
 }

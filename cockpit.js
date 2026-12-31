@@ -1,3 +1,4 @@
+import {product,finishes,registerEquipment} from './workshop.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import enduro from './Blender/Generated/Enduro.glb?url'
 import * as T from 'three'
@@ -126,10 +127,10 @@ function computer(bar, assembly) {
   lcd.position.set(0,.082,.07)
   bar.add(lcd)
   let last = -1
-  return speed => {
+  return (speed,gears) => {
     const reading=Math.round(speed*3.6)
-    if (reading===last) return
-    last=reading
+    if (reading+100*gears===last) return
+    last=reading+100*gears
     const glass=ctx.createLinearGradient(0,0,192,216)
     glass.addColorStop(0,'#27455c')
     glass.addColorStop(.6,'#0b1828')
@@ -142,7 +143,9 @@ function computer(bar, assembly) {
     ctx.fillText(reading,91,135)
     ctx.fillStyle='#82eee0'
     ctx.font='bold 25px Arial'
-    ctx.fillText('KM/H',96,175)
+    ctx.fillText('KM/H',96,169)
+    ctx.fillStyle='#ffa736'
+    ctx.fillText((9+gears)+' SPEED',96,201)
     for (let n=0;n<12;n++) {
       ctx.fillStyle = n < reading/5 ? (n>8 ? '#ff8e32' : '#52f4da') : '#375367'
       ctx.fillRect(13+n*14,21,10,9)
@@ -184,21 +187,14 @@ export async function cockpit(renderer,levels) {
   const wheel=group(fork)
   const stock=mount('StockTread',wheel,fabric)
   for(const part of [stock,mount('Wheel',wheel,anodized),mount('Casing',wheel,fabric)])part.position.set(0,0,0)
-  const trim=[0xd8b074,0x43dab8,0xff9930,0xef5246]
+  const trim=finishes
   const profiles=[stock]
   for(let level=1;level<=3;level++){
-    const root=group(wheel)
-    const blocks=batch(root,fabric)
-    const count=[36,34,40,28][level]
-    for(let i=0;i<count;i++)for(const s of [-1,1]){
-      const a=i*tau/count+s*.016,b=a+.074
-      const tint=i%9===0?0x545759:0x343b40
-      blocks.block(tint,[s*.018,.698*Math.cos(a),.698*Math.sin(a)],[.033,.014+.005*level,.053],0,[a,s*.15*level,0])
-      blocks.block(i%8===0?trim[level]:0x242831,[s*.046,.68*Math.cos(b),.68*Math.sin(b)],[.022+.003*level,.023,.052],0,[b,-s*.14,0])
-    }
-    blocks.finish()
-    profiles.push(root)
+    const tread=mount('Tread'+level,wheel,fabric)
+    tread.position.set(0,0,0)
+    profiles.push(tread)
   }
+  registerEquipment(wheel,profiles,rig.getObjectByName("EnduroHelmet"))
   // Three unevenly spaced witness marks make rotation legible when the knobs alias.
   const marks=batch(wheel,fabric)
   for(const a of [0,.105,2.55,4.15])for(const s of [-1,1]){
@@ -208,7 +204,7 @@ export async function cockpit(renderer,levels) {
   // Shorten the projected vertical distance from the grips to the axle
   // for the independent rider camera, while keeping a round wheel.
   wheel.scale.set(.754,.83,.83)
-  wheel.position.set(0,-.398,-.775)
+  wheel.position.set(0,-.451,-.72)
   const lowers=mount('Lowers',fork,anodized)
   lowers.scale.y*=.302
   lowers.scale.z*=1.1
@@ -239,10 +235,28 @@ export async function cockpit(renderer,levels) {
     detail(bar,'brakes',new T.CylinderGeometry(.058,.058,.013,20),side*.143,-.154,-.095,-.42)
     detail(bar,'kit',new T.TorusGeometry(.088,.008,8,22),side*.717,.017,.139,.32,side*.34)
   }
-  detail(bar,'horn',new T.SphereGeometry(.039,20,12),-.326,.075,.012)
-  assembly.puck(black,[-.326,.044,.012],.043,.015,'y')
-  assembly.puck(steel,[-.326,.113,.012],.007,.006,'y')
-  detail(bar,'gears',new T.CylinderGeometry(.049,.049,.013,24),0,-.08,.071,Math.PI/2)
+  const hardware=group(bar)
+  const shifter=group(bar,.397,.046,.038)
+  const shifterBody=batch(shifter,anodized)
+  shifterBody.block(black,[0,0,0],[.1,.056,.07],.012)
+  shifterBody.block(steel,[.023,-.034,.026],[.057,.023,.064],.006)
+  shifterBody.finish()
+  detail(shifter,'gears',new T.BoxGeometry(.075,.009,.058),0,.03,0)
+  for(const side of [-1,1]){
+    detail(bar,'brakes',new RoundedBoxGeometry(.103,.042,.064,2,.008),side*.485,.071,-.035)
+    detail(bar,'bars',new T.CylinderGeometry(.057,.057,.02,20),side*.8,.04,.044,0,Math.PI/2)
+  }
+  function fitHorn(level){
+    for(const old of [...hardware.children]){
+      old.traverse(o=>{if(o.isMesh){o.material.dispose();o.geometry.dispose()}})
+      hardware.remove(old)
+    }
+    const horn=product('horn',level)
+    horn.scale.multiplyScalar(level<2?.071:.099)
+    horn.position.set(-.313,.072,.012)
+    if(level>=2)horn.rotation.set(-.16,Math.PI,0)
+    hardware.add(horn)
+  }
   let equipped=''
   const showSpeed=computer(bar,assembly)
   assembly.finish()
@@ -277,11 +291,13 @@ export async function cockpit(renderer,levels) {
     const signature=Object.values(levels).join('')
     if(signature!==equipped){
       equipped=signature
+      fitHorn(levels.horn)
       profiles.forEach((obj,i)=>obj.visible=i===levels.tyres)
       wheel.scale.x=.754+.017*levels.tyres
       for(const [obj,key] of accents){
         obj.material.color.setHex(trim[levels[key]])
-        obj.visible=key==='horn'||levels[key]>0
+        obj.visible=levels[key]>0
+        if(key==='brakes')obj.scale.x=1+.12*levels[key]
       }
     }
     const {v,d,steering,lean,slip,brake,lift,duck,compression,skid,shake,pedal}=ride
@@ -293,14 +309,19 @@ export async function cockpit(renderer,levels) {
     const width=Math.min(1.95,view.aspect)
     const airborne=ride.grounded ? 0 : Math.min(1,ride.y)
     const cadence=Math.sin(ride.crank)*ride.effort
-    const bob=.005*Math.sin(2*ride.crank)*ride.effort+.32*shake+.48*ride.roadFeel-.24*compression
+    const chatter=ride.roadFeel*1.34+shake*.56
+    const bob=.005*Math.sin(2*ride.crank)*ride.effort+chatter-.24*compression
     const slide=Math.sin(d*1.8)*skid*.002
     const dive=ride.dive
     const push=Math.sin(2*ride.crank-.45)*ride.effort
     frame.position.set(-.041*lean+.035*slip+slide+.012*cadence,(-.645+.14*lift+.05*duck)/width+bob+.025*airborne,duck*.072+.012*push+.026*brake)
     frame.rotation.set(.09*lift-.042*brake-.29*dive,-slip*.32+.009*cadence,-.134*lean+.016*cadence)
-    bar.rotation.set(.025*airborne,-.72*ride.bar-.014*cadence-.042*steering+.22*slip,-.025*steering+slide)
-    fork.position.y=ride.front.compression*.91+lift*.052+ride.roadFeel*.82
+    // Rotate around the steering head, not the camera-facing grip centre.
+    const lock=.26*Math.tanh((-ride.bar-.014*cadence-.036*steering+.22*slip)/.31)
+    const trail=.064
+    bar.position.set(trail*Math.sin(lock),levels.bars*.009,levels.bars*.008+trail*(Math.cos(lock)-1))
+    bar.rotation.set(chatter*.88+.025*airborne,lock,-.025*steering+slide+chatter*.44)
+    fork.position.y=ride.front.compression*.91+lift*.052+-chatter*.64
     wheel.rotation.x=-ride.front.rotation
     for (const {side,lever,wrist,grip,finger} of hands) {
       const squeeze=Math.max(brake,side>0 ? skid : 0)
@@ -315,7 +336,7 @@ export async function cockpit(renderer,levels) {
       wrist.rotation.set(.33*compression+.09*duck+.055*squeeze,side*.025*lift+.19*steering-.11*slip,
                          side*.08*airborne+.05*lean+cadence*.025)
     }
-    showSpeed(v)
+    showSpeed(v,levels.gears)
     const strength=blur ? T.MathUtils.smoothstep(v,10,16)*.011 : 0
     if(strength){
       target.setSize(renderer.domElement.width,renderer.domElement.height)

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {readProfile,buy,parts,save} from './progress.js'
+import {readProfile,buy,equip,parts,save} from './progress.js'
 const data = new Map([['bazaarBest','40.75']])
 globalThis.localStorage={getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value)}
 const p=readProfile()
@@ -15,6 +15,19 @@ for(const [id] of parts){
 assert.equal(p.bank,0)
 assert.equal(save(p),true)
 assert.deepEqual(readProfile(),p)
+for(const [id] of parts){
+  assert.ok(equip(p,id,0))
+  assert.equal(buy(p,id),false)
+  assert.ok(save(p))
+  assert.equal(readProfile().owned[id],3)
+  assert.equal(readProfile().levels[id],0)
+  assert.ok(equip(p,id,3))
+  assert.equal(p.bank,0)
+}
+data.set('gullyRush.v1',JSON.stringify({levels:{kit:2}}))
+const legacy=readProfile()
+assert.equal(legacy.owned.kit,2)
+assert.equal(equip(legacy,'kit',3),false)
 data.set('gullyRush.v1','oops')
 assert.equal(readProfile().levels.brakes,0)
 console.log('Six upgrades, caps, purchases, legacy best and reload passed')

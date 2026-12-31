@@ -101,6 +101,15 @@ def hand(s):
               (x+9,69,79,2,2)],guard,8)
     sweep("Palm padded back",[(0,69,49,79,13),(2,62,68,84,17),
           (8,45,88,76,14),(17,29,100,60,7)],suede,16,.7)
+    # Perforated leather reinforcement and a double row of contrast stitches.
+    for side in (-1,1):
+        for i in range(5):
+            x=side*(22+i*6)
+            sweep("Palm vent eye",[(x,81-i,62,2.5,2),(x,80-i,67,2.5,2)],nylon,8)
+        for i in range(6):
+            x=side*(67-i*2)
+            sweep("Palm edge binding",[(x,73-i*5,63+i*7,1.7,2),
+                  (x-side,71-i*5,68+i*7,1.7,2)],orange,6)
     # Raised woven badge on the cuff, with twin seam lines
     sweep("Palm tab", [(-32,48,109,8,4),(-26,47,113,16,6),
           (35,29,135,16,6),(41,26,135,10,4)],guard,12,.52)

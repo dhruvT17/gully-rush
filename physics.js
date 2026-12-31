@@ -47,11 +47,15 @@ function turnBike(r, input, road, pitch, dt) {
   const lock = steering*outside>0 ? 1-.78*pressure : 1
   const release = 1-Math.min(1,Math.abs(steering)*2)
   const recover = outside*pressure*(.68+release*.65)*(1-.8*r.skid)
-  const desiredYaw = look.yaw + steering*lock*(1-.85*approach*approach)*clamp(3.7/r.v,.18,.46) - recover/Math.max(5,r.v)
+  // Leave some of the curvature to the rider. Neutral input runs wide on
+  // tight bends, even at coasting speed. Straight-line centring is unchanged.
+  const bend = road.curve*r.v*Math.cos(pitch)
+  const guide = input.assist ? look.yaw : look.yaw - clamp(bend*.16,-.19,.19)
+  const desiredYaw = guide + steering*lock*(1-.85*approach*approach)*clamp(3.7/r.v,.18,.46) - recover/Math.max(5,r.v)
   // Curvature is measured on the horizontal centreline. Preview provides
   // most of the required yaw, so adding the entire turn rate again would
   // drag the bike into the inside wall at a walking pace.
-  const follow = road.curve * r.v * Math.cos(pitch) * .33
+  const follow = bend * (input.assist ? .33 : .08)
   const requested = follow + clamp((desiredYaw - r.heading) * 6, -2.5, 2.5)
   const targetBar = clamp(Math.atan(requested * wheelbase / r.v), -0.49, 0.49)
   const response = releasing ? 19 : 12
